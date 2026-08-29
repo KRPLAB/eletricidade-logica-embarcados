@@ -1,0 +1,116 @@
+\documentclass[12pt, a4paper]{book}
+\usepackage[brazil]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage[margin=0pt]{geometry}
+\usepackage{graphicx}
+\usepackage{subfigure}
+\usepackage{caption}
+\usepackage{setspace}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{complexity}
+\usepackage{imakeidx}
+\usepackage{tcolorbox}
+\usepackage{subfigure}
+\usepackage{multirow}
+\usepackage{enumerate}
+\usepackage{hyperref}
+\usepackage{pdfpages}
+\usepackage[alf]{abntex2cite}
+\usepackage{bm}
+\usepackage{mdframed}
+\usepackage{float}
+\usepackage{subcaption}
+\usepackage{amsmath}
+\usepackage{makecell} % para aumentar a altura da célula da tabela
+\usepackage{amsthm}
+\usepackage{ulem}
+\newtheorem{teorema}{Teorema}
+\newtheorem{definicao}[teorema]{Definição}
+\newtheorem{conjectura}[teorema]{Conjectura}
+\newtheorem{lema}[teorema]{Lema}
+\newtheorem{corolario}[teorema]{Corolario}
+\newtheorem{observacao}[teorema]{Observação}
+\usepackage{algpseudocode,algorithm}
+\usepackage{tikz}
+\usepackage[font=small]{caption}
+\tikzstyle{vertex}=%
+[draw,circle,fill=white,minimum size=15pt,text height=15pt,%
+inner sep=0pt,label distance=1pt]
+\tikzstyle{every picture}=[line width=0.6pt]
+
+\def\citeteo#1{\citeauthor{#1}, \citeyear{#1}}
+\def\NP{$\mathcal{NP}$}
+
+% Declaracoes em Português
+\floatname{algorithm}{Algoritmo}
+\renewcommand{\algorithmicrequire}{\textbf{Entrada:}}
+\renewcommand{\algorithmicensure}{\textbf{Saída:}}
+
+\algrenewcommand\algorithmicend{\textbf{fim}}
+\algrenewcommand\algorithmicdo{\textbf{faça}}
+\algrenewcommand\algorithmicwhile{\textbf{enquanto}}
+\algrenewcommand\algorithmicfor{\textbf{para}}
+\algrenewcommand\algorithmicif{\textbf{se}}
+\algrenewcommand\algorithmicthen{\textbf{então}}
+\algrenewcommand\algorithmicelse{\textbf{senão}}
+\algrenewcommand\algorithmicreturn{\textbf{devolve}}
+\algrenewcommand\algorithmicfunction{\textbf{função}}
+
+% Rearranja os finais de cada estrutura
+\algrenewtext{EndWhile}{\algorithmicend\ \algorithmicwhile}
+\algrenewtext{EndFor}{\algorithmicend\ \algorithmicfor}
+\algrenewtext{EndIf}{\algorithmicend\ \algorithmicif}
+\algrenewtext{EndFunction}{\algorithmicend\ \algorithmicfunction}
+
+% O comando For, a seguir, retorna 'para #1 -- #2 até #3 faça'
+
+\algrenewtext{For}[1]{\algorithmicfor\ #1\ \algorithmicdo}
+
+\onehalfspacing % Define o espaçamento de 1,5 entre as linhas
+
+\newcommand{\AR}[1]{\textcolor{Green}{[\textbf{(ar)} #1]}}
+\newcommand{\HT}[1]{\textcolor{Blue}{[\textbf{(ht)} #1]}}
+\newcommand{\KP}[1]{\textcolor{Red}{[\textbf{(kp)} #1]}}
+\newcommand{\PG}[1]{\textcolor{Orange}{[\textbf{(pg)} #1]}}    
+% \renewcommand{\AR}[1]{}
+% \renewcommand{\HT}[1]{}
+% \renewcommand{\KP}[1]{}
+% \renewcommand{\PG}[1]{}
+
+\makeindex[options=-s makeindex.ist]
+
+% --- TÍTULO ---
+\title{
+	\textbf{Eletricidade, Semicondutores e Lógica Digital: Notas de Uma Introdução Prática} \\
+	\large De conceitos fundamentais a sistemas digitais com microcontroladores
+}
+\author{Kauan da Rosa Paulino}
+\date{Última atualização em \today}
+
+\begin{document}
+
+\thispagestyle{empty}
+\noindent
+% \includegraphics[width=\paperwidth, height=\paperheight, keepaspectratio=false]{fig-capa.png}
+\newpage
+
+\newgeometry{left=3cm, right=2cm, top=3cm, bottom=2cm}
+
+
+
+\maketitle
+\tableofcontents
+
+\newpage
+
+\printindex
+
+\bibliographystyle{abntex2-alf}
+\bibliography{bibliografia}
+
+\end{document}
+
+%%% Local Variables:
+%%% mode: LaTeX
+%%% TeX-master: t
+%%% End:
