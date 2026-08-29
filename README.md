@@ -162,21 +162,21 @@ miktex-pdftex new_main.tex
 
 ```
 projeto-apostila/
-├── .gitignore                 # Configuração do Git
-├── README.md                  # Este arquivo
-├── new_main.tex              # Arquivo principal (compilar este)
+├── .gitignore                    # Configuração do Git
+├── README.md                     # Este arquivo
+├── new_main.tex                  # Arquivo principal (compilar este)
 ├── apostila/
-│   ├── part-1.tex           # Conteúdo anterior (em migração)
-│   ├── cap-eletricidade.tex  # Capítulo 1 (a criar)
-│   ├── cap-semicondutores.tex# Capítulo 2 (a criar)
-│   ├── cap-logica.tex        # Capítulo 3 (a criar)
-│   ├── cap-esp32.tex         # Capítulo 4 (a criar)
-│   ├── cap-c.tex             # Capítulo 5 (a criar)
-│   ├── cap-riscv.tex         # Capítulo 6 (a criar)
-│   ├── imagens/              # Figuras e diagramas
-│   └── codigo/               # Exemplos de código
-├── referencias.bib           # Bibliografias
-└── build/                    # Saída compilada (ignorado pelo git)
+│   ├── cap01-eletricidade.tex    # Capítulo 1: Eletricidade Fundamental
+│   ├── cap02-semicondutores.tex  # Capítulo 2: Semicondutores e Transistores
+│   ├── cap03-logica.tex          # Capítulo 3: Portas Lógicas e Circuitos Combinacionais
+│   ├── cap04-esp32.tex           # Capítulo 4: Microcontrolador ESP32
+│   ├── cap05-programacao.tex     # Capítulo 5: Programação em C/C++
+│   ├── cap06-riscv.tex           # Capítulo 6: Arquitetura RISC-V
+│   ├── referencias.bib           # Bibliografias (BibTeX)
+│   ├── imagens/                  # Figuras e diagramas
+│   └── bkp/                      # Backups de conteúdo anterior (em migração)
+├── ESTRUTURA.md                  # Guia de estruturação do projeto
+└── build/                        # Saída compilada (ignorado pelo git)
 ```
 
 ---

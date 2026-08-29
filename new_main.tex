@@ -134,16 +134,43 @@ inner sep=0pt,label distance=1pt]
 \newgeometry{left=3cm, right=2cm, top=3cm, bottom=2cm}
 
 
-
 \maketitle
 \tableofcontents
+
+\newpage
+
+% ============================================================
+% PARTE I: Fundamentos de Eletricidade e Eletrônica Digital
+% ============================================================
+
+\part{Fundamentos de Eletricidade e Eletrônica Digital}
+\label{part:fundamentos}
+
+\include{apostila/cap01-eletricidade}
+\include{apostila/cap02-semicondutores}
+\include{apostila/cap03-logica}
+
+% ============================================================
+% PARTE II: Sistemas Embarcados
+% ============================================================
+
+\part{Sistemas Embarcados}
+\label{part:embarcados}
+
+\include{apostila/cap04-esp32}
+\include{apostila/cap05-programacao}
+\include{apostila/cap06-riscv}
+
+% ============================================================
+% ÍNDICE, BIBLIOGRAFIA E APÊNDICES
+% ============================================================
 
 \newpage
 
 \printindex
 
 \bibliographystyle{abntex2-alf}
-\bibliography{bibliografia}
+\bibliography{apostila/referencias}
 
 \end{document}
 
