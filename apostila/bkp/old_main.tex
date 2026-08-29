@@ -1,0 +1,2025 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Notas de Aula e de Prática: Introdução a Sistemas Embarcados
+% Tópicos: 
+%   - Tratamento de Eventos Externos - Polling vs. Interrupção
+% Autor: Kauan da Rosa Paulino
+% PROFESSOR GUIA: Álvaro Cantieri
+% DATA: \today
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\documentclass[a4paper, 12pt]{article}
+
+% --- PACOTES ESSENCIAIS ---
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{tabularx}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{amsmath}
+\usepackage{tikz}
+\usepackage{circuitikz} % Para desenhar circuitos lógicos
+\usepackage{array}      % Para melhor controle de tabelas
+
+% --- CONFIGURAÇÕES DO DOCUMENTO ---
+\geometry{a4paper, margin=2.5cm}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    filecolor=magenta,      
+    urlcolor=cyan,
+}
+
+% --- CONFIGURAÇÃO DO AMBIENTE DE CÓDIGO (LISTINGS) ---
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+
+\lstdefinestyle{mystyle}{
+    backgroundcolor=\color{backcolour},   
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{magenta},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\footnotesize\ttfamily,
+    breakatwhitespace=false,         
+    breaklines=true,                 
+    captionpos=b,                    
+    keepspaces=true,                 
+    numbers=left,                    
+    numbersep=5pt,                  
+    showspaces=false,                
+    showstringspaces=false,
+    showtabs=false,                  
+    tabsize=2
+}
+\lstset{style=mystyle}
+
+% --- TÍTULO ---
+\title{
+    \textbf{Compêndio de Estudos: Introdução a Sistemas Embarcados} \\
+    \large Prática com ESP32
+}
+\author{Kauan da Rosa Paulino}
+\date{\today}
+
+% --- INÍCIO DO DOCUMENTO ---
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+    Este documento apresenta um compilado de anotações e relatórios práticos desenvolvidos por Kauan da Rosa Paulino durante a disciplina de Introdução a Sistemas Embarcados, no curso de Bacharelado em Ciência da Computação. A fundamentação teórica baseia-se na bibliografia principal de Almeida et al. (2016) e nos materiais instrucionais do Prof. Dr. Álvaro Rogério Cantieri, complementados por referências técnicas de plataformas como MakerHero e The Engineering Projects. O trabalho documenta a implementação de projetos práticos com o microcontrolador ESP32, integrando conceitos de linguagem C/C++, arquitetura de hardware e Internet das Coisas (IoT) em um portfólio técnico e acadêmico.
+\end{abstract}
+
+\newpage
+\tableofcontents
+
+\newpage
+\part{Fundamentos de Eletricidade e Eletrônica Digital e Desenvolvimento com Arduino IDE}
+Nesta parte do compêndio, exploraremos os conceitos fundamentais de sistemas embarcados, com foco na aplicação prática utilizando o microcontrolador ESP32. Com intuito de reforçar os pilares teóricos anteriores à ciência da computação, o capítulo inicial revisita os conceitos básicos de eletricidade e eletrônica digital, essenciais para o entendimento do funcionamento dos microcontroladores e seus periféricos. Seguiremos com uma revisão detalhada dos circuitos lógicos combinacionais, incluindo a implementação de um decodificador BCD para display de 7 segmentos, conforme proposto na atividade de revisão da disciplina. Em seguida, introduziremos os sistemas embarcados, destacando suas características, aplicações e a arquitetura do ESP32. Finalmente, abordaremos o ambiente de desenvolvimento Arduino IDE, detalhando sua configuração, principais bibliotecas e técnicas de programação específicas para o ESP32.
+\newpage
+
+\section{Grandezas Fundamentais: A Energia que Move o Bit}
+
+Considerando que muitos alunos ingressantes podem não ter uma base sólida em eletricidade, esta seção revisita os conceitos essenciais que fundamentam o funcionamento dos sistemas embarcados. Para isso, abordaremos as três grandezas elétricas fundamentais: Tensão (V), Corrente (I) e Resistência (R), e suas inter-relações através da Lei de Ohm e da Lei de Joule que englobam a Eletrodinâmica Fundamental e passar por Campo magnético, Indutância, Transformadores e Motores que fazem parte de Eletromagnetismo e Conversão. Uma questão que deve sondar essa seção é: Considerando que o ESP32 opera normalmente a 3.3V e os seus pinos de saída têm um limite de corrente (geralmente em torno de 20mA a 40mA), o que aconteceria com a Potência dissipada e com o componente se tentássemos ligar um motor que exige 500mA diretamente num pino GPIO?
+Essa questão servirá como um gancho para discutir a importância do dimensionamento correto dos circuitos e a necessidade de componentes adicionais, como transistores ou drivers, para controlar cargas maiores. 
+
+\subsection{Introdução - A Física da Coisa}
+
+``[...] In the case of science, I think that one of the things that make it very difficult is it takes a lot of imagination. It's very hard to imagine all the crazy things that things really are like.'' - \cite{feynman1983}
+
+``A física abrange o pequeno e o grande, o velho e o novo. Dos átomos até as galáxias, dos circuitos elétricos até a aerodinâmica, a física é parte integrante do mundo que nos cerca.'' - \cite{young2009fisica3}
+
+Com essas afirmações é que dou início a esse capítulo que trata de um dos pilares da Computação e Engenharia Elétrica e Eletrônica. Feynman nos lembra da importância da imaginação para compreender os fenômenos físicos, enquanto Young destaca a abrangência da física em diversos aspectos do mundo. Juntos, eles nos inspiram a explorar os fundamentos da eletricidade e eletrônica digital com curiosidade e criatividade. É importante ressaltar que, embora a disciplina de Introdução a Sistemas Embarcados esteja inserida no curso de Ciência da Computação, o entendimento dos princípios físicos subjacentes é crucial para o desenvolvimento eficaz de sistemas embarcados. A eletricidade e a eletrônica digital formam a base sobre a qual os microcontroladores operam, e uma compreensão sólida desses conceitos é essencial para projetar, implementar e solucionar problemas em sistemas embarcados.
+
+\subsection{Carga Elétrica: A Origem de Tudo}
+
+A eletricidade, em sua essência, resulta da interação entre \textbf{cargas elétricas}. Toda matéria é constituída por átomos, que por sua vez são formados por partículas subatômicas: prótons (carga positiva), nêutrons (neutros) e elétrons (carga negativa). A carga elétrica é uma propriedade fundamental dessas partículas \cite{young2009fisica3}. É importante entender que a carga elétrica é quantizada, ou seja, existe em unidades discretas. Outro fato relevante é que é essa propriedade que permite a existência de forças elétricas entre partículas carregadas, dando origem aos fenômenos eletromagnéticos que ocorrem em nosso cotidiano e são explorados em sistemas embarcados.
+
+A menor unidade de carga elétrica que podemos encontrar isoladamente é a carga elementar, denotada por $e$, e possui valor aproximado de:
+\begin{equation}
+    e = 1{,}602 \times 10^{-19} \text{ C (Coulombs)}
+\end{equation}
+
+Duas propriedades fundamentais regem o comportamento das cargas elétricas:
+
+\begin{itemize}
+    \item \textbf{Quantização:} A carga elétrica é quantizada, ou seja, qualquer carga observada na natureza é um múltiplo inteiro da carga elementar: $q = n \cdot e$, onde $n$ é um número inteiro \cite{tipler2006fisica2}.
+    \item \textbf{Conservação:} A carga elétrica total de um sistema isolado permanece constante. Cargas não são criadas nem destruídas, apenas transferidas entre corpos.
+\end{itemize}
+
+\subsubsection{Materiais e Condutividade}
+
+A classificação dos materiais quanto à sua capacidade de conduzir corrente elétrica é crucial para a eletrônica:
+
+\begin{itemize}
+    \item \textbf{Condutores:} Materiais como cobre e alumínio possuem elétrons livres que se movem facilmente. São usados em fios e trilhas de circuitos.
+    \item \textbf{Isolantes (ou dielétricos ou ainda maus condutores):} Materiais como vidro e plástico têm elétrons fortemente ligados aos átomos, impedindo o fluxo de corrente. No geral são usados para proteger e separar condutores. Quando falamos de dielétricos, estamos falando de materiais que podem ser polarizados por um campo elétrico, armazenando energia elétrica. São usados em capacitores \cite{tipler2006fisica2}.
+    \item \textbf{Semicondutores:} Materiais como silício e germânio têm propriedades intermediárias e controláveis. São a base dos transistores e microcontroladores modernos, incluindo o ESP32.
+\end{itemize}
+
+\subsection{Lei de Coulomb: A Força entre Cargas}
+
+Cargas elétricas exercem forças umas sobre as outras, mesmo sem contato físico. A \textbf{Lei de Coulomb}, formulada por Charles-Augustin de Coulomb no século XVIII, onde o cientista usa uma balança de torção para medir a força entre cargas elétricas. Com o experimento é demonstrado que, havendo uma distância $r$ entre as cargas $q_1$ e $q_2$, o módulo $F$ da força que qualquer uma dela exerce sobre a outra é dado por
+
+\begin{equation}
+    F = k \frac{|q_1 \cdot q_2|}{r^2}
+\end{equation}
+
+onde:
+\begin{itemize}
+    \item $F$ é a força elétrica entre as cargas (em Newtons, N)
+    \item $q_1$ e $q_2$ são as magnitudes das cargas (em Coulombs, C)
+    \item $r$ é a distância entre as cargas (em metros, m)
+    \item $k$ é a constante eletrostática ($k \approx 9 \times 10^9$ N·m²/C²)
+\end{itemize}
+
+\textbf{Interpretação:} Cargas de mesmo sinal se repelem, enquanto cargas de sinais opostos se atraem. A força diminui com o quadrado da distância — dobrar a distância reduz a força a um quarto do valor original \cite{young2009fisica3}.
+
+
+
+\subsection{Campo Elétrico: A Influência no Espaço}
+
+Como uma carga pode exercer força sobre outra à distância, sem contato direto? O conceito de \textbf{campo elétrico} foi introduzido para resolver essa questão. Uma carga cria ao seu redor uma perturbação no espaço — um campo — que interage com outras cargas.
+
+O campo elétrico $\vec{E}$ em um ponto é definido como a força por unidade de carga que seria exercida sobre uma carga de prova $q_0$ colocada nesse ponto:
+
+\begin{equation}
+    \vec{E} = \frac{\vec{F}}{q_0}
+\end{equation}
+
+Para uma carga pontual $q$, o campo elétrico a uma distância $r$ é:
+
+\begin{equation}
+    E = k \frac{|q|}{r^2}
+\end{equation}
+
+O campo elétrico nos permite pensar em termos de uma ``influência'' que permeia o espaço, preparando o caminho para o conceito de potencial elétrico e, finalmente, tensão.
+
+\subsection{Potencial Elétrico e Tensão (V): A ``Pressão'' Elétrica}
+
+Assim como água flui de regiões de alta pressão para baixa pressão, cargas elétricas se movem de regiões de alto potencial para baixo potencial. O \textbf{potencial elétrico} $V$ em um ponto é a energia potencial elétrica por unidade de carga naquele ponto.
+
+A \textbf{diferença de potencial} (ddp), ou \textbf{tensão elétrica}, entre dois pontos A e B é o trabalho necessário para mover uma unidade de carga de A para B:
+
+\begin{equation}
+    V_{AB} = V_B - V_A = \frac{W_{AB}}{q}
+\end{equation}
+
+onde $W_{AB}$ é o trabalho realizado e $q$ é a carga deslocada. A unidade de tensão é o \textbf{Volt} (V), definido como 1 Joule por Coulomb (1 V = 1 J/C).
+
+\subsubsection{Tensão no ESP32}
+
+O ESP32 opera com uma tensão de alimentação de \textbf{3,3V}, diferentemente de muitos Arduinos que operam a 5V. Isso significa que:
+\begin{itemize}
+    \item Os pinos GPIO fornecem 3,3V quando em nível lógico ALTO (HIGH).
+    \item Componentes projetados para 5V podem não funcionar corretamente ou até danificar o ESP32.
+    \item Conversores de nível (level shifters) são necessários para interface com dispositivos de 5V.
+\end{itemize}
+
+\subsubsection{Limites de Corrente no ESP32}
+
+Cada pino GPIO do ESP32 tem um limite de corrente de aproximadamente \textbf{20mA a 40mA}. Exceder esse limite pode:
+\begin{itemize}
+    \item Danificar permanentemente o pino GPIO.
+    \item Causar aquecimento excessivo do microcontrolador.
+    \item Levar à instabilidade do sistema ou falha total.
+\end{itemize}
+
+\subsection{Corrente Elétrica (I): O Fluxo de Cargas}
+
+Se a tensão é a ``pressão'', a \textbf{corrente elétrica} é o ``fluxo'' resultante. Corrente elétrica é o movimento ordenado de cargas elétricas através de um condutor. Formalmente:
+
+\begin{equation}
+    I = \frac{\Delta Q}{\Delta t}
+\end{equation}
+
+onde $\Delta Q$ é a quantidade de carga que atravessa uma seção transversal do condutor no intervalo de tempo $\Delta t$. A unidade de corrente é o \textbf{Ampère} (A), definido como 1 Coulomb por segundo (1 A = 1 C/s).
+
+\textbf{Convenção:} Por convenção histórica, a direção da corrente elétrica é a direção do fluxo de cargas \textit{positivas}, oposta ao movimento real dos elétrons (que são negativos).
+
+\subsubsection{Limites de Corrente no ESP32}
+
+Cada pino GPIO do ESP32 tem um limite de corrente de aproximadamente \textbf{20mA a 40mA}. Exceder esse limite pode:
+\begin{itemize}
+    \item Danificar permanentemente o pino GPIO.
+    \item Causar aquecimento excessivo do microcontrolador.
+    \item Levar à instabilidade do sistema ou falha total.
+\end{itemize}
+
+Para cargas que exigem mais corrente (LEDs de alta potência, motores, relés), é necessário usar componentes intermediários como transistores, MOSFETs ou drivers dedicados.
+
+\subsection{Resistência (R) e a Lei de Ohm}
+
+Todo material oferece alguma \textbf{resistência} ao fluxo de corrente elétrica. A resistência $R$ quantifica essa oposição e é medida em \textbf{Ohms} ($\Omega$).
+
+A relação fundamental entre tensão, corrente e resistência é expressa pela \textbf{Lei de Ohm}:
+
+\begin{equation}
+    V = R \cdot I
+\end{equation}
+
+Esta equação simples, mas poderosa, nos permite calcular qualquer uma das três grandezas conhecendo as outras duas.
+
+\subsubsection{Exemplo Prático: Dimensionamento de Resistor para LED}
+
+Um LED típico vermelho requer aproximadamente 20mA e tem uma queda de tensão de cerca de 2V. Para ligá-lo ao ESP32 (3,3V), precisamos de um resistor limitador:
+
+\begin{align}
+    V_R &= V_{GPIO} - V_{LED} = 3{,}3\text{V} - 2\text{V} = 1{,}3\text{V} \\
+    R &= \frac{V_R}{I} = \frac{1{,}3\text{V}}{0{,}02\text{A}} = 65\,\Omega
+\end{align}
+
+Na prática, usaríamos um resistor comercial de 68$\Omega$ ou 100$\Omega$.
+
+\subsection{Potência e a Lei de Joule}
+
+Quando uma corrente elétrica atravessa um condutor com resistência, energia é dissipada na forma de calor. A \textbf{potência elétrica} $P$, medida em \textbf{Watts} (W), é a taxa de conversão de energia:
+
+\begin{equation}
+    P = V \cdot I
+\end{equation}
+
+Combinando com a Lei de Ohm, obtemos formas alternativas:
+
+\begin{align}
+    P &= R \cdot I^2 \\
+    P &= \frac{V^2}{R}
+\end{align}
+
+Estas são expressões da \textbf{Lei de Joule}, que quantifica a potência dissipada por efeito Joule (aquecimento resistivo).
+
+\subsection{Respondendo ao Desafio: Por que não ligar um motor de 500mA direto no GPIO?}
+
+Agora podemos responder à questão proposta no início desta seção. Vejamos os cálculos:
+
+\textbf{Capacidade máxima do GPIO do ESP32:}
+\begin{align}
+    V_{GPIO} &= 3{,}3\text{V} \\
+    I_{max} &= 40\text{mA} = 0{,}04\text{A} \\
+    P_{max} &= V \times I = 3{,}3 \times 0{,}04 = 0{,}132\text{W}
+\end{align}
+
+\textbf{Demanda do motor:}
+\begin{align}
+    I_{motor} &= 500\text{mA} = 0{,}5\text{A} \\
+    P_{motor} &= 3{,}3 \times 0{,}5 = 1{,}65\text{W}
+\end{align}
+
+\textbf{Análise:}
+\begin{itemize}
+    \item O motor exige 12,5 vezes mais corrente que o limite do pino ($500/40 = 12{,}5$).
+    \item A potência demandada é 12,5 vezes maior que a capacidade do GPIO.
+    \item \textbf{Consequência:} O pino GPIO seria sobrecarregado, aqueceria excessivamente e seria danificado permanentemente. O microcontrolador poderia até falhar completamente.
+\end{itemize}
+
+\textbf{Solução correta:} Utilizar um \textbf{transistor MOSFET} ou um \textbf{driver de motor} que:
+\begin{itemize}
+    \item Recebe o sinal de controle de baixa corrente do GPIO (alguns mA).
+    \item Controla uma fonte de alimentação externa capaz de fornecer os 500mA necessários ao motor.
+    \item Protege o ESP32 de sobrecarga e permite o controle seguro de cargas de alta potência.
+\end{itemize}
+
+Esta análise ilustra a importância crítica de compreender as limitações elétricas dos componentes e dimensionar corretamente os circuitos em sistemas embarcados.
+
+\subsection{Semicondutores e a Revolução do Silício}
+% Transição da Física para a Eletrônica. 
+% Explicar Diodos e, principalmente, o Transistor MOSFET como chave lógica.
+
+\subsection{Aritmética e Lógica: Construindo o Cérebro Digital}
+% Entrada no conteúdo do Prof. Gabriel (Portas lógicas, Karnaugh, Mux/Demux).
+
+\newpage
+% -----------------------------------------------------------------------------
+% Capítulo 0 - Introdutução e revisão de fundamentos de Eletricidade e Eletrônica Digital. Indiscutivelmente uma base necessária para essa disciplina
+% -----------------------------------------------------------------------------
+\section{A Fronteira entre o Analógico e o Digital}
+% -----------------------------------------------------------------------------
+Antes de controlarmos pinos e periféricos, é crucial entender a natureza dos sinais com os quais um sistema embarcado trabalha. O mundo físico é, em sua essência, \textbf{analógico}. Grandezas como temperatura, luminosidade, pressão e som variam de forma contínua. Contudo, o microcontrolador, nosso ``cérebro'' digital, opera em um mundo \textbf{digital}, restrito a valores discretos — fundamentalmente, 0s e 1s \cite{almeida_embarcados}.
+
+\subsection{Sinais Analógicos vs. Sinais Digitais}
+\begin{itemize}
+    \item \textbf{Sinal Analógico:} É um sinal contínuo que pode assumir infinitos valores dentro de um determinado intervalo. Sua representação gráfica é uma curva suave, como a de uma onda senoidal.
+    \item \textbf{Sinal Digital:} É um sinal discreto, que só pode assumir um número finito de valores definidos. Nos sistemas que estudamos, esses valores são dois: nível lógico BAIXO (LOW ou 0) e nível lógico ALTO (HIGH ou 1). Sua representação gráfica é uma onda quadrada.
+\end{itemize}
+
+A Figura \ref{fig:sinais} ilustra essa diferença fundamental.
+
+\begin{figure}[h!]
+    \centering
+    \begin{tikzpicture}[scale=0.9]
+        % --- Gráfico do Sinal Analógico ---
+        \draw[->] (0,0) -- (5.5,0) node[right] {$t$};
+        \draw[->] (0,-1.5) -- (0,1.5) node[above] {$V$};
+        \draw[domain=0:5, smooth, variable=\x, blue, thick] plot ({\x}, {sin(\x*180/pi)});
+        \node at (2.5, -2) { (a) Sinal Analógico (Contínuo)};
+
+        % --- Gráfico do Sinal Digital ---
+        \begin{scope}[xshift=7cm]
+            \draw[->] (0,0) -- (5.5,0) node[right] {$t$};
+            \draw[->] (0,-1.5) -- (0,1.5) node[above] {$V$};
+            \draw[red, thick] (0,1) -- (1,1) -- (1,-1) -- (2,-1) -- (2,1) -- (3,1) -- (3,-1) -- (4,-1) -- (4,1) -- (5,1);
+            \node at (0.5, 1.2) {HIGH};
+            \node at (1.5, -1.2) {LOW};
+            \node at (2.5, -2) {(b) Sinal Digital (Discreto)};
+        \end{scope}
+    \end{tikzpicture}
+    \caption{Representação de sinais analógicos e digitais.}
+    \label{fig:sinais}
+\end{figure}
+
+O principal desafio de um sistema embarcado é atuar como uma ponte entre esses dois mundos. Ele precisa \textit{ler} sinais analógicos (com um \textbf{ADC} - Conversor Analógico-Digital) e \textit{gerar} sinais que controlem atuadores de forma analógica (com um \textbf{DAC} - Conversor Digital-Analógico, ou via PWM, como já vimos).
+
+\subsection{Otimizando a Interface: MUX e DEMUX}
+Um microcontrolador possui um número limitado de pinos. Em um projeto complexo, podemos facilmente ter mais sensores ou atuadores do que pinos disponíveis. É aqui que entram os \textbf{circuitos lógicos combinacionais}, como os multiplexadores e demultiplexadores, que nos permitem gerenciar múltiplos sinais com poucos pinos.
+
+\subsubsection{Multiplexador (MUX): Muitas Entradas, Uma Saída}
+Um \textbf{Multiplexador}, ou MUX, é como uma chave seletora. Ele possui várias linhas de entrada de dados, algumas linhas de seleção e uma única linha de saída. O valor binário presente nas linhas de seleção determina qual das entradas será conectada à saída.
+
+\textbf{Analogia:} Imagine um técnico de som com vários microfones (entradas) conectados a uma mesa de som que possui apenas um canal de gravação (saída). O técnico usa os botões da mesa (linhas de seleção) para decidir qual microfone será gravado em um determinado momento.
+
+\textbf{Aplicação em Sistemas Embarcados:} A aplicação mais comum de um MUX é na leitura de múltiplos sensores analógicos. Podemos conectar 8 sensores analógicos a um MUX de 8 para 1. A saída única do MUX é conectada a \textbf{um único pino ADC} do ESP32. Com apenas 3 pinos de seleção (pois $2^3 = 8$), o ESP32 pode escolher qual dos 8 sensores ele quer ler a cada momento. Isso economiza 7 pinos ADC!
+
+\subsubsection{Demultiplexador (DEMUX): Uma Entrada, Muitas Saídas}
+Um \textbf{Demultiplexador}, ou DEMUX, faz o trabalho inverso. Ele recebe dados de uma única linha de entrada e os direciona para uma de suas múltiplas linhas de saída, novamente com base no valor das linhas de seleção.
+
+\textbf{Analogia:} Pense no sistema de correios. Uma única esteira traz todos os pacotes (entrada), e um operador (linhas de seleção) lê o CEP de cada pacote para desviá-lo para a rampa de carga do caminhão correto (saídas).
+
+\textbf{Aplicação em Sistemas Embarcados:} Um DEMUX é útil para direcionar um sinal de controle ou dados para um dispositivo específico entre vários. Por exemplo, em um sistema com múltiplos displays de 7 segmentos, um DEMUX poderia ser usado para habilitar (`chip select`) apenas o display que deve receber os dados naquele instante, uma técnica fundamental para a \textit{multiplexação de displays} que estudaremos mais adiante.
+
+\subsection{Resumo da Seção}
+Compreender a diferença entre o mundo analógico e o digital é o primeiro passo para o projeto de sistemas embarcados. Circuitos como ADCs e DACs fazem a conversão entre esses mundos, enquanto circuitos combinacionais como MUX e DEMUX nos permitem otimizar a interface de hardware, economizando pinos e tornando projetos complexos viáveis. Esta base teórica é o alicerce sobre o qual construiremos todas as nossas implementações práticas.
+
+\newpage
+% -----------------------------------------------------------------------------
+% Capítulo 1 - Referente a primeira aula em que o professor revisou circuitos combinacionais/digitais e solicitou atividade de decodificador e display de 7 segmentos
+% -----------------------------------------------------------------------------
+\section{Revisão de Circuitos Lógicos Combinacionais}
+% -----------------------------------------------------------------------------
+Após entendermos a natureza dos sinais digitais, o próximo passo é estudar como podemos processá-los. A base da computação digital reside nos \textbf{circuitos lógicos combinacionais}. São circuitos cuja saída, em qualquer instante de tempo, depende \textbf{exclusivamente} dos valores presentes em suas entradas naquele mesmo instante \cite{hexsel_sistemas_digitais}. Eles não possuem memória; não se ``lembram'' de estados passados.
+
+Nesta revisão, vamos aplicar a teoria dos circuitos combinacionais para resolver um problema prático e fundamental: projetar um \textbf{decodificador BCD para um display de 7 segmentos}, conforme proposto na atividade de revisão do professor \cite{proposta_atividade_cpf}.
+
+\subsection{O Problema: Da Lógica Binária à Representação Visual}
+Como vimos anteriormente, o display de 7 segmentos é composto por 7 LEDs (segmentos 'a' a 'g'). Para exibir um dígito decimal, precisamos de um circuito que receba um número em binário (BCD de 4 bits, com entradas que chamaremos de D, C, B, A) e determine quais dos 7 segmentos devem acender. Este é o trabalho do nosso decodificador.
+
+\subsubsection{Passo 1: A Tabela-Verdade}
+O primeiro passo em qualquer projeto de circuito combinacional é traduzir os requisitos em uma \textbf{tabela-verdade}. Ela mapeia todas as combinações possíveis de entrada para as saídas desejadas. Para os dígitos de 0 a 9, temos 10 combinações de entrada válidas. As combinações de 10 a 15 (1010 a 1111 em binário) não correspondem a um dígito decimal, portanto, suas saídas são irrelevantes — são as nossas condições ``não importa'' ou \textit{don't care} (representadas por 'X') \cite{hexsel_sistemas_digitais}.
+
+\begin{table}[h!]
+    \centering
+    \caption{Tabela-Verdade completa para o Decodificador BCD para 7 Segmentos.}
+    \label{tab:full_7seg}
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabular}{|c|cccc|ccccccc|}
+        \hline
+        \textbf{Dígito} & \textbf{D} & \textbf{C} & \textbf{B} & \textbf{A} & \textbf{a} & \textbf{b} & \textbf{c} & \textbf{d} & \textbf{e} & \textbf{f} & \textbf{g} \\ \hline
+        0 & 0 & 0 & 0 & 0 & 1 & 1 & 1 & 1 & 1 & 1 & 0 \\
+        1 & 0 & 0 & 0 & 1 & 0 & 1 & 1 & 0 & 0 & 0 & 0 \\
+        2 & 0 & 0 & 1 & 0 & 1 & 1 & 0 & 1 & 1 & 0 & 1 \\
+        3 & 0 & 0 & 1 & 1 & 1 & 1 & 1 & 1 & 0 & 0 & 1 \\
+        4 & 0 & 1 & 0 & 0 & 0 & 1 & 1 & 0 & 0 & 1 & 1 \\
+        5 & 0 & 1 & 0 & 1 & 1 & 0 & 1 & 1 & 0 & 1 & 1 \\
+        6 & 0 & 1 & 1 & 0 & 1 & 0 & 1 & 1 & 1 & 1 & 1 \\
+        7 & 0 & 1 & 1 & 1 & 1 & 1 & 1 & 0 & 0 & 0 & 0 \\
+        8 & 1 & 0 & 0 & 0 & 1 & 1 & 1 & 1 & 1 & 1 & 1 \\
+        9 & 1 & 0 & 0 & 1 & 1 & 1 & 1 & 1 & 0 & 1 & 1 \\ \hline
+        10-15 & \multicolumn{4}{c|}{(Inválido)} & X & X & X & X & X & X & X \\ \hline
+    \end{tabular}
+\end{table}
+
+\subsubsection{Passo 2: Do Mapa ao Circuito Lógico}
+Com as expressões simplificadas, podemos desenhar o circuito lógico usando portas AND, OR e NOT (inversores).
+
+%%Circuito digital para os segmentos 'a' e 'b' %%Comentado por estar mal formatado/desenhado
+
+% \begin{figure}[h!]
+%     \centering
+%     \begin{circuitikz}[scale=1, transform shape]
+%         % Entradas alinhadas
+%         \node[left] at (0,4) {D}; \draw (0,4) -- (1,4) coordinate (D);
+%         \node[left] at (0,3) {C}; \draw (0,3) -- (1,3) coordinate (C);
+%         \node[left] at (0,2) {B}; \draw (0,2) -- (1,2) coordinate (B);
+%         \node[left] at (0,1) {A}; \draw (0,1) -- (1,1) coordinate (A);
+
+%         % Inversores
+%         \node[not port] (notC) at (2.5,3) {};
+%         \draw (C) -- (notC.in);
+%         \node[not port] (notA) at (2.5,1) {};
+%         \draw (A) -- (notA.in);
+
+%         % --- Segmento a ---
+%         % AND para C'A'
+%         \node[and port, number of inputs=2] (and1_a) at (5,3.5) {};
+%         \draw (notC.out) -| (and1_a.in 1);
+%         \draw (notA.out) -| (and1_a.in 2);
+
+%         % AND para CA
+%         \node[and port, number of inputs=2] (and2_a) at (5,2) {};
+%         \draw (C) -- ++(1.2,0) |- (and2_a.in 1);
+%         \draw (A) -- ++(2.2,0) |- (and2_a.in 2);
+
+%         % OR final de 'a'
+%         \node[or port, number of inputs=4] (or_a) at (8,2.5) {};
+%         \draw (and1_a.out) -- (or_a.in 1);
+%         \draw (and2_a.out) -- (or_a.in 2);
+%         \draw (B) -* (7,2) |- (or_a.in 3); % com dot
+%         \draw (D) -* (7,3) |- (or_a.in 4); % com dot
+%         \draw (or_a.out) -- ++(1,0) node[right]{\textbf{Saída a}};
+
+%         % --- Segmento b ---
+%         \node[or port, number of inputs=2] (or_b) at (5,0) {};
+%         \draw (notC.out) |- (or_b.in 1);
+%         \draw (notA.out) |- (or_b.in 2);
+%         \draw (or_b.out) -- ++(4,0) node[right]{\textbf{Saída b}};
+%     \end{circuitikz}
+%     \caption{Circuito combinacional com indicações claras de conexões (dots) para os segmentos 'a' e 'b'.}
+%     \label{fig:circuito_ab}
+% \end{figure}
+
+
+% O circuito na Figura \ref{fig:circuito_ab} é a materialização da nossa lógica. Ele recebe os 4 bits de entrada (D, C, B, A) e, através da combinação das portas, produz as saídas corretas para acender os segmentos 'a' e 'b' conforme a necessidade.
+
+\subsection{Exemplo de Resolução: Os Dígitos do CPF}
+Para a atividade proposta, o objetivo era projetar o decodificador para um subconjunto específico de dígitos. Como exemplo podemos usar a resolução manuscrita \cite{solucao_atividade_cpf}, onde é projetado o circuito para os dígitos 0, 4, 6 e 9.
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=\textwidth]{atividade_resolvida.pdf}
+    \caption{Solução manuscrita para a atividade dos dígitos do CPF \cite{solucao_atividade_cpf}.}
+    \label{fig:solucao_cpf}
+\end{figure}
+
+\begin{enumerate}
+    \item \textbf{Tabela-Verdade Reduzida:} Foi criada a tabela-verdade focando apenas nos mintermos correspondentes aos números 0, 4, 6, 9.
+    \item \textbf{Mapas de Karnaugh:} Foram construídos os K-maps para cada segmento necessário, utilizando as demais entradas (1, 2, 3, 5, 7, 8, 10-15) como condições \textit{don't care} (X), o que é a chave para a máxima simplificação.
+    \item \textbf{Expressões Simplificadas:} A partir dos mapas, gera-se as expressões booleanas mínimas para cada um dos 7 segmentos.
+\end{enumerate}
+
+\subsection{Atividade Proposta ao Leitor}
+Como exercício para solidificar este conhecimento, o desafio agora é completar o projeto. Utilizando a Tabela-Verdade completa (Tabela \ref{tab:full_7seg}) e a técnica do Mapa de Karnaugh, derive as expressões booleanas simplificadas para os segmentos restantes: \textbf{c, d, e, f} e \textbf{g}. Ao final, desenhe o circuito lógico completo que integra todas as 7 saídas.
+
+\newpage
+% -----------------------------------------------------------------------------
+% Capítulo 2 - Referente às aulas iniciais de contextualização da disciplina e introdução aos Sistemas Embarcados e ESP32
+% -----------------------------------------------------------------------------
+\section{O Que São Sistemas Embarcados?}
+% -----------------------------------------------------------------------------
+
+Um dos passos essenciais para se estudar algum tema é definir o campo de estudo. O que, exatamente, é um ``Sistema Embarcado''? Com base no material de aula do Prof. Dr. Alvaro Cantieri e no livro-texto da disciplina, podemos definir e caracterizar esses sistemas de forma precisa \cite{aula_ifpr_intro, almeida_embarcados}.
+
+\subsection{Definição e a Engenharia das Limitações}
+Um Sistema Embarcado é, fundamentalmente, um \textbf{sistema eletrônico microprocessado com uma finalidade dedicada}, projetado para executar uma função específica que, geralmente, não pode ser alterada pelo usuário final \cite[p. 18]{almeida_embarcados}. Diferente de um computador de propósito geral (como um PC ou notebook), que pode executar inúmeros softwares diferentes, um sistema embarcado é otimizado para uma tarefa ou um conjunto limitado de tarefas. Pense em uma impressora: embora possua um processador, sua única função é imprimir páginas \cite[p. 18]{almeida_embarcados}.
+
+Essa dedicação não é uma mera escolha, mas uma consequência direta de profundas restrições de engenharia. Do ponto de vista do hardware, um sistema embarcado é um exercício de otimização radical. A unidade central é tipicamente um \textbf{Microcontrolador (MCU)}, um componente que integra em um único chip o processador (CPU), memória (RAM e Flash) e periféricos de entrada/saída (I/O) \cite[cap.~12]{almeida_embarcados}. Essa integração monolítica é a chave para atender aos requisitos mais críticos do projeto:
+
+\begin{itemize}
+    \item \textbf{Custo e Tamanho:} Integrar tudo em um único chip reduz drasticamente o custo de fabricação e o espaço físico necessário na placa de circuito impresso, viabilizando a produção em massa de dispositivos compactos \cite{aula_ifpr_intro}.
+    \item \textbf{Consumo de Energia:} A proximidade dos componentes e a otimização do design resultam em um consumo de energia muito menor, essencial para dispositivos alimentados por bateria ou que precisam operar por longos períodos \cite{aula_ifpr_intro}.
+    \item \textbf{Confiabilidade:} A simplicidade e a integração reduzem os pontos de falha, tornando o sistema mais robusto, um requisito indispensável em aplicações críticas como sistemas automotivos ou médicos \cite{aula_ifpr_intro}.
+\end{itemize}
+
+Essa busca por eficiência impõe limitações severas. A quantidade de memória de programa (Flash/ROM) e de dados (SRAM) é ordens de magnitude menor que em um PC \cite[p. 18]{almeida_embarcados, ppt_iot_microcontroladores}. A capacidade de processamento também é cuidadosamente dimensionada para a tarefa, nada mais. Por essa razão, a maioria dos microcontroladores tradicionais utiliza uma \textbf{CPU single-core}. Um único núcleo consome menos energia, é mais barato e, crucialmente, oferece um comportamento mais \textbf{determinístico} — ou seja, o tempo para executar uma tarefa é mais previsível, um requisito fundamental para sistemas de tempo real \cite{aula_ifpr_intro}.
+
+\subsection{Características Fundamentais}
+As características que definem a natureza dos sistemas embarcados são:
+\begin{itemize}
+    \item \textbf{Integração Hardware-Software:} Eles são uma fusão íntima de hardware e software, onde ambos são projetados em conjunto (co-design) para operar de forma autônoma e eficiente \cite{aula_ifpr_intro}.
+    \item \textbf{Onipresença:} Estão presentes em quase todos os dispositivos eletrônicos do nosso cotidiano, desde eletrodomésticos, como micro-ondas e geladeiras, até sistemas complexos como automóveis (controle de motor, ABS, airbags), dispositivos médicos e satélites \cite{aula_ifpr_intro}.
+    \item \textbf{Restrições de Tempo Real:} Muitos sistemas embarcados devem responder a eventos externos dentro de um prazo rigorosamente definido (\textit{deadline}). A falha em cumprir esse prazo pode levar a uma falha total do sistema. Pense no sistema de airbag de um carro: ele precisa inflar em milissegundos após uma colisão, não segundos \cite{aula_ifpr_intro}.
+    \item \textbf{Confiabilidade e Segurança:} Sistemas críticos não podem falhar. Eles são projetados para serem altamente confiáveis e seguros, operando continuamente por anos sem intervenção \cite{aula_ifpr_intro}.
+\end{itemize}
+
+\subsection{O Microcontrolador ESP32: Um Exemplo Moderno}
+Nesta disciplina, nosso foco será o \textbf{ESP32}, um exemplo perfeito de um microcontrolador moderno e poderoso que empurra os limites do que é tradicionalmente esperado de um sistema embarcado. Lançado em 2016 pela empresa Espressif, ele é o sucessor do popular ESP8266 e foi projetado especificamente para as demandas da \textbf{Internet das Coisas (IoT)} e aplicações conectadas \cite{eletrogate_intro_esp32}.
+
+O ESP32 se destaca por quebrar a regra do "single-core" para sistemas de baixo custo. Suas principais características incluem:
+\begin{itemize}
+    \item \textbf{Processador Dual-Core:} Possui dois microprocessadores Xtensa® 32-bit LX6, permitindo o processamento paralelo de tarefas. Por exemplo, um núcleo pode se dedicar exclusivamente a gerenciar a comunicação Wi-Fi e Bluetooth, enquanto o outro executa a lógica principal da aplicação, garantindo desempenho e responsividade \cite{eletrogate_intro_esp32}.
+    \item \textbf{Conectividade Integrada:} Seu grande diferencial é a inclusão de Wi-Fi 802.11 b/g/n e Bluetooth (Clássico e de Baixa Energia - BLE) no próprio chip, o que simplifica enormemente o projeto de dispositivos conectados \cite{ppt_iot_microcontroladores, eletrogate_intro_esp32}.
+    \item \textbf{Ricos Periféricos:} Oferece uma vasta gama de periféricos, incluindo GPIOs, múltiplos conversores Analógico-Digital (ADC) e Digital-Analógico (DAC), interfaces de comunicação (SPI, I2C, UART), e, crucialmente para nossas atividades, um controlador de \textbf{LED PWM} com até 16 canais independentes \cite{eletrogate_intro_esp32, a_projetos_engenharia_pwm}.
+\end{itemize}
+
+\subsubsection{Tensão no ESP32}
+
+O ESP32 opera com uma tensão de alimentação de \textbf{3,3V}, diferentemente de muitos Arduinos que operam a 5V. Isso significa que:
+\begin{itemize}
+    \item Os pinos GPIO fornecem 3,3V quando em nível lógico ALTO (HIGH).
+    \item Componentes projetados para 5V podem não funcionar corretamente ou até danificar o ESP32.
+    \item Conversores de nível (level shifters) são necessários para interface com dispositivos de 5V.
+\end{itemize}
+
+O ESP32 representa a evolução dos sistemas embarcados: mais poder de processamento, mais memória e conectividade nativa, mantendo um custo baixo e um formato compacto. Ele nos permitirá explorar desde os fundamentos do controle de hardware até a criação de complexas aplicações de IoT.
+
+\newpage
+% -----------------------------------------------------------------------------
+% Capítulo 3 - Fundamentação teórica de PWM
+% -----------------------------------------------------------------------------
+\section{Controle de Saídas com PWM (Modulação por Largura de Pulso)}
+% -----------------------------------------------------------------------------
+
+Microcontroladores como o ESP32 operam fundamentalmente no domínio digital, com pinos que assumem estados de nível lógico ALTO (HIGH) ou BAIXO (LOW). Contudo, muitas aplicações do mundo real, como o controle de brilho de um LED, a velocidade de um motor ou a cor de um LED RGB, exigem um controle analógico, ou seja, um controle contínuo de potência.
+
+A Modulação por Largura de Pulso (PWM) é a técnica que nos permite preencher essa lacuna, simulando uma saída de tensão analógica por meio de um sinal digital de alta frequência.
+
+\subsection{A Fundamentação Teórica}
+O princípio do PWM consiste em variar a potência média entregue a uma carga ligando e desligando a alimentação em uma frequência alta e constante. O olho humano ou a inércia de um motor não percebem essas rápidas oscilações, mas sim o valor médio da tensão, que se traduz em uma variação de brilho ou velocidade.
+
+Três conceitos são essenciais para entender o PWM:
+
+\begin{itemize}
+    \item \textbf{Frequência:} É a rapidez com que o sinal alterna entre HIGH e LOW. É medida em Hertz (Hz). Uma frequência alta (e.g., 5000 Hz) torna a comutação imperceptível para a maioria das aplicações.
+    
+    \item \textbf{Duty Cycle (Ciclo de Trabalho):} É a porcentagem de tempo que o sinal permanece em nível ALTO dentro de um único período. Este é o parâmetro que efetivamente controla a potência. Um \textit{duty cycle} de 0\% significa que o sinal está sempre desligado; 100\% significa que está sempre ligado; e 50\% significa que ele passa metade do tempo ligado e metade desligado, entregando 50\% da potência total.
+    
+    \item \textbf{Resolução:} É o número de ``passos'' ou ``degraus'' que o \textit{duty cycle} pode assumir. É medida em bits. Uma resolução de 8 bits, por exemplo, nos dá $2^8 = 256$ passos, permitindo que o \textit{duty cycle} varie de 0 a 255.
+\end{itemize}
+
+\subsection{Implementação via Hardware no ESP32: O Periférico LEDC}
+
+O ESP32 possui um periférico de hardware dedicado para gerar sinais PWM de forma muito mais eficiente, chamado \textbf{LEDC (LED Control)}. Uma vez configurado, ele gera o sinal PWM em segundo plano, sem consumir tempo de processador no laço principal. Esta é a forma \textbf{correta e profissional} de se trabalhar com PWM no ESP32.
+
+O periférico LEDC do ESP32 é bastante flexível, possuindo 16 canais independentes que podem ser associados a praticamente qualquer pino GPIO. Para controlá-lo, usamos três funções principais:
+
+\begin{enumerate}
+    \item \texttt{ledcSetup(channel, freq, resolution)}: Configura um canal PWM.
+    \begin{itemize}
+        \item \texttt{channel}: O canal a ser usado (0 a 15).
+        \item \texttt{freq}: A frequência do sinal em Hz.
+        \item \texttt{resolution}: A resolução em bits (1 a 16).
+    \end{itemize}
+    \item \texttt{ledcAttachPin(pin, channel)}: Associa o canal já configurado a um pino GPIO.
+    \item \texttt{ledcWrite(channel, dutyCycle)}: Define o \textit{duty cycle} do canal. O valor de \texttt{dutyCycle} varia de 0 até $2^{\text{resolution}} - 1$.
+\end{enumerate}
+
+
+\newpage
+% -----------------------------------------------------------------------------
+% Capítulo 4 - Fundamentação teórica para princípios de interrupção de hardware que será usado para atividades em aulas posteriores
+% -----------------------------------------------------------------------------
+\section{Interrupções de Hardware: Teoria}
+% -----------------------------------------------------------------------------
+
+Em sistemas embarcados, uma das tarefas mais comuns é a interação com o mundo externo através de Entradas e Saídas de Propósito Geral (GPIOs). Um processador precisa de um método para saber quando o estado de uma entrada mudou (e.g., um botão foi pressionado). Para isso, existem duas abordagens principais.
+
+\subsection{Polling (Sondagem Contínua)}
+
+A abordagem mais intuitiva é a de \textbf{polling} ou sondagem. Neste método, o processador verifica continuamente o estado de um pino de entrada dentro de um laço de repetição (\textit{loop}).
+
+Imagine um professor que, para saber se algum aluno tem uma dúvida, pergunta individualmente a cada um dos 30 alunos, um por um, e repete esse processo continuamente durante toda a aula. É um método funcional, mas extremamente ineficiente. O professor (processador) gasta a maior parte do seu tempo em uma tarefa repetitiva e de baixo valor, em vez de focar em ensinar o conteúdo (executar outras lógicas do programa).
+
+Em termos de código, o polling se parece com isto:
+\begin{lstlisting}[language=C++]
+void loop() {
+  // O processador fica "preso" aqui, checando o pino sem parar.
+  int estadoBotao = digitalRead(PINO_BOTAO);
+  
+  if (estadoBotao == LOW) {
+    // Faz alguma coisa...
+  }
+  // Outras tarefas do loop...
+}
+\end{lstlisting}
+
+A principal desvantagem é o desperdício de ciclos de processamento. Para poucos pinos, o impacto pode ser pequeno, mas em sistemas complexos com dezenas de entradas, o polling se torna um grande gargalo.
+
+\subsection{Interrupção (Sinalização por Evento)}
+Uma interrupção é um mecanismo de hardware que permite a um periférico (como um pino GPIO) notificar o processador que um evento de interesse ocorreu. Ao receber esse "aviso", o processador para o que está fazendo, executa uma função especial para tratar o evento e, em seguida, retoma sua tarefa anterior.
+
+Usando a mesma analogia, seria como o professor pedir aos alunos que, caso tenham uma dúvida, simplesmente levantem a mão. O professor só interrompe a aula para atender um aluno quando for sinalizado. Esta abordagem é muito mais eficiente e elegante.
+
+Quando uma interrupção é acionada, o processador executa uma função específica chamada \textbf{Rotina de Serviço de Interrupção} (ou \textit{Interrupt Service Routine} - ISR). É crucial que uma ISR seja \textbf{o mais rápida e curta possível}, pois, enquanto ela executa, o programa principal fica pausado.
+
+Um exemplo prático é o de um \textbf{teclado de computador}.  
+Em vez de o processador ficar constantemente varrendo todas as teclas para verificar se alguma foi pressionada, cada tecla está conectada a um circuito que gera um \textit{evento de interrupção} quando é acionada.  
+Assim, somente no instante em que a tecla é pressionada é que o processador é avisado, podendo interromper suas atividades atuais para tratar a entrada.  
+Isso economiza energia e processamento, além de tornar o sistema muito mais responsivo.
+
+\subsubsection{Boas Práticas para uma ISR}
+Com base na documentação de apoio, as seguintes práticas são essenciais:
+\begin{itemize}
+    \item \textbf{Código otimizado e curto:} Execute apenas o essencial. Se uma tarefa longa precisa ser feita, a ISR deve apenas sinalizar (e.g., mudar o valor de uma variável) para que o \texttt{loop()} principal execute a tarefa.
+    \item \textbf{Não use delays:} Funções como \texttt{delay()} são bloqueantes e "congelam" o processador. Usá-las dentro de uma ISR é uma péssima prática.
+    \item \textbf{Seja independente:} A rotina não deve esperar por outros eventos ou funções.
+\end{itemize}
+
+\newpage
+% -----------------------------------------------------------------------------
+% Capítulo 5 - Implementações Práticas de Polling e Interrupção com ESP32 para fixação
+% -----------------------------------------------------------------------------
+\section{Implementações Práticas de Polling e Interrupção com ESP32}
+% -----------------------------------------------------------------------------
+
+Vamos aplicar os conceitos de tratamento de eventos e controle de saídas em dois projetos práticos.  
+No primeiro, exploraremos a técnica de \textbf{polling} para ler o estado de botões e controlaremos o brilho de um LED utilizando um \textbf{PWM gerado via software}.  
+No segundo, evoluiremos para uma abordagem mais eficiente, usando \textbf{interrupções} de hardware para a detecção de eventos.
+
+\subsection{Controle de Brilho de LED com PWM via Software}
+Este projeto, baseado na Atividade 04 \cite{atividade_pwm}, tem como objetivo controlar a intensidade luminosa de um LED por meio de dois botões: um para aumentar e outro para diminuir o brilho.  
+A principal característica didática desta implementação é a geração do sinal PWM ``manualmente'', via software, e a leitura dos botões através de sondagem contínua (\textit{polling}).
+
+\subsubsection{Circuito Elétrico}
+O circuito utiliza dois botões em configuração de \textbf{pull-up}. Isso significa que, em estado de repouso, os pinos de entrada (GPIOs 2 e 4) leem nível lógico ALTO (HIGH).  
+Ao pressionar um botão, o pino correspondente é conectado ao GND, resultando em uma leitura de nível lógico BAIXO (LOW).
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{atividade_screenshot.png} 
+    \caption{Circuito do projeto de controle de brilho de LED \cite{sketch_ino}.}
+    \label{fig:circuito_pwm_manual}
+\end{figure}
+
+\subsubsection{Lógica de Implementação e Código}
+O código implementa a lógica de controle de forma sequencial dentro do \texttt{loop()} principal.
+
+\begin{itemize}
+    \item \textbf{Polling e Debounce:} O estado dos botões é verificado a cada ciclo do loop. Para tratar o \textit{debounce}, foi utilizada uma estratégia de espera bloqueante: o programa aguarda em um laço \texttt{while} até que o botão seja solto. Embora funcional, essa abordagem ``congela'' o processador, impedindo a execução de outras tarefas.
+    \item \textbf{PWM por Software:} A função \texttt{softPwm} simula o ciclo de trabalho do PWM alternando o estado do pino do LED entre HIGH e LOW, utilizando \texttt{delayMicroseconds()} para controlar a duração de cada estado dentro de um período fixo \cite{sketch_ino}.
+\end{itemize}
+
+\begin{lstlisting}[language=C++, caption={Controle de brilho com PWM por software \cite{sketch_ino}}]
+#define ledPin 15       
+#define buttonUpPin 2   
+#define buttonDownPin 4 
+
+int brilho = 0;              
+const int periodo = 10000; // 100 Hz
+
+void softPwm(int pino, int duty_cycle) {
+  long tempo_alto = (periodo * duty_cycle) / 100;
+  long tempo_baixo = periodo - tempo_alto;
+
+  if (tempo_alto > 0) {
+    digitalWrite(pino, HIGH);
+    delayMicroseconds(tempo_alto);
+  }
+  if (tempo_baixo > 0) {
+    digitalWrite(pino, LOW);
+    delayMicroseconds(tempo_baixo);
+  }
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(ledPin, OUTPUT);
+  pinMode(buttonUpPin, INPUT_PULLUP);
+  pinMode(buttonDownPin, INPUT_PULLUP);
+}
+
+void loop() {
+  if (!digitalRead(buttonUpPin)) {
+    while (!digitalRead(buttonUpPin)); // Debounce bloqueante
+    brilho += 10;
+    if (brilho > 100) brilho = 100;
+    Serial.printf("Brilho do LED: %d%%\n", brilho);
+  }
+
+  if (!digitalRead(buttonDownPin)) {
+    while (!digitalRead(buttonDownPin)); // Debounce bloqueante
+    brilho -= 10;
+    if (brilho < 0) brilho = 0;
+    Serial.printf("Brilho do LED: %d%%\n", brilho);
+  }
+
+  softPwm(ledPin, brilho);
+}
+\end{lstlisting}
+
+\subsubsection{Análise da Solução}
+A implementação cumpre os requisitos da atividade e demonstra com clareza os conceitos de polling e PWM.  
+Contudo, apresenta limitações: o uso de laços bloqueantes e de \texttt{delayMicroseconds()} impede que o processador execute outras tarefas em paralelo.  
+Para este projeto simples é aceitável, mas em um sistema real — que, por exemplo, precise comunicar-se via Wi-Fi e responder a eventos — essa abordagem falharia.  
+
+Essas limitações nos levam naturalmente à busca de uma técnica mais eficiente: a \textbf{interrupção de hardware}.
+
+\subsection{Contador de Eventos com Interrupções}
+Nesta segunda implementação, em vez de perguntar incessantemente ao processador se o botão foi pressionado (polling), configuramos o hardware para nos avisar apenas quando o evento ocorre.
+
+\subsubsection{Circuito Elétrico}
+O botão é conectado ao \textbf{GPIO 5}, com um resistor de 10k$\Omega$ em \textit{pull-down}.  
+Assim, em repouso, o pino lê nível lógico BAIXO (LOW). Ao pressionar o botão, o pino é conectado a 3V3, gerando uma borda de subida.
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.5\textwidth]{interrup_ext.jpg}
+    \caption{Circuito com botão em \textit{pull-down} no GPIO5 \cite{makerhero_interrupcoes}.}
+    \label{fig:circuito}
+\end{figure}
+
+\subsubsection{Modos de Interrupção no ESP32} 
+O ESP32 suporta múltiplos modos para disparar uma interrupção: \begin{itemize} \item \texttt{RISING}: Dispara na transição de LOW para HIGH (borda de subida). \item \texttt{FALLING}: Dispara na transição de HIGH para LOW (borda de descida). \item \texttt{CHANGE}: Dispara em qualquer mudança de estado. \item \texttt{LOW}: Dispara enquanto o pino estiver em nível baixo. \item \texttt{HIGH}: Dispara enquanto o pino estiver em nível alto. \end{itemize} Para o nosso circuito (Figura \ref{fig:circuito}), o evento de interesse é o pressionar do botão, que causa uma borda de subida. Portanto, o modo ideal é \texttt{RISING}.
+
+\subsubsection{Tratamento de \textit{Debounce}}
+Botões mecânicos geram múltiplos pulsos indesejados ao serem pressionados. Esse efeito, chamado \textit{debounce}, pode disparar várias interrupções para um único acionamento.  
+A solução é simples: ignorar interrupções muito próximas entre si, utilizando \texttt{millis()} para medir o tempo decorrido desde o último acionamento válido.
+
+\subsubsection{Código Comentado}
+\begin{lstlisting}[language=C++, caption={Contador de eventos com interrupção e debounce} \cite{makerhero_interrupcoes}]
+// --- Mapeamento de Hardware e Constantes ---
+#define GPIO_BOTAO       5     // Pino onde o botão está conectado
+#define TEMPO_DEBOUNCE   250   // Tempo em milissegundos para ignorar ruídos
+
+// --- Variáveis Globais ---
+// volatile informa ao compilador que esta variável pode mudar a qualquer
+// momento (pela ISR), evitando otimizações indesejadas.
+volatile int contador_acionamentos = 0;
+
+// Guarda o tempo (em ms) do último acionamento válido
+unsigned long timestamp_ultimo_acionamento = 0;
+
+// --- Rotina de Serviço da Interrupção (ISR) ---
+// IRAM_ATTR: Aloca a função na memória RAM do ESP32 para execução mais rápida.
+void IRAM_ATTR funcao_ISR() {
+    // Tratamento de Debounce por Software
+    if ((millis() - timestamp_ultimo_acionamento) >= TEMPO_DEBOUNCE) {
+        contador_acionamentos++;
+        timestamp_ultimo_acionamento = millis(); // Atualiza o tempo do último acionamento
+    }
+}
+
+// --- Configuração Inicial ---
+void setup() {
+    Serial.begin(115200);  // Inicia a comunicação serial
+
+    // Configura o pino do botão como entrada.
+    // No ESP32, INPUT_PULLUP/PULLDOWN pode ser usado, mas aqui o resistor é externo.
+    pinMode(GPIO_BOTAO, INPUT);
+
+    // Associa a interrupção ao pino.
+    // attachInterrupt(pino, ISR, modo)
+    attachInterrupt(digitalPinToInterrupt(GPIO_BOTAO), funcao_ISR, RISING);
+}
+
+// --- Laço Principal ---
+void loop() {
+    // O loop principal agora está livre para outras tarefas!
+    // Aqui, apenas imprimimos o valor do contador a cada segundo.
+    Serial.print("Número de acionamentos: ");
+    Serial.println(contador_acionamentos);
+
+    delay(1000); // Delay aqui é aceitável, pois não está na ISR.
+}
+
+
+\end{lstlisting}
+
+\subsubsection{Análise do Código}
+\begin{itemize}
+    \item A variável \texttt{contador\_acionamentos} é declarada como \texttt{volatile}, garantindo leitura sempre atualizada, mesmo alterada pela ISR.
+    \item O \textit{debounce} é tratado por software dentro da ISR, ignorando eventos em intervalos menores que 250 ms.
+    \item A função \texttt{attachInterrupt()} associa o pino à ISR e define o modo de disparo.
+    \item O \texttt{loop()} principal permanece livre para outras tarefas, mostrando o ganho de eficiência em relação ao polling.
+\end{itemize}
+
+\newpage
+% -----------------------------------------------------------------------------
+% Capítulo 6 - Implementações Práticas de Polling e Interrupção e PWM com ESP32 para fixação
+% -----------------------------------------------------------------------------
+\section{Controle de Periféricos por PWM - Refatorando o Controle de LED RGB}
+% -----------------------------------------------------------------------------
+
+Na \textbf{Atividade 05}, o objetivo era implementar um circuito e um código para gerar uma sequência de cores em um LED RGB, utilizando a técnica de PWM \cite{proposta_atividade_led_rgb}. A implementação segue o relatório \cite{solucao_atividade_led_rgb}, utiliza a função `analogWrite()' para varrer a matriz de cores geradas pelo programa de extração de cores em linguagem C.
+
+Agora, vamos aprofundar nosso conhecimento e refatorar essa solução para utilizar o periférico dedicado do ESP32, o \textbf{LEDC (LED Control)}, explicando as vantagens teóricas e práticas dessa mudança.
+
+\subsection{Análise da Implementação Original}
+
+A alternativa adotada neste guia foi utilizar uma matriz de cores e a função `analogWrite()`, não necessariamente é a melhor, mas é prática em alguns aspectos. O ambiente de implementação a seguir é Arduino IDE.
+
+\begin{lstlisting}[language=C++, caption={Código a ser implementado e compilado em Arduino IDE \cite{sketch_ino}}, label={lst:original_rgb}]
+#define RED 19
+#define GRN 18
+#define BLU 17
+
+void setup() {
+    Serial.begin(115200);
+    pinMode(RED, OUTPUT);
+    pinMode(GRN, OUTPUT);
+    pinMode(BLU, OUTPUT);
+}
+
+void loop() {
+    int matriz_cores[3][144] = {
+      {
+        43,  59,  98, 138, 178, 222, 254, 254, 250, 248, 244, 243,
+        40,  59,  98, 135, 183, 224, 255, 249, 245, 247, 242, 244,
+        45,  58,  92, 136, 172, 216, 255, 249, 244, 245, 243, 243,
+        24,  36,  51,  79, 100, 114, 125, 156, 174, 189, 209, 226,
+        5,  10,   9,   7,   5,   2,   2,  44,  90, 127, 168, 205,
+        9,  10,  10,   8,   2,   4,   1,  43,  88, 128, 171, 205,
+        9,  10,   9,   3,   4,   0,   0,  44,  86, 128, 169, 207,
+        8,   9,  13,   5,   3,   1,   3,  40,  85, 125, 172, 205,
+        6,  11,   9,   7,   0,   2,   2,  44,  84, 129, 167, 201,
+        25,  35,  56,  73,  93, 114, 128, 154, 170, 188, 209, 229,
+        40,  60,  96, 137, 182, 222, 255, 254, 247, 250, 247, 244,
+        43,  54,  95, 137, 182, 223, 255, 254, 250, 245, 242, 244
+      },
+      {
+        12,  10,  10,   8,   0,   2,   0,  43,  87, 128, 168, 205,
+        24,  38,  55,  77,  95, 117, 127, 156, 170, 192, 206, 227,
+        42,  57,  98, 138, 179, 223, 255, 251, 248, 246, 245, 243,
+        39,  58,  97, 138, 179, 224, 255, 254, 248, 247, 246, 247,
+        42,  62,  98, 137, 178, 221, 255, 252, 249, 245, 245, 247,
+        43,  57,  97, 137, 180, 224, 252, 252, 251, 246, 241, 246,
+        41,  59,  99, 137, 179, 221, 255, 255, 251, 247, 244, 246,
+        25,  37,  55,  75,  94, 117, 127, 154, 171, 190, 207, 226,
+        12,  13,   9,   6,   2,   0,   0,  45,  90, 129, 169, 205,
+        10,   8,  11,   6,   4,   3,   1,  44,  88, 127, 170, 202,
+        9,  12,  13,   9,   7,   2,   0,  46,  86, 128, 170, 206,
+        9,  12,   7,   6,   9,   0,   0,  46,  88, 129, 171, 205
+      },
+      {
+        9,   6,   8,   8,   0,   2,   2,  50,  84, 130, 170, 204,
+        9,  11,  10,   3,   4,   3,   0,  43,  87, 127, 170, 201,
+        11,   9,   8,   8,   5,   6,   1,  46,  89, 127, 170, 205,
+        10,   9,   7,  10,   8,   3,   0,  43,  91, 126, 169, 208,
+        9,  13,   8,   5,   1,   3,   2,  42,  87, 125, 167, 201,
+        27,  37,  54,  73,  96, 116, 123, 150, 172, 186, 204, 228,
+        36,  53,  90, 130, 172, 212, 249, 244, 245, 243, 240, 243,
+        41,  59,  97, 132, 175, 218, 253, 251, 248, 246, 245, 245,
+        38,  62,  95, 136, 180, 221, 249, 251, 250, 249, 244, 242,
+        41,  59,  96, 137, 180, 219, 253, 255, 251, 244, 249, 244,
+        41,  54,  93, 132, 172, 212, 255, 246, 242, 247, 242, 245,
+        26,  32,  55,  72,  99, 113, 125, 154, 171, 190, 205, 224
+      }
+    };
+
+    for(int i = 0; i < 144; i++)
+    {
+        analogWrite(RED, matriz_cores[0][i]);
+        analogWrite(GRN, matriz_cores[1][i]);
+        analogWrite(BLU, matriz_cores[2][i]);
+        delay(200);
+    }
+}
+\end{lstlisting}
+
+\begin{lstlisting}[language=C++, caption={Código para varredura da matriz de cores \cite{solucao_atividade_led_rgb}}, label={lst:original_rgb}]
+#define STB_IMAGE_IMPLEMENTATION
+#include <stdio.h>
+#include "stb_image.h"
+
+int **criar_matriz(int linhas, int colunas)
+{
+    int **matriz;
+
+    if (!(matriz = malloc(linhas * sizeof(int *))))
+    {
+        printf("Erro ao alocar memoria\n");
+        exit(1);
+    }
+
+    for (int i = 0; i < linhas; i++)
+    {
+        if (!(matriz[i] = malloc(colunas * sizeof(int))))
+        {
+            printf("Erro ao alocar memoria\n");
+            exit(1);
+        }
+    }
+
+    printf("Matriz criada com sucesso\n");
+    return matriz;
+}
+
+/**
+ * @brief Imprime uma matriz 2D no formato de uma declaração de array em C.
+ * * @param matriz A matriz de inteiros a ser impressa.
+ * @param linhas O número de linhas na matriz (deve ser 3).
+ * @param colunas O número de colunas na matriz (deve ser 144).
+ */
+void imprimir_matriz_para_declaracao(int** matriz, int linhas, int colunas) {
+    if (!matriz) {
+        printf("Erro: a matriz é NULL.\n");
+        return;
+    }
+
+    // Início da declaração do array
+    printf("int matriz_cores[3][144] = {\n");
+
+    // Itera sobre cada linha (R, G, B)
+    for (int i = 0; i < linhas; i++) {
+        // Início da linha
+        printf("    {"); 
+
+        // Itera sobre cada coluna (as 144 cores)
+        for (int j = 0; j < colunas; j++) {
+            // Adiciona uma quebra de linha e indentação a cada 12 valores para legibilidade
+            if (j % 12 == 0) {
+                printf("\n        ");
+            }
+            // Imprime o valor do pixel
+            printf("%3d", matriz[i][j]);
+
+            // Adiciona uma vírgula, exceto para o último elemento
+            if (j < colunas - 1) {
+                printf(", ");
+            }
+        }
+        
+        // Fim da linha
+        printf("\n    }");
+
+        // Adiciona uma vírgula entre as linhas R, G e B
+        if (i < linhas - 1) {
+            printf(",\n");
+        }
+    }
+
+    // Fim da declaração do array
+    printf("\n};\n");
+}
+
+int **liberar_matriz(int **matriz, int linhas, int colunas)
+{
+    if (matriz)
+    {
+        for (int i = 0; i < linhas; i++)
+        {
+            free(matriz[i]);
+        }
+        free(matriz);
+    }
+    return NULL;
+}
+
+int main()
+{
+    int largura, altura, canais;
+    int **matriz;
+    int coluna_atual = 0;
+
+    unsigned char *imagem = stbi_load("./teste.png", &largura, &altura, &canais, 3);
+
+    if (!imagem)
+    {
+        printf("Erro ao carregar a imagem\n");
+        return 1;
+    }
+
+    printf("Largura: %d\nAltura: %d\nNumero Canais: %d\n", largura, altura, canais);
+
+    stbi_image_free(imagem);
+
+    matriz = criar_matriz(3, 144);
+
+    if (!matriz)
+    {
+        printf("Erro ao criar matriz\n");
+        return 1;
+    }
+
+    for (int i = 0; i < 12; i++)
+    { // 'i' representa a linha na grade
+        for (int j = 0; j < 12; j++)
+        { // 'j' representa a coluna na grade
+            int ponto_x = (j * largura / 12) + (largura / 24);
+            int ponto_y = (i * altura / 12) + (altura / 24);
+            int indice = (ponto_y * largura + ponto_x) * 3;
+            unsigned char r = imagem[indice];
+            unsigned char g = imagem[indice + 1];
+            unsigned char b = imagem[indice + 2];
+            matriz[0][coluna_atual] = r; // Linha 0 para Vermelho
+            matriz[1][coluna_atual] = g; // Linha 1 para Verde
+            matriz[2][coluna_atual] = b; // Linha 2 para Azul
+            coluna_atual++;
+        }
+    }
+
+    imprimir_matriz_para_declaracao(matriz, 3, 144);
+
+    matriz = liberar_matriz(matriz, 3, 144);
+
+    return 0;
+}
+
+\end{lstlisting}
+
+Embora funcional, esta abordagem no ESP32 esconde o verdadeiro potencial do hardware. A função `analogWrite()` é uma abstração que, em microcontroladores mais simples, implementa o que chamamos de \textbf{Soft PWM}, ou PWM via software. Isso significa que a própria CPU é responsável por ligar e desligar o pino em alta velocidade \cite[p. 163]{almeida_embarcados}. No ESP32, isso consome ciclos de processamento valiosos que poderiam ser usados para outras tarefas mais nobres.
+
+\subsection{A Teoria: PWM via Hardware com o Periférico LEDC}
+
+O ESP32, por ser um microcontrolador avançado, possui um periférico de hardware dedicado para esta tarefa: o \textbf{LEDC (LED Control)} \cite{tutorial_esp32_rgb}. Este é um módulo independente dentro do chip, com 16 canais que podem gerar sinais PWM de forma autônoma, sem sobrecarregar a CPU.
+
+Utilizar o periférico LEDC nos traz três grandes vantagens:
+\begin{enumerate}
+    \item \textbf{Eficiência:} A CPU fica 100\% livre para realizar outras tarefas, como processar dados de sensores, gerenciar uma conexão Wi-Fi ou executar algoritmos complexos. Em um sistema multitarefa, isso é fundamental.
+    \item \textbf{Precisão e Flexibilidade:} O periférico LEDC oferece controle total sobre os parâmetros do PWM, como a \textbf{frequência} e a \textbf{resolução} (a quantidade de ``passos'' de brilho), algo que a função `analogWrite()` não permite de forma direta \cite{a_projetos_engenharia_pwm}.
+    \item \textbf{Boas Práticas:} Utilizar o hardware dedicado do microcontrolador é uma prática de programação para sistemas embarcados mais profissional e otimizada.
+\end{enumerate}
+
+Para controlar o LEDC, utilizamos três funções principais: \texttt{ledcSetup()}, \texttt{ledcAttachPin()} e \texttt{ledcWrite()}.
+
+\subsection{Código Refatorado: A Solução Otimizada}
+
+A seguir, apresentamos o código refatorado. Ele cumpre exatamente o mesmo objetivo do primeiro código — percorrer a $matriz\_cores$ — mas utilizando o hardware dedicado do ESP32 de forma correta e eficiente.
+
+\begin{lstlisting}[language=C++, caption={Código refatorado utilizando o periférico LEDC para varrer a matriz de cores \cite{sketch_ino}}, label={lst:ledc_rgb_refactored}]
+// --- Mapeamento de Hardware ---
+#define LED_R_PIN 19
+#define LED_G_PIN 18
+#define LED_B_PIN 17
+
+// --- Configuracoes do PWM (LEDC) ---
+const int FREQ_PWM = 5000;      // Frequencia de 5kHz.
+const int RESOLUTION_BITS = 8;  // Resolucao de 8 bits (valores de 0 a 255).
+
+// Canais do LEDC a serem usados (0 a 15).
+const int LEDC_CHANNEL_R = 0;
+const int LEDC_CHANNEL_G = 1;
+const int LEDC_CHANNEL_B = 2;
+
+// Matriz de cores extraida da imagem de referencia da atividade
+int matriz_cores[3][144] = {
+    {
+        43,  59,  98, 138, 178, 222, 254, 254, 250, 248, 244, 243,
+        40,  59,  98, 135, 183, 224, 255, 249, 245, 247, 242, 244,
+        45,  58,  92, 136, 172, 216, 255, 249, 244, 245, 243, 243,
+        24,  36,  51,  79, 100, 114, 125, 156, 174, 189, 209, 226,
+        5,  10,   9,   7,   5,   2,   2,  44,  90, 127, 168, 205,
+        9,  10,  10,   8,   2,   4,   1,  43,  88, 128, 171, 205,
+        9,  10,   9,   3,   4,   0,   0,  44,  86, 128, 169, 207,
+        8,   9,  13,   5,   3,   1,   3,  40,  85, 125, 172, 205,
+        6,  11,   9,   7,   0,   2,   2,  44,  84, 129, 167, 201,
+        25,  35,  56,  73,  93, 114, 128, 154, 170, 188, 209, 229,
+        40,  60,  96, 137, 182, 222, 255, 254, 247, 250, 247, 244,
+        43,  54,  95, 137, 182, 223, 255, 254, 250, 245, 242, 244
+    },
+    {
+        12,  10,  10,   8,   0,   2,   0,  43,  87, 128, 168, 205,
+        24,  38,  55,  77,  95, 117, 127, 156, 170, 192, 206, 227,
+        42,  57,  98, 138, 179, 223, 255, 251, 248, 246, 245, 243,
+        39,  58,  97, 138, 179, 224, 255, 254, 248, 247, 246, 247,
+        42,  62,  98, 137, 178, 221, 255, 252, 249, 245, 245, 247,
+        43,  57,  97, 137, 180, 224, 252, 252, 251, 246, 241, 246,
+        41,  59,  99, 137, 179, 221, 255, 255, 251, 247, 244, 246,
+        25,  37,  55,  75,  94, 117, 127, 154, 171, 190, 207, 226,
+        12,  13,   9,   6,   2,   0,   0,  45,  90, 129, 169, 205,
+        10,   8,  11,   6,   4,   3,   1,  44,  88, 127, 170, 202,
+        9,  12,  13,   9,   7,   2,   0,  46,  86, 128, 170, 206,
+        9,  12,   7,   6,   9,   0,   0,  46,  88, 129, 171, 205
+    },
+    {
+        9,   6,   8,   8,   0,   2,   2,  50,  84, 130, 170, 204,
+        9,  11,  10,   3,   4,   3,   0,  43,  87, 127, 170, 201,
+        11,   9,   8,   8,   5,   6,   1,  46,  89, 127, 170, 205,
+        10,   9,   7,  10,   8,   3,   0,  43,  91, 126, 169, 208,
+        9,  13,   8,   5,   1,   3,   2,  42,  87, 125, 167, 201,
+        27,  37,  54,  73,  96, 116, 123, 150, 172, 186, 204, 228,
+        36,  53,  90, 130, 172, 212, 249, 244, 245, 243, 240, 243,
+        41,  59,  97, 132, 175, 218, 253, 251, 248, 246, 245, 245,
+        38,  62,  95, 136, 180, 221, 249, 251, 250, 249, 244, 242,
+        41,  59,  96, 137, 180, 219, 253, 255, 251, 244, 249, 244,
+        41,  54,  93, 132, 172, 212, 255, 246, 242, 247, 242, 245,
+        26,  32,  55,  72,  99, 113, 125, 154, 171, 190, 205, 224
+    }
+};
+
+void setup() {
+  // Configura um canal do LEDC para cada cor.
+  ledcSetup(LEDC_CHANNEL_R, FREQ_PWM, RESOLUTION_BITS);
+  ledcSetup(LEDC_CHANNEL_G, FREQ_PWM, RESOLUTION_BITS);
+  ledcSetup(LEDC_CHANNEL_B, FREQ_PWM, RESOLUTION_BITS);
+
+  // Associa cada pino fisico (GPIO) ao seu respectivo canal.
+  ledcAttachPin(LED_R_PIN, LEDC_CHANNEL_R);
+  ledcAttachPin(LED_G_PIN, LEDC_CHANNEL_G);
+  ledcAttachPin(LED_B_PIN, LEDC_CHANNEL_B);
+}
+
+void loop() {
+  // Itera sobre as 144 cores da matriz
+  for(int i = 0; i < 144; i++) {
+    // Escreve o valor RGB da coluna atual nos canais do LEDC
+    ledcWrite(LEDC_CHANNEL_R, matriz_cores[0][i]);
+    ledcWrite(LEDC_CHANNEL_G, matriz_cores[1][i]);
+    ledcWrite(LEDC_CHANNEL_B, matriz_cores[2][i]);
+    delay(200); // Pausa para visualizacao da cor
+  }
+}
+\end{lstlisting}
+
+\subsection{Análise Comparativa e Próximos Passos}
+
+ % no preâmbulo
+
+\begin{table}[h!]
+\centering
+\caption{Comparativo entre as abordagens}
+\begin{tabularx}{\linewidth}{|l|X|X|}
+\hline
+\textbf{Critério} & \textbf{Solução Original (\texttt{analogWrite})} & \textbf{Solução Refatorada (\texttt{LEDC})} \\ \hline
+\textbf{Uso da CPU} & Alto (CPU gera os pulsos via software) & Praticamente nulo (Hardware dedicado) \\ \hline
+\textbf{Controle} & Limitado (frequência e resolução fixas) & Total (frequência e resolução configuráveis) \\ \hline
+\textbf{Eficiência} & Menor, pode impactar outras tarefas & Máxima, ideal para projetos complexos \\ \hline
+\textbf{Abstração} & Alta (esconde detalhes do hardware) & Baixa (código é explícito sobre o hardware) \\ \hline
+\end{tabularx}
+\end{table}
+
+
+A transição do `analogWrite()` para o periférico `LEDC` é um passo fundamental para se tornar um programador de sistemas embarcados mais proficiente. Você aprende a ``pensar como o microcontrolador'', utilizando os recursos de hardware da forma mais eficiente possível.
+
+\textbf{Task - Próximo Passo:} Agora que dominamos o controle do LED RGB de forma otimizada, o próximo desafio é controlá-lo remotamente. Com base na atividade \textit{Controle de LED RGB via WEB} \cite{atividade_rgb_web}, como poderíamos integrar um servidor web a este código para que seja possível selecionar as cores através de um navegador no celular ou computador? Pense em como os comandos recebidos pela rede poderiam chamar a função `ledcWrite()` para alterar as cores.
+
+\newpage
+
+% -----------------------------------------------------------------------------
+% Capítulo 7 - Fundamentos do ESP32 como servidor WEB
+% -----------------------------------------------------------------------------
+\section{O ESP32 como Servidor Web}
+% -----------------------------------------------------------------------------
+
+Para que um dispositivo como o ESP32 possa ser controlado por um navegador, ele precisa atuar como um \textbf{servidor web}. A atividade de controle do LED RGB via web nos dá o cenário perfeito para explorar essa funcionalidade, que está no coração da Internet das Coisas (IoT) \cite{atividade_rgb_web, aula_ifpr_intro}.
+
+\subsection{O Modelo Cliente-Servidor e o Protocolo HTTP}
+A web funciona com base no modelo cliente-servidor, e a comunicação entre eles ocorre através de uma pilha de protocolos, com o \textbf{TCP/IP} como base e o \textbf{HTTP} (Hypertext Transfer Protocol) na camada de aplicação \cite{atividade_rgb_web}.
+
+\begin{itemize}
+    \item \textbf{Servidor:} É quem hospeda os recursos e "escuta" por requisições em uma porta específica (para web, a porta padrão é a 80). No nosso projeto, o ESP32 será o servidor, hospedando uma página HTML com os botões de controle \cite{atividade_rgb_web}.
+    \item \textbf{Cliente:} É quem inicia a comunicação, solicitando os recursos. O navegador do seu celular ou computador será o cliente \cite{atividade_rgb_web}.
+\end{itemize}
+
+O fluxo de comunicação funciona assim:
+\begin{enumerate}
+    \item O cliente (navegador) se conecta à rede Wi-Fi criada pelo ESP32 e solicita a página principal.
+    \item O ESP32 (servidor) recebe a requisição e responde enviando o código HTML da página, que o navegador renderiza, mostrando os botões.
+    \item Quando você clica em um botão (ex: "Vermelho"), o navegador envia uma nova requisição HTTP para o servidor. Essa requisição contém a informação do botão clicado, geralmente na URL (ex: \texttt{GET /vermelho HTTP/1.1}).
+    \item O servidor no ESP32 recebe e analisa essa requisição, identifica qual ação foi solicitada ("/vermelho") e executa o código correspondente (ex: `definirCor(255, 0, 0)`).
+    \item Finalmente, o ESP32 envia a página HTML de volta como resposta, para que a interface continue visível e pronta para o próximo comando.
+\end{enumerate}
+
+\subsection{Modos de Operação Wi-Fi do ESP32}
+O ESP32 é extremamente versátil graças à sua interface Wi-Fi integrada \cite{eletrogate_intro_esp32}, que pode operar em dois modos principais:
+
+\begin{itemize}
+    \item \textbf{Station (STA):} O ESP32 atua como um cliente, conectando-se a uma rede Wi-Fi existente (como o roteador da sua casa). Ele se torna mais um dispositivo na sua rede local, recebendo um endereço IP do roteador.
+    \item \textbf{Access Point (AP):} O ESP32 cria sua própria rede Wi-Fi \cite{atividade_rgb_web}. Outros dispositivos (clientes) podem se conectar diretamente a ele. Para projetos independentes que não dependem de uma infraestrutura de rede, ou para uma configuração inicial facilitada, este modo é ideal. É exatamente o que a atividade solicita.
+\end{itemize}
+
+\subsection{Construindo a Aplicação Web no ESP32}
+
+Para implementar o servidor web da atividade, seguiremos alguns passos lógicos no nosso código.
+
+\subsubsection{Configurando o Access Point (AP)}
+Utilizando a biblioteca \texttt{WiFi.h}, o primeiro passo é configurar a rede que o ESP32 irá criar. Isso envolve definir um \textbf{SSID} (o nome da rede, ex: "Controle LED ESP32") e, opcionalmente, uma senha para protegê-la.
+
+\subsubsection{Criando o Servidor}
+Após configurar o AP, instanciamos um objeto \texttt{WiFiServer}. Este objeto será responsável por "ouvir" as requisições HTTP que chegam na porta que especificarmos (geralmente a porta 80).
+\begin{verbatim}
+    // Exemplo de código
+    WiFiServer server(80); // Cria um servidor na porta 80
+    server.begin();      // Inicia o servidor
+\end{verbatim}
+
+\subsubsection{Gerando a Página HTML}
+O código HTML que define a aparência da nossa página (os botões, textos, etc.) é armazenado diretamente na memória do ESP32, tipicamente dentro de uma variável do tipo \texttt{String} em C++. Para uma interface simples com botões, esta abordagem é suficiente. Cada botão é, na verdade, um link que, ao ser clicado, envia uma requisição para um caminho específico na URL.
+
+\begin{verbatim}
+    // Exemplo de HTML para um botão
+    String html = "<a href=\"/vermelho\"><button>Ligar Vermelho</button></a>";
+    html += "<a href=\"/verde\"><button>Ligar Verde</button></a>";
+    // ... e assim por diante para os outros botões.
+\end{verbatim}
+
+\subsubsection{O Loop do Servidor: Atendendo as Requisições}
+Dentro da função \texttt{loop()}, o coração do nosso servidor opera:
+\begin{enumerate}
+    \item \textbf{Verificar Clientes:} O código verifica continuamente se um novo cliente se conectou usando \texttt{server.available()}.
+    \item \textbf{Ler a Requisição:} Se um cliente está presente, o servidor lê a primeira linha da requisição HTTP (ex: \texttt{GET /azul HTTP/1.1}).
+    \item \textbf{Tomar a Decisão:} O programa então analisa essa string para identificar qual comando foi enviado. Se a string contém "/azul", ele executa a função para ligar o LED azul.
+    \item \textbf{Enviar a Resposta:} Por fim, o servidor envia a resposta HTTP para o cliente. A resposta consiste em um cabeçalho HTTP padrão e o corpo da resposta, que é a nossa variável \texttt{String} contendo o código HTML da página.
+\end{enumerate}
+
+Este ciclo de "escutar, ler, processar e responder" é o que permite a interação entre seu navegador e o microcontrolador, transformando o ESP32 em um verdadeiro dispositivo IoT.
+
+
+\newpage
+
+% -----------------------------------------------------------------------------
+% Capítulo 8 - Prática de ESP32 como servidor WEB
+% -----------------------------------------------------------------------------
+\section{Implementação Prática de servidor WEB no ESP32}
+% -----------------------------------------------------------------------------
+
+Para construir nosso servidor web, vamos seguir uma estrutura lógica de programação, utilizando as bibliotecas padrão do ESP32 para Arduino IDE.
+
+\subsubsection{Passo 1: Inclusão de Bibliotecas e Definições}
+Precisamos da biblioteca \texttt{WiFi.h} para as funcionalidades de rede. Além disso, vamos definir as constantes para os pinos do LED RGB e para a configuração do PWM (LEDC), como vimos na aula anterior.
+
+\subsubsection{Passo 2: Configurando o Access Point e o Servidor}
+No \texttt{setup()}, faremos duas configurações cruciais:
+\begin{enumerate}
+    \item \textbf{Criar a rede Wi-Fi:} Usamos a função \texttt{WiFi.softAP("nome\_da\_rede", "senha")}.
+    \item \textbf{Configurar o servidor web:} Criamos um objeto do tipo \texttt{WebServer} na porta 80 (padrão para HTTP). Em seguida, definimos "rotas" com a função \texttt{server.on("/caminho", funcao\_handler)}. Cada rota mapeia uma URL para uma função que será executada quando essa URL for requisitada. Por exemplo, a rota "/" é a raiz do site, e a rota "/vermelho" será acionada quando o botão "Ligar Vermelho" for clicado.
+\end{enumerate}
+
+\subsubsection{Passo 3: O Laço Principal e o Tratamento de Requisições}
+Dentro da função \texttt{loop()}, a única responsabilidade do nosso código, em relação ao servidor, é chamar a função \texttt{server.handleClient()}. Esta função verifica se algum cliente fez uma nova requisição e, se houver, executa a função \textit{handler} correspondente que foi configurada no \texttt{setup()}.
+
+\subsubsection{Código Comentado e Refatorado}
+O código abaixo é uma solução completa e comentada para a \textbf{Atividade RGB - WEB}, integrando o controle PWM do LED RGB com um servidor web rodando em modo Access Point.
+
+\begin{lstlisting}[language=C++, caption={Servidor Web no ESP32 para controle de LED RGB \cite{sketch_ino}}]
+// Inclui a biblioteca para funcionalidades Wi-Fi
+#include <WiFi.h>
+
+// --- Mapeamento de Hardware (Pinos do LED RGB) ---
+#define LED_R_PIN 19
+#define LED_G_PIN 18
+#define LED_B_PIN 17
+
+// --- Configuracoes do PWM (LEDC) ---
+const int FREQ_PWM = 5000;
+const int RESOLUTION_BITS = 8;
+const int LEDC_CHANNEL_R = 0;
+const int LEDC_CHANNEL_G = 1;
+const int LEDC_CHANNEL_B = 2;
+
+// --- Configuracoes da Rede Wi-Fi (Access Point) ---
+const char* ssid = "ESP32-Controle-RGB";
+const char* password = "senha-forte";
+
+// Cria o objeto do servidor web na porta 80 (HTTP)
+WebServer server(80);
+
+// --- Variaveis Globais de Estado ---
+// Armazenam o ultimo valor de R, G, B para exibir na pagina
+int r_val = 0, g_val = 0, b_val = 0;
+
+
+// --- Funcoes Handler (Tratamento das requisicoes HTTP) ---
+
+// Funcao para construir a pagina HTML
+String buildHtmlPage() {
+  String html = "<!DOCTYPE html><html><head><title>Controle de LED RGB</title>";
+  html += "<style>body{text-align:center; font-family:sans-serif;}";
+  html += "button{padding:15px; font-size:18px; margin:5px; border-radius:10px; border:none; color:white;}";
+  html += ".red{background-color:red;} .green{background-color:green;} .blue{background-color:blue;}";
+  html += ".off{background-color:gray;} .magenta{background-color:magenta;}</style></head>";
+  html += "<body><h1>Controle de LED RGB via Wi-Fi</h1>";
+  html += "<p>Cor Atual (RGB): (" + String(r_val) + ", " + String(g_val) + ", " + String(b_val) + ")</p>";
+  
+  // Botoes que linkam para as URLs de controle
+  html += "<a href='/vermelho'><button class='red'>Vermelho</button></a>";
+  html += "<a href='/verde'><button class='green'>Verde</button></a>";
+  html += "<a href='/azul'><button class='blue'>Azul</button></a>";
+  html += "<a href='/magenta'><button class='magenta'>Magenta</button></a>";
+  html += "<a href='/desligar'><button class='off'>Desligar</button></a>";
+  
+  html += "</body></html>";
+  return html;
+}
+
+// Funcao para acender o LED com uma cor e atualizar o estado
+void setColor(int r, int g, int b) {
+  r_val = r; g_val = g; b_val = b;
+  ledcWrite(LEDC_CHANNEL_R, r_val);
+  ledcWrite(LEDC_CHANNEL_G, g_val);
+  ledcWrite(LEDC_CHANNEL_B, b_val);
+}
+
+// Handler para a pagina raiz "/"
+void handleRoot() {
+  server.send(200, "text/html", buildHtmlPage());
+}
+
+// Handler para a cor vermelha "/vermelho"
+void handleVermelho() {
+  setColor(255, 0, 0);
+  server.send(200, "text/html", buildHtmlPage());
+}
+
+// Handlers para as outras cores...
+void handleVerde() {
+  setColor(0, 255, 0);
+  server.send(200, "text/html", buildHtmlPage());
+}
+void handleAzul() {
+  setColor(0, 0, 255);
+  server.send(200, "text/html", buildHtmlPage());
+}
+void handleMagenta() {
+  setColor(255, 0, 255);
+  server.send(200, "text/html", buildHtmlPage());
+}
+void handleDesligar() {
+  setColor(0, 0, 0);
+  server.send(200, "text/html", buildHtmlPage());
+}
+
+// Handler para paginas nao encontradas
+void handleNotFound() {
+  server.send(404, "text/plain", "Pagina nao encontrada.");
+}
+
+// --- Configuracao Inicial ---
+void setup() {
+  Serial.begin(115200);
+
+  // --- Setup do PWM (LEDC) ---
+  ledcSetup(LEDC_CHANNEL_R, FREQ_PWM, RESOLUTION_BITS);
+  ledcAttachPin(LED_R_PIN, LEDC_CHANNEL_R);
+  ledcSetup(LEDC_CHANNEL_G, FREQ_PWM, RESOLUTION_BITS);
+  ledcAttachPin(LED_G_PIN, LEDC_CHANNEL_G);
+  ledcSetup(LEDC_CHANNEL_B, FREQ_PWM, RESOLUTION_BITS);
+  ledcAttachPin(LED_B_PIN, LEDC_CHANNEL_B);
+  
+  // Inicia o Access Point
+  Serial.println("\nConfigurando Access Point...");
+  WiFi.softAP(ssid, password);
+  Serial.print("AP IP address: ");
+  Serial.println(WiFi.softAPIP());
+
+  // --- Setup das Rotas do Servidor ---
+  server.on("/", HTTP_GET, handleRoot);
+  server.on("/vermelho", HTTP_GET, handleVermelho);
+  server.on("/verde", HTTP_GET, handleVerde);
+  server.on("/azul", HTTP_GET, handleAzul);
+  server.on("/magenta", HTTP_GET, handleMagenta);
+  server.on("/desligar", HTTP_GET, handleDesligar);
+  server.onNotFound(handleNotFound);
+
+  // Inicia o servidor
+  server.begin();
+  Serial.println("Servidor HTTP iniciado.");
+}
+
+// --- Laco Principal ---
+void loop() {
+  // Processa as requisicoes dos clientes
+  server.handleClient();
+}
+\end{lstlisting}
+
+\subsection{Análise e Próximos Passos}
+Este projeto representa a convergência de todos os conceitos estudados até agora:
+\begin{itemize}
+    \item \textbf{GPIOs:} Para definir os pinos de saída.
+    \item \textbf{PWM (LEDC):} Para controlar a intensidade de cada cor do LED.
+    \item \textbf{Redes Wi-Fi:} Para criar um ponto de acesso e permitir a conexão.
+    \item \textbf{Programação de Servidor:} Para receber e tratar requisições HTTP.
+\end{itemize}
+
+Com este código, ao carregar no seu ESP32, você poderá se conectar à rede Wi-Fi "ESP32-Controle-RGB", acessar o endereço IP informado no Monitor Serial (geralmente \texttt{192.168.4.1}) e controlar o LED RGB diretamente do seu navegador.
+
+Este é um excelente projeto para o seu portfólio. Ele demonstra competência em múltiplas áreas essenciais dos sistemas embarcados e IoT.
+
+\newpage
+
+% -----------------------------------------------------------------------------
+% Capítulo 9 - Conteúdo para atividade com ldr
+% -----------------------------------------------------------------------------
+\section{Estudo de Caso: Sensor Analógico (LDR) com Arduino IDE}
+% -----------------------------------------------------------------------------
+Para consolidar os conceitos de leitura de sinais analógicos e controle de atuadores, este capítulo documenta a implementação de um sistema completo que utiliza um Resistor Dependente de Luz (LDR) para controlar a frequência de um LED. Este projeto, baseado na atividade prática da disciplina \cite{atividade_ldr_arduino}, foi desenvolvido no ambiente Arduino IDE.
+
+\subsection{Fundamentação Teórica e Objetivos}
+O objetivo principal é projetar e implementar um sistema onde a frequência de pisca de um LED seja inversamente proporcional à intensidade luminosa do ambiente. Para isso, são aplicados três conceitos teóricos essenciais:
+
+\begin{itemize}
+    \item \textbf{O Sensor LDR (Light Dependent Resistor):} O LDR, ou fotorresistor, é um componente cuja resistência elétrica diminui drasticamente à medida que a intensidade luminosa sobre ele aumenta \cite{resistor_ldr_tutorial}. Esta propriedade permite que ele funcione como um transdutor de luz para resistência.
+
+    \item \textbf{O Divisor de Tensão:} Como o microcontrolador mede tensão e não resistência, o LDR é inserido em um circuito divisor de tensão. Conectado em série com um resistor de valor fixo (geralmente 10k$\Omega$), a variação de resistência do LDR provoca uma variação proporcional de tensão em um ponto de medição \cite{resistor_ldr_tutorial, almeida_embarcados}. Esta tensão analógica é, então, lida pelo microcontrolador.
+
+    \item \textbf{O Conversor Analógico-Digital (ADC):} O ESP32 possui ADCs internos que convertem o sinal de tensão analógico em um valor numérico discreto \cite{resistor_ldr_tutorial}. Com uma resolução de 12 bits, o ADC do ESP32 mapeia a faixa de tensão de entrada (tipicamente de 0V a 3.3V) para um valor inteiro entre 0 e 4095. A função \texttt{analogRead()} no framework Arduino simplifica este processo, retornando diretamente o valor digital correspondente \cite{resistor_ldr_tutorial}.
+\end{itemize}
+
+\subsection{Materiais e Montagem do Circuito}
+O projeto foi prototipado utilizando a plataforma de simulação online Wokwi, empregando um ESP32 DevKit v1, um LDR, um LED e resistores apropriados. O circuito implementado conecta a saída do divisor de tensão ao pino analógico \textbf{GPIO 33} e o LED de saída ao pino digital \textbf{GPIO 19}.
+
+\begin{figure}[h!]
+    \centering
+    % Substitua pelo nome do arquivo do seu screenshot do Wokwi
+    \includegraphics[width=0.9\textwidth]{circuito_ldr.png} 
+    \caption{Representação do circuito montado na plataforma de simulação Wokwi \cite{sketch_ino}.}
+    \label{fig:circuito_ldr_wokwi}
+\end{figure}
+
+\subsection{Análise do Firmware e Resultados}
+O firmware foi desenvolvido em C++ no ambiente Arduino. A lógica central, contida na função \texttt{loop()}, executa uma sequência contínua de leitura, cálculo e atuação.
+
+\begin{enumerate}
+    \item \textbf{Leitura:} A função \texttt{analogRead(PINO\_SENSOR)} lê o valor do ADC.
+    \item \textbf{Cálculo:} O valor lido (0-4095) é usado para determinar um período de tempo para o pisca-pisca. Uma leitura alta (pouca luz) resulta em um delay longo, enquanto uma leitura baixa (muita luz) resulta em um delay curto.
+    \item \textbf{Atuação:} As funções \texttt{digitalWrite()} e \texttt{delay()} são usadas para fazer o LED piscar na frequência calculada.
+\end{enumerate}
+
+O código-fonte completo, refatorado para maior clareza, é apresentado a seguir.
+
+\begin{lstlisting}[language=C++, caption={Código-fonte para leitura de LDR e controle de LED no ambiente Arduino \cite{atividade_ldr_arduino}}]
+// --- Mapeamento de Hardware ---
+const int PINO_LED = 19;
+const int PINO_SENSOR = 33;
+
+void setup() {
+  // Inicializa a comunicacao serial para depuracao
+  Serial.begin(115200);
+  
+  // Configura os pinos
+  pinMode(PINO_LED, OUTPUT);
+  pinMode(PINO_SENSOR, INPUT);
+}
+
+void loop() {
+  // Le o valor do ADC (0-4095)
+  int leituraAnalogica = analogRead(PINO_SENSOR);
+  
+  // Imprime o valor lido para monitoramento
+  Serial.print("Valor LDR (ADC): ");
+  Serial.println(leituraAnalogica);
+
+  // Calcula o periodo de tempo (em ms) para o pisca.
+  // Mapeia a faixa de leitura do ADC (0-4095) para uma faixa de delay (ex: 10-1000ms)
+  // map(valor, faixa_min_origem, faixa_max_origem, faixa_min_destino, faixa_max_destino)
+  int periodoPisca = map(leituraAnalogica, 0, 4095, 10, 1000);
+
+  // Logica do pisca-pisca
+  digitalWrite(PINO_LED, HIGH);
+  delay(periodoPisca);
+  digitalWrite(PINO_LED, LOW);
+  delay(periodoPisca);
+}
+\end{lstlisting}
+
+\subsubsection{Resultados Obtidos}
+O sistema demonstrou o comportamento esperado: em baixa luminosidade, o LED piscou lentamente, e em alta luminosidade, piscou rapidamente. Os testes validaram a correta aplicação dos conceitos teóricos e a funcionalidade do circuito e do firmware, cumprindo todos os objetivos da prática.
+
+Esta atividade encerra a fase de prototipagem e aprendizado no ambiente Arduino IDE, estabelecendo uma base sólida para a transição para o framework ESP-IDF, onde exploraremos o mesmo problema sob uma perspectiva de desenvolvimento mais profissional e com maior controle sobre o hardware.
+
+\newpage
+% -----------------------------------------------------------------------------
+% Capítulo 10 - Conclusão
+% -----------------------------------------------------------------------------
+\section{Conclusão da Primeira Parte da Disciplina}
+% -----------------------------------------------------------------------------
+A utilização de interrupções é uma técnica muito mais eficiente e escalável do que o polling para o tratamento de eventos externos. Ela libera o processador para executar tarefas mais importantes, tornando o sistema mais responsivo e poderoso. A correta implementação de uma ISR, incluindo o tratamento de debounce, é essencial para a robustez de um sistema embarcado que interage com entradas mecânicas.
+
+\newpage
+\part{Desenvolvimento Profissional com ESP-IDF}
+
+\newpage
+% -----------------------------------------------------------------------------
+% Capítulo 9 - TRANSIÇÃO PARA O ESP-IDF
+% -----------------------------------------------------------------------------
+\section{Introdução e preparação do Ambiente de Desenvolvimento ESP-IDF para atividade prática}
+% -----------------------------------------------------------------------------
+Até este ponto, utilizamos o framework Arduino sobre o ESP32. Ele oferece uma camada de abstração fantástica que simplifica o desenvolvimento e é ideal para prototipagem rápida e aprendizado inicial. Contudo, para extrair o máximo de performance, ter controle total sobre o hardware e utilizar recursos avançados como o sistema operacional de tempo real (FreeRTOS) de forma explícita, é essencial dominar o framework nativo da Espressif: o \textbf{ESP-IDF (Espressif IoT Development Framework)}.
+
+Este capítulo documenta a migração do ambiente Arduino para o ESP-IDF, cobrindo a instalação e configuração do ambiente, e iniciando o desenvolvimento de uma nova atividade prática: um leitor de luminosidade com armazenamento em memória \cite{projeto_ldr}.
+
+\subsection{Configuração do Ambiente de Desenvolvimento (Linux)}
+O ESP-IDF utiliza uma cadeia de ferramentas (\textit{toolchain}) baseada em linha de comando, que oferece flexibilidade e poder ao desenvolvedor. A instalação em um ambiente Linux segue os seguintes passos:
+
+\begin{enumerate}
+    \item \textbf{Pré-requisitos:} Garanta que o sistema possua as dependências necessárias. O script de instalação do ESP-IDF geralmente verifica isso, mas é uma boa prática ter `git`, `python3`, `pip` e `cmake` instalados.
+    
+    \item \textbf{Clonar o Repositório do ESP-IDF:} O primeiro passo é obter o framework diretamente de seu repositório no GitHub. É recomendado clonar para um diretório específico, como `~/esp`.
+    \begin{lstlisting}[language=bash]
+git clone --recursive https://github.com/espressif/esp-idf.git
+    \end{lstlisting}
+    
+    \item \textbf{Instalar as Ferramentas:} Dentro do diretório clonado, há um script que instala a cadeia de compilação (compilador, depurador, etc.).
+    \begin{lstlisting}[language=bash]
+cd ~/esp/esp-idf
+./install.sh
+    \end{lstlisting}
+    
+    \item \textbf{Ativar o Ambiente:} Após a instalação, para usar as ferramentas, é preciso exportar suas variáveis de ambiente. Isso é feito com o script `export.sh`.
+    \begin{lstlisting}[language=bash]
+. $HOME/esp/esp-idf/export.sh
+    \end{lstlisting}
+    Para evitar ter que executar este comando a cada nova sessão do terminal, é uma prática comum adicioná-lo ao final do arquivo de configuração do seu shell (e.g., `~/.bashrc` ou `~/.zshrc`).
+\end{enumerate}
+
+\subsection{Estrutura de um Projeto ESP-IDF}
+Diferente da simplicidade de um arquivo `.ino`, um projeto ESP-IDF é estruturado para ser modular e escalável, utilizando o sistema de build CMake.
+\begin{itemize}
+    \item \textbf{\texttt{idf.py}:} É a ferramenta de linha de comando central para criar, configurar, compilar e gravar projetos.
+    \item \textbf{\texttt{main/}:} Diretório que contém os arquivos-fonte do componente principal da aplicação. A função de entrada do programa deve se chamar \texttt{app\_main}.
+    \item \textbf{\texttt{CMakeLists.txt}:} Arquivo que define como o projeto e seus componentes devem ser compilados.
+    \item \textbf{\texttt{sdkconfig}:} Arquivo de configuração que define quais recursos do ESP-IDF (Wi-Fi, Bluetooth, FreeRTOS, etc.) serão incluídos no firmware final. Ele é gerenciado pela ferramenta \texttt{idf.py menuconfig}.
+\end{itemize}
+
+Para criar automaticamente essa estrutura de diretórios e arquivos iniciais, utiliza-se o seguinte comando:
+
+\begin{lstlisting}[language=bash]
+idf.py create-project nome_do_projeto
+\end{lstlisting}
+
+\subsection{Estudo de Caso: Leitor de Luminosidade (LDR)}
+Para aplicar nosso conhecimento do novo ambiente, iniciamos o desenvolvimento do projeto do leitor de luminosidade \cite{projeto_ldr}.
+
+\subsubsection{Montagem do Circuito}
+O hardware consiste em um sensor LDR e um resistor de 10k$\Omega$ montados em uma configuração de \textbf{divisor de tensão}. A saída analógica deste divisor é conectada a um pino ADC do ESP32 para que a intensidade da luz possa ser medida. Um LED adicional é conectado a um pino digital para servir como indicador visual \cite{resistor_ldr_tutorial}.
+\begin{itemize}
+    \item Saída do divisor de tensão (LDR) $\rightarrow$ **GPIO 34** (ADC1\_CHANNEL\_6)
+    \item Saída para o LED $\rightarrow$ **GPIO 23**
+\end{itemize}
+
+\begin{figure}[h!]
+    \centering
+    % Lembre-se de fazer o upload desta imagem para o seu projeto Overleaf
+    \includegraphics[width=0.9\textwidth]{circuito_ldr.png} 
+    \caption{Diagrama do circuito para leitura do LDR e acionamento do LED (mesmo utilizado anteriormente \cite{sketch_ino}).}
+    \label{fig:circuito_ldr}
+\end{figure}
+
+os periféricos (ADC e GPIO) e ler o valor do sensor, exibindo-o no monitor serial para verificação.
+
+\begin{lstlisting}[language=C++, caption={Código inicial para leitura do LDR e controle do LED via ESP-IDF}]
+#include <stdio.h>
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "driver/gpio.h"
+#include "driver/adc.h"
+
+void app_main(void)
+{
+    //--- 1. CONFIGURACAO DO ADC ---
+    // Configura a resolucao do ADC1 para 12 bits (0-4095)
+    adc1_config_width(ADC_WIDTH_BIT_12);
+
+    // Configura a atenuacao do canal do ADC1. GPIO34 e o Canal 6.
+    // ADC_ATTEN_DB_11 permite ler a faixa de tensao completa (0-3.3V)
+    adc1_config_channel_atten(ADC1_CHANNEL_6, ADC_ATTEN_DB_11);
+
+    //--- 2. CONFIGURACAO DO GPIO (LED) ---
+    // Configura o GPIO 23 como saida
+    gpio_set_direction(GPIO_NUM_23, GPIO_MODE_OUTPUT);
+
+    //--- LOOP PRINCIPAL ---
+    while(1) {
+        // 1. Ler o valor bruto do ADC do canal 6 (GPIO34)
+        int valor_adc = adc1_get_raw(ADC1_CHANNEL_6);
+
+        // 2. Imprimir o valor no console (monitor serial)
+        printf("Valor do LDR: %d\n", valor_adc);
+
+        // 3. Controlar o LED com base no valor lido (limiar de exemplo: 1500)
+        if (valor_adc > 1500) {
+            // Se for maior que o limiar (mais luz), desliga o LED
+            gpio_set_level(GPIO_NUM_23, 0);
+        } else {
+            // Se for menor (menos luz), liga o LED
+            gpio_set_level(GPIO_NUM_23, 1);
+        }
+        
+        // 4. Aguardar 1 segundo usando a funcao do FreeRTOS
+        vTaskDelay(1000 / portTICK_PERIOD_MS);
+    }
+}
+\end{lstlisting}
+
+\subsection{Análise da API ESP-IDF e Recursos Adicionais}
+Para implementar a lógica de leitura e controle, utilizamos funções específicas do ESP-IDF que nos dão acesso direto aos periféricos de hardware. Compreender estas funções é fundamental para o desenvolvimento em nível profissional.
+
+\subsubsection{Aprofundamento nas Funções da API}
+As principais funções utilizadas neste projeto são:
+\begin{itemize}
+    \item \textbf{Controle de GPIO (biblioteca \texttt{driver/gpio.h}):}
+    \begin{itemize}
+        \item \texttt{gpio\_set\_direction(gpio\_num\_t pino, gpio\_mode\_t modo)}: Configura um pino específico como entrada ou saída.
+        \item \texttt{gpio\_set\_level(gpio\_num\_t pino, uint32\_t nivel)}: Define o nível lógico de um pino de saída (0 para LOW, 1 para HIGH).
+    \end{itemize}
+    \item \textbf{Controle do ADC (biblioteca \texttt{driver/adc.h}):}
+    \begin{itemize}
+        \item \texttt{adc1\_config\_width(adc\_bits\_width\_t bits)}: Define a resolução da conversão. Utilizamos 12 bits (\texttt{ADC\_WIDTH\_BIT\_12}), o que nos dá uma faixa de leitura de 0 a 4095.
+        \item \texttt{adc1\_config\_channel\_atten(adc1\_channel\_t canal, adc\_atten\_t atten)}: Configura um canal específico. A atenuação (\textit{attenuation}) ajusta a faixa de tensão de entrada. Usamos \texttt{ADC\_ATTEN\_DB\_11} para permitir a leitura da faixa completa de 0 a 3.3V.
+        \item \texttt{adc1\_get\_raw(adc1\_channel\_t canal)}: Realiza a leitura do valor analógico no canal especificado e retorna o valor digital "cru" (0-4095).
+    \end{itemize}
+    \item \textbf{Controle de Tarefas (biblioteca \texttt{freertos/task.h}):}
+    \begin{itemize}
+        \item \texttt{vTaskDelay(ticks)}: Pausa a tarefa atual por um número específico de "ticks" do sistema operacional. A macro \texttt{portTICK\_PERIOD\_MS} é usada para converter milissegundos em ticks de forma portável, garantindo que o delay seja consistente.
+    \end{itemize}
+\end{itemize}
+
+\subsubsection{Mapeamento de Pinos ADC1 do ESP32}
+Para projetos futuros, ter uma referência rápida de quais pinos GPIO podem ser usados como entradas analógicas é extremamente útil. A tabela a seguir detalha os pinos associados ao ADC1.
+
+\begin{table}[h!]
+    \centering
+    \caption{Mapeamento dos Pinos do ADC1 no ESP32.}
+    \label{tab:adc_pins}
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabular}{|c|c|}
+        \hline
+        \textbf{Pino Físico (GPIO)} & \textbf{Canal ADC1 no ESP-IDF} \\ \hline
+        GPIO36 & \texttt{ADC1\_CHANNEL\_0} \\
+        GPIO37 & \texttt{ADC1\_CHANNEL\_1} \\
+        GPIO38 & \texttt{ADC1\_CHANNEL\_2} \\
+        GPIO39 & \texttt{ADC1\_CHANNEL\_3} \\
+        GPIO32 & \texttt{ADC1\_CHANNEL\_4} \\
+        GPIO33 & \texttt{ADC1\_CHANNEL\_5} \\
+        \textbf{GPIO34} & \texttt{ADC1\_CHANNEL\_6} \\
+        \textbf{GPIO35} & \texttt{ADC1\_CHANNEL\_7} \\ \hline
+    \end{tabular}
+\end{table}
+\textit{Nota: É recomendado dar preferência aos pinos do ADC1, pois os pinos do ADC2 podem ser utilizados internamente pelo driver do Wi-Fi, o que pode causar conflitos e leituras imprecisas caso o Wi-Fi esteja ativo.}
+
+\subsubsection{Leituras Complementares}
+Para aprofundar nos conceitos e explorar todo o potencial da plataforma, a documentação oficial é o recurso mais valioso.
+\begin{itemize}
+    \item \textbf{Documentação Oficial do ESP-IDF:} O portal da Espressif é a fonte primária e definitiva para todas as APIs, guias de hardware e exemplos de programação. Disponível em: \href{https://idf.espressif.com/}{https://idf.espressif.com/}
+    \item \textbf{Site Oficial do FreeRTOS:} O ESP-IDF é construído sobre o sistema operacional de tempo real FreeRTOS. Entender seus conceitos de tarefas, semáforos e filas é essencial para projetos avançados. Disponível em: \href{https://www.freertos.org/}{https://www.freertos.org/}
+    \item \textbf{FreeRTOS na Wikipedia:} Para uma visão geral da história, arquitetura e conceitos chave do FreeRTOS. Disponível em: \href{https://en.wikipedia.org/wiki/FreeRTOS}{https://en.wikipedia.org/wiki/FreeRTOS}
+\end{itemize}
+
+\newpage
+% -----------------------------------------------------------------------------
+% Capítulo 10 - CONCLUSÃO DO PROJETO LDR COM NVS
+% -----------------------------------------------------------------------------
+\section{Armazenamento Persistente com a API NVS}
+% -----------------------------------------------------------------------------
+Com o hardware devidamente configurado e a leitura do sensor ADC funcional, o próximo passo é atender ao requisito central da atividade: o armazenamento persistente dos dados. Variáveis em C são, por padrão, alocadas na memória RAM, que é volátil. Para que os dados sobrevivam a um desligamento ou reinicialização do ESP32, precisamos gravá-los na memória Flash interna. O ESP-IDF fornece uma API segura e estruturada para esta finalidade, chamada \textbf{NVS (Non-Volatile Storage)} \cite{projeto_ldr}.
+
+\subsection{Fundamentação: O Sistema de Armazenamento NVS}
+O NVS é um sistema de armazenamento projetado especificamente para guardar pequenas quantidades de dados, como contadores, status de configuração ou, no nosso caso, leituras de sensores. Ele opera de forma diferente de um sistema de arquivos tradicional. Sua arquitetura é baseada em um modelo de \textbf{chave-valor}:
+\begin{itemize}
+    \item \textbf{Namespace:} É uma "gaveta" ou partição lógica onde os dados de uma aplicação são armazenados. Usar namespaces evita que diferentes partes de um firmware sobrescrevam os dados umas das outras.
+    \item \textbf{Chave (Key):} Uma string de texto que serve como identificador único para um dado (e.g., \texttt{"leitura\_1"}).
+    \item \textbf{Valor (Value):} O dado em si, que pode ser de vários tipos (inteiros, strings, blobs de dados).
+\end{itemize}
+
+O fluxo de trabalho para interagir com o NVS é padronizado e robusto, envolvendo a inicialização da partição, a abertura do namespace, a operação de leitura/escrita, o "commit" (confirmação da escrita) e o fechamento do namespace \cite{projeto_ldr}.
+
+\subsection{Implementação Prática no Projeto LDR}
+Para cumprir os requisitos da atividade \cite{projeto_ldr}, a lógica do firmware foi estendida para incluir duas funcionalidades principais: o salvamento periódico das leituras e a recuperação de todos os dados armazenados ao pressionar um botão.
+
+\subsubsection{Funções Auxiliares para Acesso ao NVS}
+Para manter o código organizado e reutilizável, foram criadas duas funções que encapsulam a complexidade da API NVS:
+\begin{itemize}
+    \item \texttt{salvar\_valor\_nvs}: Recebe uma chave e um valor, e executa a sequência completa de \texttt{nvs\_open}, \texttt{nvs\_set\_i32}, \texttt{nvs\_commit} e \texttt{nvs\_close}.
+    \item \texttt{ler\_valor\_nvs}: Recebe uma chave e um ponteiro para uma variável, executando \texttt{nvs\_open}, \texttt{nvs\_get\_i32} e \texttt{nvs\_close} para recuperar o dado.
+\end{itemize}
+Essa abordagem modular simplifica a lógica principal do programa e centraliza o tratamento de erros.
+
+\subsubsection{Código-Fonte Completo e Comentado}
+O firmware final integra a leitura do ADC, o controle do LED e as novas funcionalidades de armazenamento. A lógica de salvamento a cada 15 segundos é implementada com um timer não-bloqueante, utilizando a função \texttt{xTaskGetTickCount()} do FreeRTOS, o que garante que o processador permaneça responsivo a outras tarefas, como a leitura do botão.
+
+Para armazenar as leituras em sequência, foi adotada uma estratégia de usar um contador, também salvo no NVS com a chave \texttt{"contador"}, que rastreia o número de registros. Cada nova leitura é salva com uma chave indexada, como \texttt{"leitura\_0"}, \texttt{"leitura\_1"}, e assim por diante.
+
+\begin{lstlisting}[language=C++, caption={Firmware completo do Leitor de Luminosidade com armazenamento em NVS}]
+#include <stdio.h>
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "driver/gpio.h"
+#include "driver/adc.h"
+#include "nvs_flash.h"
+#include "nvs.h"
+#include "esp_log.h"
+
+#define BOTAO_PIN GPIO_NUM_0
+static const char *TAG = "LDR_APP";
+
+// Funcao para salvar um valor inteiro no NVS
+esp_err_t salvar_valor_nvs(const char* chave, int32_t valor) {
+    nvs_handle_t my_handle;
+    esp_err_t err = nvs_open("storage", NVS_READWRITE, &my_handle);
+    if (err != ESP_OK) return err;
+    err = nvs_set_i32(my_handle, chave, valor);
+    if (err == ESP_OK) err = nvs_commit(my_handle);
+    nvs_close(my_handle);
+    return err;
+}
+
+// Funcao para ler um valor inteiro do NVS
+esp_err_t ler_valor_nvs(const char* chave, int32_t* valor_lido) {
+    nvs_handle_t my_handle;
+    esp_err_t err = nvs_open("storage", NVS_READONLY, &my_handle);
+    if (err != ESP_OK) return err;
+    err = nvs_get_i32(my_handle, chave, valor_lido);
+    nvs_close(my_handle);
+    return err;
+}
+
+void app_main(void) {
+    //--- 0. INICIALIZACAO DO NVS ---
+    esp_err_t ret = nvs_flash_init();
+    if (ret == ESP_ERR_NVS_NO_FREE_PAGES || ret == ESP_ERR_NVS_NEW_VERSION_FOUND) {
+        ESP_ERROR_CHECK(nvs_flash_erase());
+        ret = nvs_flash_init();
+    }
+    ESP_ERROR_CHECK(ret);
+    ESP_LOGI(TAG, "NVS inicializado!");
+
+    //--- CONFIGURACAO DOS PERIFERICOS ---
+    adc1_config_width(ADC_WIDTH_BIT_12);
+    adc1_config_channel_atten(ADC1_CHANNEL_6, ADC_ATTEN_DB_11);
+    gpio_set_direction(GPIO_NUM_23, GPIO_MODE_OUTPUT);
+    gpio_set_direction(BOTAO_PIN, GPIO_MODE_INPUT);
+    gpio_set_pull_mode(BOTAO_PIN, GPIO_PULLUP_ONLY);
+
+    uint32_t ultimo_salvamento_ms = 0;
+    const uint32_t INTERVALO_SALVAMENTO_MS = 15000;
+    
+    ESP_LOGI(TAG, "Configuracao completa. Iniciando loop.");
+
+    while (1) {
+        int valor_adc = adc1_get_raw(ADC1_CHANNEL_6);
+        gpio_set_level(GPIO_NUM_23, (valor_adc > 1500) ? 0 : 1);
+
+        // --- Logica de salvamento a cada 15 segundos ---
+        if ((xTaskGetTickCount() * portTICK_PERIOD_MS) - ultimo_salvamento_ms >= INTERVALO_SALVAMENTO_MS) {
+            ultimo_salvamento_ms = xTaskGetTickCount() * portTICK_PERIOD_MS;
+            
+            int32_t contador = 0;
+            ler_valor_nvs("contador", &contador);
+            
+            char chave[16];
+            snprintf(chave, sizeof(chave), "leitura_%ld", contador);
+            
+            int valor_0_99 = (valor_adc * 99) / 4095;
+            
+            ESP_LOGI(TAG, "Salvando '%s' = %d", chave, valor_0_99);
+            salvar_valor_nvs(chave, valor_0_99);
+            salvar_valor_nvs("contador", contador + 1);
+        }
+
+        // --- Logica de leitura do botao ---
+        if (gpio_get_level(BOTAO_PIN) == 0) {
+            ESP_LOGI(TAG, "Botao pressionado! Lendo valores salvos:");
+            int32_t total_leituras = 0;
+            ler_valor_nvs("contador", &total_leituras);
+
+            if (total_leituras == 0) {
+                printf("- Nenhum valor armazenado.\n");
+            } else {
+                for (int i = 0; i < total_leituras; i++) {
+                    char chave_leitura[16];
+                    snprintf(chave_leitura, sizeof(chave_leitura), "leitura_%d", i);
+                    int32_t valor_salvo = -1;
+                    if (ler_valor_nvs(chave_leitura, &valor_salvo) == ESP_OK) {
+                        printf("- %s: %ld\n", chave_leitura, valor_salvo);
+                    }
+                }
+            }
+            vTaskDelay(1000 / portTICK_PERIOD_MS); // Debounce simples
+        }
+
+        vTaskDelay(200 / portTICK_PERIOD_MS);
+    }
+}
+\end{lstlisting}
+
+\newpage
+
+% -----------------------------------------------------------------------------
+% CAPÍTULO SOBRE I2C - VERSÃO REESCRITA E APROFUNDADA PARA ESP-IDF
+% -----------------------------------------------------------------------------
+\section{Comunicação entre CIs: O Protocolo I²C no ESP-IDF}
+% -----------------------------------------------------------------------------
+
+Um sistema embarcado raramente consiste em apenas um microcontrolador. Na maioria das vezes, o MCU precisa se comunicar com uma variedade de outros CIs periféricos, como sensores, memórias EEPROM e Relógios de Tempo Real (RTCs). Para gerenciar essa comunicação de forma eficiente, foram criados barramentos de comunicação padronizados. Um dos mais populares e versáteis é o protocolo I²C \cite{bezerra_embarcados_slides}.
+
+Neste capítulo, vamos mergulhar na implementação do I²C utilizando a API nativa do ESP-IDF, que nos oferece controle total sobre o hardware de comunicação.
+
+\subsection{Fundamentação Teórica: O Barramento I²C}
+O protocolo I²C (pronuncia-se ``i-quadrado-cê'') foi projetado para a comunicação entre CIs em uma mesma placa de circuito, utilizando um número mínimo de fios \cite{bezerra_embarcados_slides}. Suas características fundamentais são:
+\begin{itemize}
+    \item \textbf{Apenas Dois Fios:} A comunicação ocorre em duas linhas: \textbf{SCL (Serial Clock)} para sincronismo e \textbf{SDA (Serial Data)} para os dados.
+    \item \textbf{Arquitetura Mestre-Escravo:} A comunicação é sempre iniciada por um dispositivo \textbf{mestre} (nosso ESP32), que se dirige a um \textbf{escravo} (o sensor, RTC, etc.). Vários escravos podem compartilhar o mesmo barramento.
+    \item \textbf{Endereçamento:} Cada dispositivo escravo possui um endereço único de 7 bits. O mestre inicia a comunicação enviando o endereço do escravo desejado, garantindo que apenas ele responda.
+    \item \textbf{Resistores de Pull-up:} As linhas SDA e SCL são do tipo ``dreno aberto'' (\textit{open-drain}), o que significa que os CIs só conseguem ``puxar'' a linha para o nível lógico BAIXO. Para que a linha retorne ao nível ALTO, são necessários resistores de \textit{pull-up} externos (tipicamente de 4.7k$\Omega$) conectados à tensão de alimentação (VCC) \cite{bezerra_embarcados_slides}.
+\end{itemize}
+
+\subsection{A API I²C do ESP-IDF (\texttt{driver/i2c.h})}
+Diferente da simplicidade da biblioteca \texttt{Wire.h} do Arduino, a API do ESP-IDF é mais verbosa, mas oferece um controle muito mais granular. A interação é feita em três etapas principais:
+
+\begin{enumerate}
+    \item \textbf{Configuração:} Define-se os parâmetros do barramento (pinos, velocidade, modo mestre/escravo) em uma estrutura \texttt{i2c\_config\_t}.
+    \item \textbf{Instalação do Driver:} Com a configuração pronta, o driver do periférico I²C é instalado e alocado na memória com a função \texttt{i2c\_driver\_install()}.
+    \item \textbf{Transação:} As operações de leitura e escrita são executadas. O ESP-IDF fornece funções diretas para isso, como \texttt{i2c\_master\_write\_to\_device()} e \\ \texttt{i2c\_master\_read\_from\_device()}, que cuidam de todo o protocolo (condição de START, envio de endereço, ACK, condição de STOP) de forma atômica.
+\end{enumerate}
+
+\subsection{Implementação Prática: Lendo um RTC DS1307 com ESP-IDF}
+Vamos aplicar este conhecimento para recriar nosso projeto de leitura de um RTC DS1307, mas agora utilizando exclusivamente a API do ESP-IDF.
+
+\subsubsection{O Detalhe Crucial: BCD (Binary Coded Decimal)}
+A lógica de conversão entre o formato decimal e o BCD permanece a mesma, pois é uma característica do CI DS1307, e não do framework que usamos para nos comunicar com ele \cite{bezerra_embarcados_slides}.
+
+\subsubsection{Código Comentado: Relógio com ESP32 e ESP-IDF}
+O código a seguir demonstra o processo completo de configuração e comunicação I²C com o DS1307.
+
+\begin{lstlisting}[language=C++, caption={Comunicação I²C com RTC DS1307 via ESP-IDF}]
+#include <stdio.h>
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "driver/i2c.h"
+#include "esp_log.h"
+
+static const char *TAG = "I2C_RTC";
+
+// --- Configuracoes do Barramento I2C ---
+#define I2C_MASTER_SCL_IO    22     // GPIO para o clock SCL
+#define I2C_MASTER_SDA_IO    21     // GPIO para os dados SDA
+#define I2C_MASTER_NUM       I2C_NUM_0 // Porta I2C a ser usada (0 ou 1)
+#define I2C_MASTER_FREQ_HZ   100000  // Velocidade do clock (100KHz)
+
+// --- Endereco do Escravo ---
+#define DS1307_ADDRESS       0x68
+
+// --- Funcoes auxiliares para conversao BCD <-> Decimal ---
+uint8_t decToBcd(uint8_t val) {
+    return ((val / 10 * 16) + (val % 10));
+}
+uint8_t bcdToDec(uint8_t val) {
+    return ((val / 16 * 10) + (val % 16));
+}
+
+// Funcao para inicializar o barramento I2C como mestre
+static esp_err_t i2c_master_init(void) {
+    i2c_config_t conf = {
+        .mode = I2C_MODE_MASTER,
+        .sda_io_num = I2C_MASTER_SDA_IO,
+        .scl_io_num = I2C_MASTER_SCL_IO,
+        .sda_pullup_en = GPIO_PULLUP_ENABLE,
+        .scl_pullup_en = GPIO_PULLUP_ENABLE,
+        .master.clk_speed = I2C_MASTER_FREQ_HZ,
+    };
+    esp_err_t err = i2c_param_config(I2C_MASTER_NUM, &conf);
+    if (err != ESP_OK) return err;
+
+    return i2c_driver_install(I2C_MASTER_NUM, conf.mode, 0, 0, 0);
+}
+
+// Funcao para configurar a data e a hora no DS1307
+void set_rtc_datetime() {
+    uint8_t data_to_write[8];
+    data_to_write[0] = 0x00; // Endereco inicial do registro (segundos)
+    data_to_write[1] = decToBcd(0);   // Segundos
+    data_to_write[2] = decToBcd(34);  // Minutos
+    data_to_write[3] = decToBcd(21);  // Horas (formato 24h)
+    data_to_write[4] = decToBcd(2);   // Dia da semana (2=Segunda)
+    data_to_write[5] = decToBcd(29);  // Dia do mes
+    data_to_write[6] = decToBcd(9);   // Mes
+    data_to_write[7] = decToBcd(25);  // Ano
+
+    esp_err_t ret = i2c_master_write_to_device(I2C_MASTER_NUM, DS1307_ADDRESS, data_to_write, sizeof(data_to_write), pdMS_TO_TICKS(1000));
+    if (ret == ESP_OK) {
+        ESP_LOGI(TAG, "RTC configurado com sucesso!");
+    } else {
+        ESP_LOGE(TAG, "Falha ao configurar RTC: %s", esp_err_to_name(ret));
+    }
+}
+
+void app_main(void) {
+    ESP_ERROR_CHECK(i2c_master_init());
+    ESP_LOGI(TAG, "Driver I2C inicializado.");
+
+    // Descomente a linha abaixo UMA VEZ para acertar o relogio.
+    // set_rtc_datetime();
+
+    uint8_t data_read[7];
+
+    while (1) {
+        // Para ler, primeiro escrevemos 1 byte indicando o endereco do registro que queremos ler (0x00)
+        uint8_t start_reg = 0x00;
+        esp_err_t ret = i2c_master_write_read_device(I2C_MASTER_NUM, DS1307_ADDRESS, &start_reg, 1, data_read, sizeof(data_read), pdMS_TO_TICKS(1000));
+
+        if (ret == ESP_OK) {
+            uint8_t segundo = bcdToDec(data_read[0] & 0x7F);
+            uint8_t minuto  = bcdToDec(data_read[1]);
+            uint8_t hora    = bcdToDec(data_read[2] & 0x3F);
+            uint8_t dia     = bcdToDec(data_read[4]);
+            uint8_t mes     = bcdToDec(data_read[5]);
+            uint8_t ano     = bcdToDec(data_read[6]);
+
+            printf("Data: %02d/%02d/20%02d | Hora: %02d:%02d:%02d\n", dia, mes, ano, hora, minuto, segundo);
+        } else {
+            ESP_LOGE(TAG, "Falha ao ler do RTC: %s", esp_err_to_name(ret));
+        }
+        
+        vTaskDelay(1000 / portTICK_PERIOD_MS);
+    }
+}
+\end{lstlisting}
+
+\subsection{Análise da Implementação ESP-IDF vs. Arduino}
+A implementação com ESP-IDF é visivelmente mais detalhada. Somos responsáveis por configurar explicitamente os pinos, a velocidade do barramento e os pull-ups. As funções de transação, como \texttt{i2c\_master\_write\_read\_device}, exigem que o buffer de dados seja preparado com antecedência.
+
+Essa complexidade adicional, no entanto, traz vantagens significativas:
+\begin{itemize}
+    \item \textbf{Controle Total:} Temos controle granular sobre cada parâmetro do barramento.
+    \item \textbf{Gestão de Erros:} O sistema de retorno de erros (\texttt{esp\_err\_t}) é robusto e nos permite tratar falhas de comunicação de forma precisa.
+    \item \textbf{Integração com FreeRTOS:} Os timeouts das transações são gerenciados pelo FreeRTOS (\texttt{pdMS\_TO\_TICKS}), garantindo que uma falha no barramento não trave todo o sistema.
+\end{itemize}
+Dominar a API I²C do ESP-IDF é um passo crucial para sair do mundo da prototipagem rápida e entrar no desenvolvimento de firmware robusto e profissional.
+
+\newpage
+\section{Apêndice: Da Interrupção no ESP32 ao Coração do Linux}
+
+Ao longo desta apostila, exploramos o uso de \textbf{interrupções de hardware} em sistemas embarcados,
+um dos conceitos mais poderosos e fundamentais da computação. 
+Embora muitas vezes apresentadas em disciplinas de eletrônica digital como
+um recurso para evitar o ineficiente \textit{polling}, as interrupções são na verdade 
+o alicerce sobre o qual sistemas operacionais complexos como o Linux são construídos
+\cite{ostep, patterson_riscv, sweetman_mips}. 
+
+Neste apêndice, propomos uma ponte conceitual entre o ESP32 — típico representante de sistemas embarcados modernos — 
+e sistemas operacionais de propósito geral como o Linux, mostrando como a mesma ideia escala de um botão físico 
+até a multitarefa em computadores multiprocessados.
+
+\subsection{A Grande Ideia: Eficiência pela Assincronia}
+
+O valor central da interrupção é a \textbf{eficiência}. 
+Em vez de desperdiçar ciclos de CPU perguntando continuamente “já aconteceu algo?”,
+a CPU foca em suas tarefas principais e só é interrompida quando há um evento relevante 
+(vinda de um pino, de um periférico ou até de uma instrução especial). 
+Esse princípio está presente tanto em microcontroladores quanto em arquiteturas complexas
+como MIPS, RISC-V e x86 \cite{patterson_riscv, sweetman_mips}.
+
+No ESP32, isso significa não verificar continuamente o estado de um botão (\textit{polling}), 
+mas reagir apenas quando o hardware sinaliza uma borda de subida ou descida no GPIO \cite{esp32tutorial}. 
+No Linux, isso significa que a CPU só interrompe a execução de um processo
+quando há uma solicitação explícita (como uma \textit{syscall}), 
+um \textit{tick} de temporizador ou um dispositivo de I/O completando uma operação.
+
+\subsection{Interrupções de Software: As \textit{Syscalls}}
+
+Nos sistemas embarcados, uma ISR trata eventos externos (GPIOs, UARTs, timers).
+Já em sistemas operacionais, encontramos uma analogia direta: 
+as \textbf{chamadas de sistema} (\textit{syscalls}). 
+Um processo em modo usuário não pode acessar diretamente o hardware
+(por exemplo, o disco ou a rede). 
+Assim, quando precisa, ele executa uma instrução especial (\texttt{ecall} em RISC-V, \texttt{syscall} em x86, \texttt{syscall/sysenter} em MIPS), 
+que gera uma interrupção de software e transfere o controle para o Kernel \cite{ostep}.  
+
+O fluxo é análogo ao botão do ESP32:
+\begin{itemize}
+    \item ESP32: evento de GPIO $\rightarrow$ CPU pausa o fluxo normal $\rightarrow$ ISR trata o evento.
+    \item Linux: instrução de \textit{syscall} $\rightarrow$ CPU muda para modo Kernel $\rightarrow$ ISR da syscall trata o pedido.
+\end{itemize}
+
+Essa correspondência evidencia como a abstração de interrupção conecta o hardware ao software em todos os níveis.
+
+\subsection{Interrupção de Timer: O Motor da Multitarefa}
+
+Um dos usos mais sofisticados das interrupções em sistemas operacionais é o \textbf{timer}.  
+No Linux (e também em RTOS como o FreeRTOS \cite{freertos}), 
+um temporizador de hardware dispara periodicamente interrupções (por exemplo, a cada 1 ms).
+A ISR correspondente executa o \textit{scheduler}, responsável por alternar entre processos.
+
+Cada “\textit{tick}” do temporizador:
+\begin{enumerate}
+    \item Interrompe o processo em execução.
+    \item Invoca o escalonador do Kernel.
+    \item Salva o contexto do processo atual e carrega o de outro.
+    \item Retorna ao espaço de usuário com um processo diferente.
+\end{enumerate}
+
+Esse mecanismo de \textbf{preempção}, descrito em OSTEP \cite{ostep}, 
+é o que permite a multitarefa. 
+Para o usuário, parece que navegador, player de música e editor de texto 
+rodam “ao mesmo tempo” — mas é apenas o temporizador interrompendo e alternando milhares de vezes por segundo.
+
+\subsection{I/O e o Fim da Espera Ativa}
+
+A ineficiência do polling fica ainda mais clara em operações de I/O. 
+Um disco rígido pode levar milhões de ciclos de CPU para retornar dados. 
+Se o processador esperasse ativamente, todo o sistema “congelaria”.  
+
+O mecanismo de interrupção resolve isso:
+\begin{enumerate}
+    \item O programa solicita leitura via \textit{syscall}.
+    \item O Kernel envia o comando ao disco e marca o processo como “bloqueado”.
+    \item A CPU é liberada para rodar outros processos.
+    \item Quando o disco termina, envia uma interrupção.
+    \item A ISR de disco do Kernel copia os dados e desperta o processo original.
+\end{enumerate}
+
+Esse mesmo modelo vale para teclados, placas de rede e praticamente todo periférico.  
+Cada tecla pressionada ou pacote de rede é, essencialmente, uma interrupção sinalizando ao Kernel que há trabalho a fazer.
+
+\subsection{Conclusão: Do Botão ao Multiprocessador}
+
+O simples código de ISR que escrevemos para contar pressões de botão no ESP32 
+já contém, em essência, os mesmos conceitos que permitem ao Linux suportar multitarefa,
+multiprocessamento e interação com centenas de dispositivos heterogêneos.
+De sistemas embarcados minimalistas até clusters de servidores, a 
+\textbf{interrupção} permanece como mecanismo universal de comunicação assíncrona 
+entre CPU e eventos externos.
+
+Entender sua aplicação no microcontrolador é, portanto, a chave para compreender 
+como sistemas complexos são construídos, revelando uma continuidade entre
+o mundo dos sistemas embarcados e o dos sistemas operacionais.
+
+
+%
+
+% -----------------------------------------------------------------------------
+% --- REFERENCIAS ---
+% -----------------------------------------------------------------------------
+% Define o estilo da bibliografia. 'plain' é um estilo numérico padrão.
+% Outros estilos comuns são 'alpha', 'unsrt', ou específicos como 'abnt-alf'.
+\bibliographystyle{plain} 
+
+% Aponta para o seu arquivo .bib (sem a extensão)
+\bibliography{./referencias.bib}
+
+
+\end{document}
