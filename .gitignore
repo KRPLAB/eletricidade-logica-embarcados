@@ -1,0 +1,53 @@
+# LaTeX
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+*.fdb_latexmk
+*.fls
+*.pdf
+*.dvi
+*.ps
+*.bbl
+*.blg
+*.idx
+*.ilg
+*.ind
+*.ist
+*.lof
+*.lot
+*.loa
+*.loe
+*.acn
+*.acr
+*.alg
+*.glg
+*.gls
+*.glsdefs
+*.mw
+*.auxlock
+
+# Editor
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Compilação
+build/
+dist/
+*.o
+*.so
+*.dylib
+
+# Diretórios temporários
+temp/
+tmp/
+.cache/
+
+# Arquivos de sistema
+.git/
+.gitkeep
