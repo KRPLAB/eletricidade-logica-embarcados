@@ -51,3 +51,11 @@ tmp/
 # Arquivos de sistema
 .git/
 .gitkeep
+
+bibliografia/
+
+*.nav
+*.snm
+*.vrb
+*.ind
+indent.log
