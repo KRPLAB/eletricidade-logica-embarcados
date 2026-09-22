@@ -1,0 +1,284 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Notas de Aula e de Prática: Introdução à Eletricidade Introdução a Sistemas Embarcados
+% Autor: Kauan da Rosa Paulino
+% DATA: \today
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\documentclass[12pt, a4paper]{book}
+
+% --- CODIFICAÇÃO, IDIOMA E TIPOGRAFIA ---
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[brazil]{babel}
+\usepackage{microtype}
+\usepackage{setspace}
+\usepackage[left=3cm, right=2cm, top=3cm, bottom=2cm]{geometry}
+
+% --- FIGURAS, TABELAS E LAYOUT ---
+\usepackage{graphicx}
+\graphicspath{{apostila/imagens/}{apostila/}}
+\usepackage[font=small]{caption}
+\usepackage[labelformat=simple]{subcaption}
+\captionsetup[subfigure]{
+	justification=raggedright,
+	singlelinecheck=false,
+	labelfont=bf
+}
+\renewcommand\thesubfigure{(\alph{subfigure})}
+\usepackage{float}
+\usepackage{wrapfig}
+\usepackage{multicol}
+\usepackage{pdfpages}
+\usepackage[dvipsnames,table]{xcolor}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{makecell}
+\usepackage{enumerate}
+\usepackage[normalem]{ulem}
+
+% --- MATEMÁTICA, ALGORITMOS E CÓDIGO ---
+\usepackage{amsmath}
+\usepackage{amsthm}
+\usepackage{bm}
+\usepackage{complexity}
+\usepackage{algpseudocode}
+\usepackage{algorithm}
+\usepackage{listings}
+
+% --- DIAGRAMAS, GRÁFICOS E CAIXAS ---
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric}
+\usetikzlibrary{arrows.meta}
+\usetikzlibrary{angles,quotes}
+\usepackage{circuitikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage[most]{tcolorbox}
+\usepackage{fontawesome5}
+\usepackage{mdframed}
+
+% --- ÍNDICE, HYPERREF E BIBLIOGRAFIA ---
+% Nota: hyperref deve ser carregado ANTES do abntex2cite
+\usepackage{imakeidx}
+\usepackage[
+	hidelinks,
+	bookmarksnumbered=true,
+	pdftitle={Eletricidade, Semicondutores e Lógica Digital: Notas de Uma Introdução Prática},
+	pdfauthor={Kauan da Rosa Paulino}
+]{hyperref}
+\usepackage[alf]{abntex2cite}
+
+\newtheorem{teorema}{Teorema}
+\newtheorem{definicao}[teorema]{Definição}
+\newtheorem{conjectura}[teorema]{Conjectura}
+\newtheorem{lema}[teorema]{Lema}
+\newtheorem{corolario}[teorema]{Corolario}
+\newtheorem{observacao}[teorema]{Observação}
+
+\tikzset{
+	vertex/.style={draw,circle,fill=white,minimum size=15pt,text height=15pt,inner sep=0pt,label distance=1pt},
+	every picture/.style={line width=0.6pt}
+}
+
+% Cores customizadas
+\definecolor{highpot}{HTML}{FF3333}       % Vermelho
+\definecolor{lowpot}{HTML}{3366FF}        % Azul
+\definecolor{electroncolor}{HTML}{00CC00} % Verde
+
+% Cores para blocos de código (listings)
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.96,0.96,0.95}
+
+\lstdefinestyle{mystyle}{
+	backgroundcolor=\color{backcolour},
+	commentstyle=\color{codegreen},
+	keywordstyle=\color{magenta},
+	numberstyle=\tiny\color{codegray},
+	stringstyle=\color{codepurple},
+	basicstyle=\footnotesize\ttfamily,
+	breakatwhitespace=false,
+	breaklines=true,
+	captionpos=b,
+	keepspaces=true,
+	numbers=left,
+	numbersep=5pt,
+	showspaces=false,
+	showstringspaces=false,
+	showtabs=false,
+	tabsize=2
+}
+\lstset{style=mystyle}
+
+\def\citeteo#1{\citeauthor{#1}, \citeyear{#1}}
+\def\NP{$\mathcal{NP}$}
+
+% Declarações em Português para algoritmos
+\floatname{algorithm}{Algoritmo}
+\renewcommand{\algorithmicrequire}{\textbf{Entrada:}}
+\renewcommand{\algorithmicensure}{\textbf{Saída:}}
+
+\algrenewcommand\algorithmicend{\textbf{fim}}
+\algrenewcommand\algorithmicdo{\textbf{faça}}
+\algrenewcommand\algorithmicwhile{\textbf{enquanto}}
+\algrenewcommand\algorithmicfor{\textbf{para}}
+\algrenewcommand\algorithmicif{\textbf{se}}
+\algrenewcommand\algorithmicthen{\textbf{então}}
+\algrenewcommand\algorithmicelse{\textbf{senão}}
+\algrenewcommand\algorithmicreturn{\textbf{devolve}}
+\algrenewcommand\algorithmicfunction{\textbf{função}}
+
+% Rearranja os finais de cada estrutura
+\algrenewtext{EndWhile}{\algorithmicend\ \algorithmicwhile}
+\algrenewtext{EndFor}{\algorithmicend\ \algorithmicfor}
+\algrenewtext{EndIf}{\algorithmicend\ \algorithmicif}
+\algrenewtext{EndFunction}{\algorithmicend\ \algorithmicfunction}
+\algrenewtext{For}[1]{\algorithmicfor\ #1\ \algorithmicdo}
+
+\onehalfspacing % Espaçamento de 1,5 entre linhas
+\raggedbottom   % Evita esticamento vertical excessivo (Underfull \vbox)
+
+\newcommand{\AR}[1]{\textcolor{Green}{[\textbf{(ar)} #1]}}
+\newcommand{\HT}[1]{\textcolor{Blue}{[\textbf{(ht)} #1]}}
+\newcommand{\KP}[1]{\textcolor{Red}{[\textbf{(kp)} #1]}}
+\newcommand{\PG}[1]{\textcolor{Orange}{[\textbf{(pg)} #1]}}
+
+% Caixa neutra para adendos / curiosidades
+\newtcolorbox{adendo}[1][]{
+	enhanced,
+	breakable,
+	colback=gray!5,
+	colframe=gray!60,
+	coltitle=gray!20!black,
+	fonttitle=\bfseries\small,
+	boxrule=0.6pt,
+	arc=2mm,
+	left=4mm, right=4mm, top=3mm, bottom=3mm,
+	title={\faLightbulb\ \ Adendo --- Conhecimento complementar},
+	attach boxed title to top left={xshift=3mm, yshift=-2.5mm},
+	boxed title style={
+			colback=gray!15,
+			colframe=gray!60,
+			boxrule=0.5pt,
+			arc=1mm,
+			left=2mm, right=2mm, top=0.8mm, bottom=0.8mm,
+		},
+	#1
+}
+
+\makeindex
+
+% ---------- Caixa de exemplo/problema resolvido ----------
+\newtcolorbox[auto counter, number within=section]{exemplo}[1][]{
+	enhanced,
+	breakable,
+	colback=teal!4,
+	colframe=teal!60!black,
+	coltitle=white,
+	fonttitle=\bfseries\small,
+	boxrule=0.6pt,
+	arc=2mm,
+	left=4mm, right=4mm, top=3mm, bottom=3mm,
+	title={\faPen\ \ Exemplo Resolvido~\thetcbcounter},
+	attach boxed title to top left={xshift=3mm, yshift=-2.5mm},
+	boxed title style={
+			colback=teal!60!black,
+			colframe=teal!60!black,
+			boxrule=0.5pt,
+			arc=1mm,
+			left=2mm, right=2mm, top=0.8mm, bottom=0.8mm,
+		},
+	#1
+}
+
+% Marcador da resolução (fica como subtítulo em negrito)
+\newcommand{\solucao}{%
+	\par\smallskip\noindent
+	\textbf{\textcolor{teal!60!black}{Solução.}}\ \ignorespaces
+}
+
+% --- TÍTULO ---
+\title{
+	\textbf{Eletricidade, Semicondutores e Lógica Digital: Notas de Uma Introdução Prática} \\
+	\large De conceitos fundamentais a sistemas digitais com microcontroladores
+}
+\author{Kauan da Rosa Paulino}
+\date{Última atualização em \today}
+
+\begin{document}
+
+% Capa gráfica opcional (descomente quando fig-capa.png estiver disponível):
+% \newgeometry{margin=0pt}
+% \thispagestyle{empty}
+% \noindent\includegraphics[width=\paperwidth, height=\paperheight, keepaspectratio=false]{fig-capa.png}
+% \restoregeometry
+% \clearpage
+
+\maketitle
+\tableofcontents
+
+\clearpage
+
+% ============================================================
+% PARTE I: Fundamentos de Eletricidade e Eletrônica Digital
+% ============================================================
+
+\part{Fundamentos de Eletricidade e Eletrônica Digital}
+\label{part:fundamentos}
+
+A compreensão profunda da computação moderna exige descer aos seus alicerces físicos. Com o intuito de fortalecer os pilares teóricos que precedem a abstração do software, o capítulo inicial desta primeira parte propõe uma revisão detalhada dos conceitos fundamentais de eletricidade e eletrônica digital. Esta leitura demandará foco e paciência analítica: fenômenos elétricos não serão tratados como meras abstrações. Serão investigados a natureza da carga, potencial, campo elétrico, capacitância, circuitos resistivos, potência e indução eletromagnética. Este rigor é essencial para o verdadeiro entendimento das operações em baixo nível dos microcontroladores e de seus periféricos.
+
+Após a consolidação dessa fundação física, o Capítulo~2 explorará os dispositivos semicondutores e a tecnologia CMOS, e a transição para a lógica computacional ocorrerá no Capítulo~3 através de uma revisão minuciosa dos circuitos lógicos combinacionais --- culminando na modelagem e implementação de um decodificador BCD para display de 7 segmentos, evidenciando o mapeamento entre sinais elétricos discretos e a álgebra booleana.
+
+Com a base de hardware e portas lógicas estabelecida, elevaremos o nível de abstração na Parte~II para os sistemas embarcados. Dissecaremos a arquitetura do microcontrolador ESP32, suas características e aplicações, abordaremos a programação em C/C++ para controle de periféricos e finalizaremos com uma introdução à arquitetura RISC-V e à programação em \textit{assembly}.
+
+Objetivos do Capítulo~1:
+
+\begin{itemize}
+	\item Compreender a diferença entre sinais analógicos e digitais, incluindo faixas de tolerância, imunidade a ruídos e conversores ADC/DAC.
+	\item Dominar os conceitos de carga elétrica, condutividade de materiais, Lei de Coulomb, campo elétrico, fluxo elétrico e potencial elétrico.
+	\item Analisar capacitores, dielétricos, corrente elétrica, Lei de Ohm, código de cores, associação de resistores, divisores de tensão e Leis de Kirchhoff.
+	\item Calcular potência, efeito Joule e consumo energético em circuitos e sistemas embarcados, compreendendo os limites elétricos de pinos GPIO.
+	\item Distinguir corrente contínua e alternada e compreender os princípios de indução eletromagnética, indutores, transformadores, motores e relés.
+\end{itemize}
+
+Ao final deste capítulo, o leitor terá adquirido uma visão sistêmica da eletricidade e da eletrônica digital, preparando-o para a exploração de sistemas embarcados e programação de microcontroladores. Para aqueles que buscam uma leitura complementar, este capítulo também prepara para o pré-teste de conhecimentos em eletricidade do livro \textit{Complete Electronics: Self-Teaching Guide with Projects} de Earl Boysen e Harry Kybett \cite{boysen2012complete}, que oferece uma abordagem prática e aprofundada dos conceitos discutidos.
+
+\newpage
+
+\include{apostila/cap01-eletricidade}
+\include{apostila/cap02-semicondutores}
+\include{apostila/cap03-logica}
+
+% ============================================================
+% PARTE II: Sistemas Embarcados
+% ============================================================
+
+\part{Sistemas Embarcados}
+\label{part:embarcados}
+
+\include{apostila/cap04-esp32}
+\include{apostila/cap05-programacao}
+\include{apostila/cap06-riscv}
+
+% ============================================================
+% ÍNDICE, BIBLIOGRAFIA E APÊNDICES
+% ============================================================
+
+\newpage
+
+\printindex
+
+\bibliographystyle{abntex2-alf}
+\bibliography{apostila/referencias}
+
+\end{document}
+
+%%% Local Variables:
+%%% mode: LaTeX
+%%% TeX-master: t
+%%% End:
