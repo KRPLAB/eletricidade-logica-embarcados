@@ -1,0 +1,2295 @@
+% apostila/cap01-eletricidade.tex
+% Capítulo 1: Eletricidade Fundamental
+
+\chapter{Eletricidade Fundamental}
+\label{cap:eletricidade}
+
+\section{A Fronteira entre o Analógico e o Digital: Por que Estudar Eletricidade em Ciência da Computação?}
+\label{sec:introducao}
+
+\begin{quote}
+	\small\itshape
+	``[...] In the case of science, I think that one of the things that make it very difficult is it takes a lot of imagination. It's very hard to imagine all the crazy things that things really are like.''
+	\begin{flushright}
+		--- Richard Phillips Feynman \cite{feynman1983}
+	\end{flushright}
+\end{quote}
+
+\begin{quote}
+	\small\itshape
+	``A física abrange o pequeno e o grande, o velho e o novo. Dos átomos até as galáxias, dos circuitos elétricos até a aerodinâmica, a física é parte integrante do mundo que nos cerca.''
+	\begin{flushright}
+		--- Mark Hollabaugh \cite{young2009fisica3}
+	\end{flushright}
+\end{quote}
+
+Como sugerem Feynman e Hollabaugh, compreender a ciência exige imaginação para enxergar os fenômenos que sustentam as abstrações. Quando tratamos de eletrônica digital e analógica em sistemas embarcados, transitamos continuamente entre uma dimensão quase metafísica --- a elegância do software, representada por estados \texttt{HIGH}/\texttt{LOW} e chamadas de sistema (\textit{system calls}) no campo das ideias --- e a realidade física dos elétrons fluindo por condutores, armazenando energia e dissipando calor.
+
+Embora estejamos em um curso de Ciência da Computação, ignorar essa base física pode comprometer até mesmo um código perfeitamente estruturado. Um microcontrolador não funciona além dos limites de tensão, corrente, potência e temperatura impostos pelo hardware. Essa relação será retomada ao longo do capítulo por meio de uma pergunta-guia: por que não se deve ligar diretamente a um GPIO do ESP32 um motor de corrente contínua que exige 500\,mA, quando o pino possui uma capacidade de corrente muito menor? O que acontece fisicamente nesse circuito?
+
+Antes de nos debruçarmos em códigos, algoritmos e placas embarcadas, considere esta realidade: o mundo ao nosso redor é \textbf{analógico}. Temperatura, luz, som, movimento. Tudo varia de forma contínua, assumindo infinitos valores possíveis. Para cada medida de temperatura, há uma infinidade de graus possíveis; para cada intensidade de luz, uma gama contínua de lumens; para cada frequência sonora, um espectro infinito de tons. E todos esses fenômenos e seus valores medidos são regidos pelas leis da física, que descrevem o comportamento de cargas elétricas, campos magnéticos e ondas eletromagnéticas.
+
+Outro fato a ser considerado é que, ao medir qualquer grandeza física, estamos sempre sujeitos a \textbf{erros de medição}. Nenhum instrumento é perfeito; todos têm limites de precisão e exatidão. Por exemplo, um termômetro digital pode indicar $25{,}3\,^\circ\mathrm{C}$, mas a temperatura real pode variar entre $25{,}2\,^\circ\mathrm{C}$ e $25{,}4\,^\circ\mathrm{C}$ devido a limitações do sensor e do circuito de leitura. Ao usar um multímetro para medir a tensão de uma bateria, podemos obter $1{,}5\,\mathrm{V}$, mas a tensão real pode estar entre $1{,}48\,\mathrm{V}$ e $1{,}52\,\mathrm{V}$. Essa incerteza é uma característica intrínseca do mundo analógico e dos instrumentos de medição. Devemos, portanto, sempre considerar a margem de erro e a precisão dos dispositivos ao interpretar os resultados.
+
+No entanto, os computadores --- as máquinas que projetamos para processar toda essa infinidade de variáveis contínuas --- são, por definição, discretos e determinísticos. A computação clássica lida com o absoluto: zeros e uns, verdadeiro ou falso, \texttt{HIGH} ou \texttt{LOW}. E aqui reside o grande segredo que muitos desenvolvedores de software, sejam de baixo ou alto nível, ignoram: \textbf{o mundo digital é uma ilusão}. Uma ilusão engenhosa e incrivelmente bem projetada, construída diretamente sobre o caos do mundo analógico.
+
+Quando declaramos uma variável \texttt{bool} em C/C++, ou quando um registrador de um processador armazena um \textit{bit}, o que realmente existe no silício não é um ``1'' abstrato e puro. O que existe é um nível de tensão (como $3{,}3\,\mathrm{V}$ no caso do ESP32) em uma trilha microscópica, lutando contra ruídos elétricos, interferências eletromagnéticas, capacitâncias parasitas e quedas de potencial. Para que o seu algoritmo funcione de forma previsível, transistores e diodos estão operando no nível subatômico para mascarar as incertezas e os erros de medição inerentes à natureza.
+
+A abstração é, sem dúvida, a ferramenta mais poderosa da ciência da computação. Ela nos permite tratar o hardware como uma entidade puramente matemática, uma ``caixa preta'' infalível. O problema é que, seja desenvolvendo um \textit{kernel} do zero, lidando com chamadas de sistema para operações em baixo nível, projetando a arquitetura de um processador ou operando um microcontrolador, essa parede de abstração inevitavelmente desmorona. A física sempre cobra o seu preço.
+
+Quando projetamos portas lógicas, circuitos combinacionais ou analisamos o barramento de um computador moderno deve-se estender o olhar para além de zeros e uns puros e buscar compreender que o que estamos fazendo é controlando tensões em trilhas microscópicas operando em altíssimas frequências. Uma flutuação de energia milissegundos antes de uma instrução ser lida na CPU pode corromper um registrador. Atrasos na propagação do sinal elétrico dentro de portas lógicas geram os chamados \textit{hazards} (ou \textit{glitches}), saídas temporárias incorretas que podem quebrar a lógica de um sistema inteiro. Um pino desconectado (\textit{floating pin}) vira uma antena que injeta lixo nas leituras do processador. Até mesmo um \textit{kernel panic} ou um \textit{reset} misterioso do sistema operacional muitas vezes não é um erro na lógica do código, mas uma falha elétrica em suprir o pico de corrente exigido pelo hardware naquele instante. Nesses cenários, o problema está na física do circuito, e nenhum \textit{debugger} vai apontar em qual linha o erro ocorreu.
+
+É por isso que, antes de avançarmos para flip-flops, mapeamento de memória ou registradores, o passo natural é entender os fundamentos físicos disso tudo. O estudo da carga elétrica, da Lei de Ohm e dos semicondutores serve exatamente para mostrar como a engenharia consegue usar componentes físicos instáveis para forçar um comportamento determinístico sobre grandezas analógicas.
+
+\section{Sinais Analógicos vs. Sinais Digitais}
+\label{sec:analogico-digital}
+
+Se o mundo físico é inerentemente contínuo e sujeito a ruídos, como os computadores conseguem processar informações com tanta precisão sem perder dados pelo caminho? A resposta está em como a eletrônica interpreta a voltagem.
+
+\begin{tcolorbox}[
+		arc=3pt,
+		boxrule=0.8pt,
+		colback=blue!5!white,      % Fundo azul bem claro
+		colframe=blue!70!black,    % Borda azul escuro profissional
+		title=Conceito-Chave: Domínio dos Sinais,
+		fonttitle=\bfseries
+	]
+	\begin{itemize}
+		\setlength{\itemsep}{4pt} % Dá um respiro entre os itens
+		\item \textbf{Sinal Analógico:} É um sinal contínuo que pode assumir infinitos valores dentro de um intervalo. Sua representação gráfica é uma curva suave, refletindo diretamente a grandeza física (ex: variação térmica ao longo do dia ou uma onda senoidal de áudio).
+		\item \textbf{Sinal Digital:} É um sinal discreto que assume um número finito de estados. Na nossa arquitetura, esses valores são apenas dois: nível lógico BAIXO (\texttt{LOW} / 0) e ALTO (\texttt{HIGH} / 1). Graficamente, é uma onda quadrada formada por transições abruptas.
+	\end{itemize}
+\end{tcolorbox}
+
+Um sinal analógico reflete uma grandeza física de forma proporcional e contínua. Qualquer perturbação elétrica nesse fio altera diretamente a informação que ele carrega. Já o sinal digital não tenta espelhar a realidade de forma exata; ele impõe uma convenção rigorosa, forçando a leitura da tensão em apenas dois estados lógicos: BAIXO (0) ou ALTO (1). A Figura~\ref{fig:sinais} ilustra essa diferença fundamental.
+
+\begin{figure}[ht]
+	\centering
+	\begin{tikzpicture}[scale=0.85]
+		% --- Gráfico do Sinal Analógico ---
+		\draw[->] (0,0) -- (5.5,0) node[right] {$t$};
+		\draw[->] (0,-1.5) -- (0,1.5) node[above] {$V$};
+		\draw[domain=0:5, smooth, variable=\x, blue, thick] plot ({\x}, {sin(\x*180/pi)});
+		\node at (2.5, -2) {(a) Sinal Analógico (Contínuo)};
+
+		% --- Gráfico do Sinal Digital ---
+		\begin{scope}[xshift=7cm]
+			\draw[->] (0,0) -- (5.5,0) node[right] {$t$};
+			\draw[->] (0,-1.5) -- (0,1.5) node[above] {$V$};
+			\draw[red, thick] (0,1) -- (1,1) -- (1,-1) -- (2,-1) -- (2,1) -- (3,1) -- (3,-1) -- (4,-1) -- (4,1) -- (5,1);
+			\node at (0.5, 1.25) {\footnotesize\texttt{HIGH}};
+			\node at (1.5, -1.25) {\footnotesize\texttt{LOW}};
+			\node at (2.5, -2) {(b) Sinal Digital (Discreto)};
+		\end{scope}
+	\end{tikzpicture}
+	\caption{Representação gráfica de sinais analógicos e digitais. O sinal analógico varia continuamente ao longo do tempo, enquanto o sinal digital alterna entre dois níveis discretos de tensão.}
+	\label{fig:sinais}
+\end{figure}
+
+A grande sacada da eletrônica digital, ilustrada na Figura~\ref{fig:sinais}, não é apenas usar dois estados, mas definir \textbf{faixas de tolerância} para eles. Em uma porta lógica clássica ou no barramento de um processador moderno, um nível lógico ALTO não precisa estar cravado exatamente em $5{,}0\,\mathrm{V}$ ou $3{,}3\,\mathrm{V}$: qualquer tensão acima de um limiar seguro (por exemplo, $2{,}0\,\mathrm{V}$) é interpretada firmemente como \texttt{1}, enquanto qualquer valor abaixo de um patamar inferior (como $0{,}8\,\mathrm{V}$) é lido como \texttt{0}. A faixa intermediária é tratada como uma \textit{região proibida} (indeterminada).
+
+É essa margem de tolerância que confere aos sistemas digitais sua imunidade a ruídos. Se uma trilha sofre uma pequena interferência eletromagnética e a tensão cai de $3{,}3\,\mathrm{V}$ para $2{,}8\,\mathrm{V}$, o circuito receptor ainda reconhece o nível como ALTO e, ao retransmiti-lo, a porta lógica o ``regenera'' de volta para os $3{,}3\,\mathrm{V}$ nominais. Quando o sistema precisa dialogar com grandezas contínuas do mundo físico, entram as pontes entre os dois domínios: os conversores Analógico-Digitais (\textbf{ADCs}), para leitura de sensores, e os conversores Digital-Analógicos (\textbf{DACs}) ou a modulação por largura de pulso (\textbf{PWM}), para acionamento de atuadores.
+
+Para garantir que esses níveis lógicos permaneçam íntegros sob chaveamentos rápidos e cargas variadas, precisamos compreender a física por trás dos circuitos: carga elétrica, campo, potencial, corrente, resistência, capacitância e energia. É por onde começaremos a seguir.
+
+\section{Estrutura da Matéria e Carga Elétrica}
+\label{sec:carga}
+
+A estrutura da matéria é fundamental para compreender a eletricidade. Por isso, é importante entender como os átomos são organizados e como suas partículas subatômicas interagem. Define-se que a matéria é constituída por átomos, a menor unidade de um elemento químico que mantém suas propriedades físicas e químicas. Cada átomo possui um núcleo central denso que concentra a maior parte da massa do átomo, composto por prótons com carga positiva e nêutrons sem carga (ou carga neutra). O número de prótons no núcleo define o elemento químico e seu número atômico $Z$, enquanto o número de nêutrons pode variar, resultando em isótopos. Cercando o núcleo, há uma nuvem de elétrons que orbitam ao redor, cada um com carga negativa. O número de elétrons é geralmente igual ao número de prótons, mantendo a neutralidade do átomo \cite{tipler2006fisica2}, como observa-se na Figura \ref{fig:estrutura_atomo}.
+
+\begin{figure}[ht]
+	\centering
+	\begin{tikzpicture}[scale=1.0, every node/.style={font=\small}]
+
+		% ===================== Nuvem eletrônica (fundo) =====================
+		\shade[inner color=blue!12, outer color=blue!0] (0,0) circle (2.35);
+
+		% ===================== Camadas eletrônicas (órbitas) ================
+		\draw[gray!50, dashed, thick] (0,0) circle (1.40);
+		\draw[gray!50, dashed, thick] (0,0) circle (2.30);
+
+		% ===================== Elétrons =====================================
+		% Camada interna (2 elétrons)
+		\foreach \a in {0, 180}{
+				\fill[blue!70] (\a:1.40) circle (0.13);
+				\node[white, font=\scriptsize\bfseries] at (\a:1.40) {$-$};
+			}
+		% Camada externa (6 elétrons - representação esquemática)
+		\foreach \a in {30, 90, 150, 210, 270, 330}{
+				\fill[blue!70] (\a:2.30) circle (0.13);
+				\node[white, font=\scriptsize\bfseries] at (\a:2.30) {$-$};
+			}
+
+		% ===================== Núcleo =======================================
+		\fill[red!15] (0,0) circle (0.52);              % halo do núcleo
+
+		% Nêutrons (cinza)
+		\foreach \x/\y in {0.21/0.12, -0.21/0.12, 0/-0.24}{
+				\fill[gray!70] (\x,\y) circle (0.12);
+			}
+		% Prótons (vermelho)
+		\foreach \x/\y in {0/0, 0/0.24, 0.21/-0.12, -0.21/-0.12}{
+				\fill[red!75] (\x,\y) circle (0.12);
+				\node[white, font=\tiny\bfseries] at (\x,\y) {$+$};
+			}
+
+		% ===================== Rótulos das partes ===========================
+		% Núcleo
+		\draw[->, thick, gray!60!black] (-1.75,1.75) -- (-0.45,0.40);
+		\node[align=center, gray!60!black] at (-3.05,2.15)
+		{Núcleo\\(prótons $+$ e nêutrons)};
+
+		% Camadas / nuvem
+		\draw[->, thick, gray!60!black] (3.20,2.55) -- (1.75,1.75);
+		\node[align=center, gray!60!black] at (4.35,2.95)
+		{Camadas eletrônicas\\(nuvem de elétrons)};
+
+		% ===================== Legenda ======================================
+		\draw[rounded corners, fill=white, draw=gray!50]
+		(2.90,-3.25) rectangle (7.50,-1.55);
+
+		% Próton
+		\fill[red!75] (3.30,-1.90) circle (0.12);
+		\node[white, font=\tiny\bfseries] at (3.30,-1.90) {$+$};
+		\node[anchor=west] at (3.55,-1.90) {Próton (carga $+$)};
+
+		% Nêutron
+		\fill[gray!70] (3.30,-2.40) circle (0.12);
+		\node[anchor=west] at (3.55,-2.40) {Nêutron (sem carga)};
+
+		% Elétron
+		\fill[blue!70] (3.30,-2.90) circle (0.12);
+		\node[white, font=\tiny\bfseries] at (3.30,-2.90) {$-$};
+		\node[anchor=west] at (3.55,-2.90) {Elétron (carga $-$)};
+
+	\end{tikzpicture}
+	\caption{Representação esquemática da estrutura da matéria: um átomo com
+		núcleo central denso, formado por prótons (carga positiva) e nêutrons
+		(sem carga), cercado pela nuvem de elétrons (carga negativa) distribuída
+		em camadas.}
+	\label{fig:estrutura_atomo}
+\end{figure}
+
+Essa carga é, assim como massa e \textit{spin}, uma das propriedades fundamentais intrínsecas destas partículas. Para a carga do próton utiliza-se o valor positivo da carga elementar $e$, enquanto para o elétron utiliza-se o valor negativo $-e$; iguais em módulo, mas de sinais opostos --- diferente da massa, onde existe uma diferença de aproximadamente 1836 vezes entre a massa do próton e a do elétron.
+
+A eletricidade, em sua essência, resulta da interação entre estas \textbf{cargas elétricas} e de duas propriedades fundamentais que regem seu comportamento: a \textbf{quantização} e a \textbf{conservação} da carga elétrica.
+
+\subsection{Quantização da Carga}
+
+Todas as partículas elementares conhecidas possuem sempre uma carga que é um múltiplo inteiro exato da carga elementar $e$. Consequentemente, qualquer objeto físico observado na natureza terá uma carga
+
+\begin{equation}
+	q = n \cdot e
+\end{equation}
+
+onde $n$ é um número inteiro, positivo ou negativo \cite{young2009fisica3}. Como a carga elementar é extremamente pequena e $n$ é geralmente um número muito grande, em experiências macroscópicas o número de cargas é tão elevado que assumimos a carga como uma variável contínua, embora ela seja fundamentalmente discreta.
+
+\subsubsection{Além do Silício: Spintrônica e Materiais Ferroelétricos}
+
+\begin{adendo}
+	Embora a quantização da carga seja um pilar da física moderna, a teoria
+	clássica do Eletromagnetismo é incapaz de descrever corretamente o
+	comportamento da matéria em escala atômica, como a origem do magnetismo
+	\cite{halliday1984fisica3}. Essa incapacidade abre portas para o campo de
+	pesquisa fascinante que busca alternativas (ou complementos) ao silício.
+	A \textbf{Spintrônica} surge explorando uma propriedade quântica do
+	elétron: o \textit{spin}.
+
+	Nesse cenário, os \textbf{materiais ferroelétricos} se destacam. A quebra
+	espontânea de simetria nesses materiais, somada à interação spin-órbita,
+	dá origem ao \textbf{Efeito Rashba}, que permite controlar o spin puramente
+	por campos elétricos. Isso viabiliza o \textbf{SpinFET}
+	(\textit{Spin Field-Effect Transistor}), um transistor mais rápido, não
+	volátil e com consumo de energia drasticamente menor.
+
+	\smallskip
+	\footnotesize\itshape
+	Para se aprofundar: busque por \emph{Spintrônica}, \emph{Efeito Rashba},
+	\emph{Materiais Ferroelétricos} e \emph{SpinFET}.
+\end{adendo}
+
+\subsection{Cargas Eletrostáticas e Processos de Eletrização}
+\label{subsec:eletrizacao}
+
+A acumulação de cargas eletrostáticas é um fenômeno comum no nosso dia a dia, especialmente em ambientes com ar mais seco. Exemplos práticos incluem o choque ao tocar numa maçaneta de porta, o plástico que adere a uma tigela após ser esfregado, ou a fita adesiva que, ao ser descolada, atrai pequenos pedaços de papel. Um experimento simples para observar esse fenômeno é esfregar um balão cheio no cabelo, fazendo com que ele se fixe na parede ou que atraia pequenos pedaços de papel.
+
+Esses fenômenos ocorrem porque a matéria pode ser eletrizada. Quando dois materiais diferentes entram em contato --- como ocorre ao esfregar um bastão de vidro com seda ou um bastão de ebonite com pele de coelho ---, há transferência de elétrons de um material para o outro \cite{tipler2006fisica2}. Os elétrons literalmente se movem de um material para o outro. O material que possui maior tendência a perder elétrons fica carregado positivamente (excesso de prótons), enquanto o que ganha elétrons fica carregado negativamente (excesso de elétrons).
+
+Para padronizar esse comportamento, os materiais podem ser organizados na \textbf{série triboelétrica}: quanto mais acima na lista, maior a tendência do material a ceder elétrons (ficar positivo); quanto mais abaixo, maior a tendência a receber elétrons (ficar negativo) \cite{villate_eletricidade}. A carga adquirida por atrito é sempre igual em módulo para ambos os materiais, mas de sinais opostos.
+
+A tabela \ref{tab:serie-triboeletrica} apresenta uma versão simplificada da série triboelétrica, destacando alguns materiais comuns e sua tendência relativa a perder ou ganhar elétrons.
+
+\begin{table}[ht]
+	\centering
+	\small
+	\renewcommand{\arraystretch}{1.25}
+	\setlength{\tabcolsep}{6pt}
+	\caption{Série triboelétrica simplificada: tendência relativa de alguns
+		materiais a ceder ou receber elétrons por atrito.}
+	\label{tab:serie-triboeletrica}
+	\begin{tabularx}{\textwidth}{
+		>{\centering\arraybackslash}m{2.2cm}
+		>{\raggedright\arraybackslash}X
+		>{\centering\arraybackslash}m{3.2cm}
+		}
+		\toprule
+		\textbf{Carga resultante}                                      & \textbf{Material} & \textbf{Tendência} \\
+		\midrule
+
+		% ---------- Bloco positivo ----------
+		\cellcolor{red!8}\textcolor{red!60!black}{\textbf{Positiva}}   &
+		\cellcolor{red!8}Cabelo humano (seco)                          &
+		\cellcolor{red!8}\textcolor{red!60!black}{cede muito}                                                   \\
+		\cellcolor{red!8}                                              &
+		\cellcolor{red!8}Vidro                                         &
+		\cellcolor{red!8}\textcolor{red!60!black}{cede}                                                         \\
+		\cellcolor{red!6}                                              &
+		\cellcolor{red!6}Mica                                          &
+		\cellcolor{red!6}\textcolor{red!60!black}{cede}                                                         \\
+		\cellcolor{red!5}                                              &
+		\cellcolor{red!5}Lã                                            &
+		\cellcolor{red!5}\textcolor{red!60!black}{cede pouco}                                                   \\
+		\midrule
+
+		% ---------- Bloco neutro ----------
+		\cellcolor{gray!10}\textcolor{gray!60!black}{\textbf{Neutra}}  &
+		\cellcolor{gray!10}Algodão                                     &
+		\cellcolor{gray!10}\textcolor{gray!60!black}{intermediário}                                             \\
+		\cellcolor{gray!10}                                            &
+		\cellcolor{gray!10}Papel                                       &
+		\cellcolor{gray!10}\textcolor{gray!60!black}{intermediário}                                             \\
+		\midrule
+
+		% ---------- Bloco negativo ----------
+		\cellcolor{blue!6}                                             &
+		\cellcolor{blue!6}Seda                                         &
+		\cellcolor{blue!6}\textcolor{blue!60!black}{recebe pouco}                                               \\
+		\cellcolor{blue!7}                                             &
+		\cellcolor{blue!7}Ebonite                                      &
+		\cellcolor{blue!7}\textcolor{blue!60!black}{recebe}                                                     \\
+		\cellcolor{blue!8}\textcolor{blue!60!black}{\textbf{Negativa}} &
+		\cellcolor{blue!8}Pele de coelho                               &
+		\cellcolor{blue!8}\textcolor{blue!60!black}{recebe}                                                     \\
+		\cellcolor{blue!8}                                             &
+		\cellcolor{blue!8}Âmbar                                        &
+		\cellcolor{blue!8}\textcolor{blue!60!black}{recebe muito}                                               \\
+		\cellcolor{blue!8}                                             &
+		\cellcolor{blue!8}PVC (plástico)                               &
+		\cellcolor{blue!8}\textcolor{blue!60!black}{recebe muito}                                               \\
+		\bottomrule
+	\end{tabularx}
+
+	\vspace{2pt}
+	{\footnotesize\itshape A seta implícita vai de cima (cede elétrons $\to$
+		fica $+$) para baixo (recebe elétrons $\to$ fica $-$).}
+\end{table}
+
+\subsection{Conservação da Carga}
+\label{subsec:conservacao}
+
+Em qualquer processo físico conhecido, a carga total inicial de um sistema isolado é rigorosamente igual à carga total final. A lei da conservação da carga elétrica é uma das leis fundamentais da natureza. Quando dois objetos são atritados, as cargas não são criadas nem destruídas; ocorre apenas a transferência de elétrons do objeto com maior tendência para perdê-los (que fica com excesso de prótons, logo carga positiva) para o outro (que fica com excesso de elétrons, logo carga negativa) \cite{villate_eletricidade}.
+
+Essa conservação é tão rigorosa que se aplica até mesmo a processos de alta energia, como a criação ou aniquilação de partículas elementares. Nesses eventos, partículas carregadas podem ser criadas ou destruídas, mas quantidades iguais de cargas positivas e negativas são produzidas ou aniquiladas simultaneamente, preservando a carga resultante do universo \cite{tipler2006fisica2}.
+
+Para quantificar essa propriedade, a unidade de carga elétrica no Sistema Internacional (SI) é o \textbf{coulomb} (C), definido em termos da unidade de corrente elétrica (explicada na Seção \ref{sec:corrente}), o ampère (A). O coulomb é a quantidade de carga que flui através da seção transversal de um fio em um segundo quando a corrente é de um ampère \cite{tipler2006fisica2}. A unidade fundamental de carga, a carga elementar $e$, relaciona-se ao coulomb por:
+
+\begin{equation}
+	e = 1{,}602 \times 10^{-19} \text{ C}
+\end{equation}
+
+\section{Condutividade de materiais}
+\label{sec:condutividade}
+
+Como vimos na Seção \ref{subsec:eletrizacao}, a mobilidade dos elétrons é crucial para a condução de corrente elétrica. A capacidade de um material permitir o fluxo de elétrons é chamada de \textbf{condutividade elétrica}. Essa propriedade depende da estrutura atômica do material e da disponibilidade de elétrons livres na sua camada de valência (a camada de elétrons mais externa da qual os elétrons podem ser removidos com relativa facilidade).
+
+Em diversos materiais, principalmente metais como cobre e estanho, os elétrons livres da camada de valência movem-se livremente por todo o sólido; forma-se uma espécie de ``mar'' de elétrons que circula entre os átomos, permitindo a condução de corrente elétrica. Esses materiais são chamados de \textbf{condutores}. Em contraste, materiais como vidro, borracha e madeira possuem elétrons fortemente ligados aos átomos, dificultando o fluxo de corrente elétrica; esses são chamados de \textbf{maus condutores} (ou \textbf{isolantes}, a depender do contexto).
+
+Entre esses extremos, existem materiais que apresentam características intermediárias, conhecidos como \textbf{semicondutores}. O silício e o germânio são os exemplos mais famosos, sendo amplamente utilizados na fabricação de transistores e circuitos integrados. A condutividade dos semicondutores pode ser controlada por dopagem (introdução de impurezas) e por campos elétricos, permitindo a criação de dispositivos eletrônicos essenciais para a computação moderna. Mais detalhes sobre semicondutores serão abordados no Capítulo~\ref{cap:semicondutores}.
+
+É importante notar que a condutividade elétrica não é uma propriedade absoluta; ela pode variar com a temperatura, a presença de impurezas e outros fatores ambientais. Por exemplo, a condutividade de metais geralmente diminui com o aumento da temperatura, enquanto a condutividade de semicondutores aumenta. Outro exemplo comum é o ar: o nosso ar atmosférico, composto principalmente de nitrogênio e oxigênio, é um isolante em condições normais, mas pode tornar-se condutor sob altas tensões, como ocorre em descargas elétricas (raios). Isso ocorre porque a \textbf{alta tensão} ioniza as moléculas do ar, criando íons e elétrons livres que permitem a condução de corrente elétrica.
+
+Esse mesmo princípio pode ser observado em uma demonstração prática realizada
+por Thenório \cite{thenorio2019volt}, na qual uma bobina de Tesla é utilizada
+para aplicar uma diferença de potencial de 30.000~V através de uma fita
+isolante. A alta tensão é suficiente para romper a barreira dielétrica do
+material, permitindo a passagem da corrente elétrica e evidenciando que, sob
+condições extremas, um isolante pode se tornar condutor, como mostra a
+Figura~\ref{fig:isolante_30kv}.
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.75\textwidth]{frame-fita-isolante.png}
+	\caption{Demonstração do rompimento da rigidez dielétrica de uma fita
+		isolante por uma diferença de potencial de 30.000~V. Fonte: Thenório \cite{thenorio2019volt}.}
+	\label{fig:isolante_30kv}
+\end{figure}
+
+Compreender a condutividade de materiais é essencial para o design de circuitos elétricos e eletrônicos, pois influencia diretamente na escolha dos materiais para fios, trilhas de PCB, encapsulamentos e outros componentes. A seleção adequada de materiais garante eficiência energética, segurança e confiabilidade nos sistemas embarcados. A Tabela \ref{tab:materiais} sintetiza as principais categorias de materiais, correlacionando sua estrutura eletrônica com as aplicações diretas no projeto de hardware e circuitos elétricos.
+
+\begin{table}[ht]
+	\centering
+	\footnotesize
+	\renewcommand{\arraystretch}{1.3}
+	\begin{tabularx}{\textwidth}{|l|l|X|c|}
+		\hline
+		\rowcolor{gray!15}
+		\textbf{Categoria}    & \textbf{Exemplos}         & \textbf{Aplicações Típicas}                                   & \textbf{e$^-$ Valência} \\
+		\hline
+		Metais                & Cu, Al, Au, Ag            & Fios condutores, trilhas de PCB, contatos elétricos           & $\leq$ 3                \\
+		\hline
+		Não-Metais (Isolante) & Vidro, Plástico, Borracha & Encapsulamento de componentes, dielétricos, isolação de cabos & $\geq$ 4                \\
+		\hline
+		Semicondutores        & Si, Ge, GaAs              & Transistores, diodos, microcontroladores (ESP32)              & 4                       \\
+		\hline
+		Ligas Metálicas       & Aço, Latão, Bronze        & Estruturas de suporte, dissipadores, conectores mecânicos     & Variável                \\
+		\hline
+		Gases Nobres          & He, Ne, Ar                & Lâmpadas de descarga, proteção em soldagem inerte             & 8                       \\
+		\hline
+	\end{tabularx}
+	\caption{Classificação de materiais com base em suas propriedades elétricas e aplicações tecnológicas.}
+	\label{tab:materiais}
+\end{table}
+
+\section{Força Elétrica e a Lei de Coulomb}
+\label{sec:forca-e-coulomb}
+
+A existência da carga permite o surgimento de forças eletromagnéticas, base de exploração no design de hardwares e sistemas embarcados. A força elétrica atua exclusivamente entre duas (ou mais) partículas que possuem carga elétrica sem a necessidade de contato físico entre elas. Essa força é de natureza repulsiva caso as cargas sejam do mesmo sinal, e atrativa se forem de sinais contrários.
+
+O comportamento preciso da interação entre partículas carregadas foi estudado por Charles-Augustin de Coulomb, no século XVIII, onde o cientista usa uma balança de torção para medir a força entre cargas elétricas. Tal estudo resultou na formulação da Lei de Coulomb, que descreve quantitativamente a força elétrica entre duas cargas puntiformes.
+
+Com o experimento é demonstrado que, havendo uma distância $r$ entre as cargas $q_1$ e $q_2$, a magnitude da força elétrica $F$ entre elas é diretamente proporcional ao produto das magnitudes das cargas e inversamente proporcional ao quadrado da distância entre elas:
+
+\begin{equation}
+	F = k \frac{|q_1 \cdot q_2|}{r^2}
+\end{equation}
+
+Nesta equação, $k$ é a constante eletrostática, cujo valor universal no vácuo é aproximadamente $8{,}9875 \times 10^9\,\mathrm{N \cdot m^2/C^2}$. A interação atrativa entre duas cargas de sinais opostos está representada na Figura~\ref{fig:lei-coulomb}.
+
+\begin{figure}[!htbp]
+	\centering
+	\begin{tikzpicture}[scale=0.8, >=latex]
+		% Linha de distância r
+		\draw[<->, thick] (-2.0, -2.0) -- (2.0, -2.0) node[midway, fill=white] {$r$};
+		\draw[dashed, gray] (-2.0, -0.7) -- (-2.0, -2.2);
+		\draw[dashed, gray] (2.0, -0.7) -- (2.0, -2.2);
+
+		% Vetores de Força (Força Atrativa - Lei de Coulomb)
+		\draw[->, ultra thick, red!80!black] (-1.8, 0) -- (-0.6, 0) node[above] {$\vec{F}_{12}$};
+		\draw[->, ultra thick, blue!80!black] (1.8, 0) -- (0.6, 0) node[above] {$\vec{F}_{21}$};
+
+		% Carga 1 (Positiva)
+		\shade[ball color=red!60] (-2.0, 0) circle (0.6cm);
+		\node[white, font=\Large\bfseries] at (-2.0, 0) {$+q_1$};
+		\node[below, text width=2.5cm, align=center] at (-4.0, -0.8) {\small Carga Positiva\\(Falta de $e^-$)};
+
+		% Carga 2 (Negativa)
+		\shade[ball color=blue!60] (2.0, 0) circle (0.6cm);
+		\node[white, font=\Large\bfseries] at (2.0, 0) {$-q_2$};
+		\node[below, text width=3.0cm, align=center] at (4.0, -0.8) {\small Carga Negativa\\(Excesso de $e^-$)};
+
+	\end{tikzpicture}
+	\caption{Representação da Lei de Coulomb: duas cargas puntiformes $q_1$ e $q_2$ separadas por uma distância $r$. A força $\vec{F}_{12}$ é a força exercida por $q_1$ sobre $q_2$, enquanto $\vec{F}_{21}$ é a força exercida por $q_2$ sobre $q_1$.}
+	\label{fig:lei-coulomb}
+\end{figure}
+
+\begin{exemplo}
+	Duas cargas puntiformes, $q_1 = +3{,}0\ \mu\mathrm{C}$ e
+	$q_2 = -5{,}0\ \mu\mathrm{C}$, estão separadas por uma distância
+	$r = 20\ \mathrm{cm}$ no vácuo. Determine a intensidade da força
+	elétrica entre elas e classifique-a como atrativa ou repulsiva.
+	Dado: $k = 9{,}0 \times 10^9\ \mathrm{N \cdot m^2/C^2}$.
+
+	\solucao
+	Primeiro, uniformizamos as unidades no SI:
+	\[
+		q_1 = 3{,}0 \times 10^{-6}\ \mathrm{C}, \quad
+		q_2 = -5{,}0 \times 10^{-6}\ \mathrm{C}, \quad
+		r = 0{,}20\ \mathrm{m}.
+	\]
+
+	Aplicamos a Lei de Coulomb em módulo ($k$ sendo arredondado para $9{,}0 \times 10^9$):
+	\[
+		F = k\,\frac{|q_1 q_2|}{r^2}
+		= \left(9{,}0 \times 10^9\right)
+		\frac{\left(3{,}0 \times 10^{-6}\right)\left(5{,}0 \times 10^{-6}\right)}
+		{(0{,}20)^2}.
+	\]
+
+	O numerador das cargas vale $15 \times 10^{-12}\ \mathrm{C^2}$:
+	\[
+		F = \frac{\left(9{,}0 \times 10^9\right)\left(15 \times 10^{-12}\right)}
+		{4{,}0 \times 10^{-2}}
+		= \frac{1{,}35 \times 10^{-1}}{4{,}0 \times 10^{-2}}
+		\approx 3{,}4\ \mathrm{N}.
+	\]
+
+	Como as cargas têm sinais opostos ($q_1 > 0$ e $q_2 < 0$), a força é
+	\textbf{atrativa}, com módulo aproximadamente $3{,}4\ \mathrm{N}$.
+\end{exemplo}
+
+\begin{exemplo}
+	Dois elétrons estão separados por uma distância de $1{,}0\ \mathrm{m}$.
+	Compare a intensidade da força elétrica repulsiva com a da força
+	gravitacional atrativa entre eles.
+
+	Dados: \\
+	$e = 1{,}6 \times 10^{-19}\ \mathrm{C}$;\\
+	$m_e = 9{,}1 \times 10^{-31}\ \mathrm{kg}$;\\
+	$k = 9{,}0 \times 10^9\ \mathrm{N \cdot m^2/C^2} \text{(arredondado)}$;\\
+	$G = 6{,}7 \times 10^{-11}\ \mathrm{N \cdot m^2/kg^2}$.
+
+	\solucao
+	Força elétrica (Lei de Coulomb):
+	\[
+		F_e = k\,\frac{e^2}{r^2}
+		= \left(9{,}0 \times 10^9\right)
+		\frac{\left(1{,}6 \times 10^{-19}\right)^2}{(1{,}0)^2}
+		\approx 2{,}3 \times 10^{-28}\ \mathrm{N}.
+	\]
+
+	Força gravitacional (Lei de Newton):
+	\[
+		F_g = G\,\frac{m_e^2}{r^2}
+		= \left(6{,}7 \times 10^{-11}\right)
+		\frac{\left(9{,}1 \times 10^{-31}\right)^2}{(1{,}0)^2}
+		\approx 5{,}5 \times 10^{-71}\ \mathrm{N}.
+	\]
+
+	A razão entre as duas forças é
+	\[
+		\frac{F_e}{F_g}
+		\approx \frac{2{,}3 \times 10^{-28}}{5{,}5 \times 10^{-71}}
+		\approx 4 \times 10^{42}.
+	\]
+
+	Ou seja, entre partículas elementares a \textbf{força elétrica é cerca de
+		$10^{42}$ vezes mais intensa que a gravitacional}. A gravidade só domina
+	em escala astronômica porque a matéria macroscópica é (praticamente)
+	neutra, cancelando as contribuições elétricas.
+\end{exemplo}
+
+\newpage
+\section{Campo Elétrico}
+\label{sec:campo-eletrico}
+
+\begin{wrapfigure}{r}{0.45\textwidth}
+	\centering
+	\vspace{-0.5cm} % compensa o espaço extra que o wrapfigure costuma adicionar em cima
+
+	% ==================== SUBFIGURA (a) ====================
+	\begin{subfigure}[b]{\linewidth}
+		\centering
+		\resizebox{\linewidth}{!}{%
+			\begin{tikzpicture}[scale=0.55]
+				\draw[dashed] (0,0) -- (-3,-2) node[draw, fill=white, solid, circle, inner sep=1pt, label=below left:$q_1$] {$+$};
+
+				\draw[dashed] (0,0) -- (0,4) node[above, draw, solid, circle, inner sep=1pt, label=below right:$q_2$] {$-$};
+
+				\draw[dashed] (0,0) -- (2.5,-1) node[draw, fill=white, solid, circle, inner sep=1pt, label=below:$q_3$] {$+$};
+
+				\draw[-{Triangle[length=1.5mm, width=2mm]}, red, line width=2pt] (0,0) -- (1.1,0.73) node[right] {$\vec{F}_{1,0}$};
+
+				\draw[-{Triangle[length=1.5mm, width=2mm]}, red, line width=2pt] (0,0) -- (0,2) node[right] {$\vec{F}_{2,0}$};
+
+				\draw[-{Triangle[length=1.5mm, width=2mm]}, red, line width=2pt] (0,0) -- (-1.75,0.7) node[left] {$\vec{F}_{3,0}$};
+
+				\draw[-{Triangle[length=2mm, width=2.5mm]}, blue, line width=2.5pt] (0,0) -- (-0.6,3.06) node[above left] {$\vec{F} = \vec{F}_{1,0} + \vec{F}_{2,0}+ \vec{F}_{3,0}$};
+
+				\node[draw, fill=white, solid, circle, inner sep=1pt, label=below:$q_0$] at (0,0) {$+$};
+			\end{tikzpicture}%
+		}
+		\caption{Força resultante sobre $q_0$.}
+		\label{fig:forca-resultante}
+	\end{subfigure}
+
+	\vspace{0.4cm} % Linha em branco acima e este espaço forçam a subfigura (b) para baixo
+
+	% ==================== SUBFIGURA (b) ====================
+	\begin{subfigure}[b]{\linewidth}
+		\centering
+		\resizebox{\linewidth}{!}{%
+			\begin{tikzpicture}[scale=0.55]
+				\draw[dashed] (0,0) -- (0,4) node[above, draw, solid, circle, inner sep=1pt, label=below right:$q_2$] {$-$};
+
+				\draw[-{Triangle[length=1.5mm, width=2mm]}, red, line width=2pt] (-3,-2) -- (-4.65,-3.25) node[above left] {$\vec{F}_{0,1}$};
+
+				\draw[dashed] (0,0) -- (-3,-2) node[draw, fill=white, solid, circle, inner sep=1pt, label=below:$q_1$] {$+$};
+
+				\draw[-{Triangle[length=1.5mm, width=2mm]}, red, line width=2pt] (0,4) -- (0,2) node[right] {$\vec{F}_{0,2}$};
+
+				\draw[-{Triangle[length=1.5mm, width=2mm]}, red, line width=2pt] (2.85,-1.15) -- (3.75,-1.55) node[above right] {$\vec{F}_{0,3}$};
+
+				\draw[dashed] (0,0) -- (2.5,-1) node[draw, fill=white, solid, circle, inner sep=1pt, label=below:$q_3$] {$+$};
+
+				\node[draw, fill=white, solid, circle, inner sep=1pt, label=below:$q_0$] at (0,0) {$+$};
+			\end{tikzpicture}%
+		}
+		\caption{Forças que $q_0$ exerce sobre as demais.}
+		\label{fig:forcas-reacao}
+	\end{subfigure}
+
+	\vspace{0.3cm}
+
+	% ==================== LEGENDA GERAL ====================
+	\caption{Análise vetorial do campo elétrico. \textbf{(a)} Carga de prova
+		$q_0$ sofre força resultante $\vec{F}$ proporcional a $q_0$; a razão
+		$\vec{F}/q_0$ define o campo no ponto. \textbf{(b)} Pela Terceira Lei de
+		Newton, $q_0$ também exerce forças sobre $q_1, q_2, q_3$, proporcionais
+		a $q_0$. Baseado em \cite{tipler2006fisica2}, Fig.~21-11.}
+	\label{fig:diagrama-completo}
+\end{wrapfigure}
+
+Como uma carga pode exercer força sobre outra à distância, sem contato direto? Qual é e como funciona o mecanismo utilizado por uma partícula para que ela exerça uma força sobre outra através do espaço vazio entre elas? O conceito de \textbf{campo elétrico} $\vec{E}$ foi introduzido para resolver essa questão. Uma carga $q_1$ cria ao seu redor uma perturbação --- um campo (elétrico) --- que interage com outras cargas $q_n$ em todos os pontos do espaço. Logo, a força exercida sobre uma carga $q_i$ não é transmitida diretamente pela primeira carga $q_1$, de distância $r$, mas sim pelo campo que ela gera.
+
+É importante notar que o campo elétrico é uma grandeza vetorial, pois possui módulo, direção e sentido. A direção corresponde à linha ao longo da qual uma carga de prova positiva se moveria quando colocada no campo. O sentido do campo é para fora de cargas positivas e para dentro de cargas negativas.
+
+Além disso, variações no campo elétrico não se propagam instantaneamente. No vácuo, elas se propagam à velocidade da luz, $c$. Assim, se uma carga for deslocada repentinamente, o campo elétrico produzido por ela a uma distância $r$ somente sofrerá alterações após um intervalo de tempo igual a
+
+\begin{equation}
+	\Delta t = \dfrac{r}{c}.
+\end{equation}
+
+
+Para definir quantitativamente o campo elétrico, considere um conjunto de cargas puntiformes $q_1, q_2, q_3, \ldots$ distribuídas arbitrariamente no espaço, como ilustrado na Figura~\ref{fig:diagrama-completo}. Essas cargas geram um campo elétrico $\vec{E}$ em todos os pontos ao redor. Ao colocarmos uma pequena carga de prova positiva $q_0$ em um ponto próximo a elas, ela sofrerá uma força resultante $\vec{F}$ que é a soma vetorial das forças individuais exercidas por cada carga do conjunto (Figura~\ref{fig:forca-resultante}). Como cada força individual é proporcional a $q_0$, a força resultante também é proporcional a $q_0$. O campo elétrico $\vec{E}$ nesse ponto é definido como a razão entre essa força resultante e a carga de prova $q_0$ \cite{tipler2006fisica2}:
+
+\begin{equation}
+	\vec{E} = \frac{\vec{F}}{q_0}.
+\end{equation}
+
+Uma vez determinado o campo elétrico $\vec{E}$ em uma determinada região, é possível obter a força elétrica exercida sobre uma partícula de carga $q$ posicionada nesse local por meio da relação $\vec{F} = q\vec{E}$.
+
+Essa expressão mostra que a força depende da carga da partícula e do campo elétrico existente no ponto. Portanto, para calcular a força, não é necessário conhecer detalhadamente quais cargas produziram o campo, desde que o campo elétrico seja conhecido. No Sistema Internacional, a unidade de medida do campo elétrico é o newton por coulomb ($N/C$).
+
+Para uma carga pontual $Q$, o campo elétrico apresenta simetria radial. Quando $Q>0$, seus vetores apontam para fora da carga; quando $Q<0$, apontam em sua direção. Uma maneira de representar esse campo é por meio de linhas de campo, cuja orientação indica a direção do vetor $\vec{E}$ em cada ponto. No caso de uma carga positiva isolada, essa distribuição radial pode ser visualizada na Figura~\ref{fig:linhas_campo}. A concentração dessas linhas também fornece uma indicação qualitativa da intensidade do campo: quanto mais próximas estiverem, maior será o módulo de $\vec{E}$.
+
+\begin{figure}[ht]
+	\centering
+	\begin{tikzpicture}[scale=0.65, >=latex]
+
+		% Ângulos no primeiro quadrante
+		\foreach \angulo/\comprimento in {
+				0/7, 15/6.5, 30/6.2, 45/6,
+				60/6.2, 75/6.5, 90/7
+			} {
+				% Primeiro terço
+				\draw[->, red, thick]
+				(0,0) -- (\angulo:\comprimento/3);
+
+				% Segundo terço
+				\draw[->, red, thick]
+				(\angulo:\comprimento/3) --
+				(\angulo:2*\comprimento/3);
+
+				% Terceiro terço
+				\draw[->, red, thick]
+				(\angulo:2*\comprimento/3) --
+				(\angulo:\comprimento);
+			}
+
+		% Carga pontual positiva
+		\node[
+			draw,
+			fill=red,
+			circle,
+			minimum size=0.5cm,
+			label=below:$Q$
+		] at (0,0) {};
+
+	\end{tikzpicture}
+	\caption{Representação do campo elétrico produzido por uma carga pontual positiva $Q$ por meio de vetores radiais.}
+	\label{fig:linhas_campo}
+\end{figure}
+
+O campo elétrico produzido por uma carga pontual pode ser determinado colocando-se uma carga de prova positiva $q_0$ no ponto de interesse e relacionando a força elétrica atuante com essa carga. A partir da definição $\vec{E} = \vec{F}/q_0$ e da Lei de Coulomb, obtém-se, para o módulo do campo:
+
+\begin{equation}
+	E = k \frac{|Q|}{r^2},
+\end{equation}
+
+em que $r$ representa a distância entre o ponto analisado e a carga $Q$, enquanto $k$ é a constante eletrostática.
+
+\begin{exemplo}
+	Uma carga puntual $Q = +4{,}0\ \mu\mathrm{C}$ está fixa no vácuo.
+	Determine:
+	\begin{enumerate}
+		\item o módulo do campo elétrico produzido por $Q$ a $30\ \mathrm{cm}$ de distância;
+		\item a força elétrica exercida sobre uma carga de prova
+		      $q_0 = -2{,}0\ \mu\mathrm{C}$ colocada nesse ponto.
+	\end{enumerate}
+	Dado: $k = 9{,}0 \times 10^9\ \mathrm{N \cdot m^2 / C^2}$.
+
+	\solucao
+	\textbf{(a)} Uniformizando as unidades:
+	$Q = 4{,}0 \times 10^{-6}\ \mathrm{C}$ e $r = 0{,}30\ \mathrm{m}$.
+	Aplicando $E = k|Q|/r^2$:
+	\[
+		E = \left(9{,}0 \times 10^9\right)
+		\frac{4{,}0 \times 10^{-6}}{(0{,}30)^2}
+		= \frac{3{,}6 \times 10^4}{9{,}0 \times 10^{-2}}
+			= 4{,}0 \times 10^5\ \mathrm{N/C}.
+	\]
+
+	\textbf{(b)} Como a carga de prova é negativa, a força elétrica
+	aponta \emph{contra} o campo $\vec{E}$, isto é, na direção de $Q$.
+	O módulo é dado por $F = |q_0|\,E$:
+	\[
+		F = \left(2{,}0 \times 10^{-6}\right)
+		\left(4{,}0 \times 10^5\right)
+		= 8{,}0 \times 10^{-1}\ \mathrm{N}.
+	\]
+
+	Portanto, $E \approx 4{,}0 \times 10^5\ \mathrm{N/C}$ e
+	$F \approx 0{,}80\ \mathrm{N}$, com sentido atrativo em direção a $Q$.
+\end{exemplo}
+
+\begin{exemplo}
+	Duas cargas puntiformes, $Q_1 = +8{,}0\ \mu\mathrm{C}$ e
+	$Q_2 = -8{,}0\ \mu\mathrm{C}$, estão fixas no vácuo, separadas por
+	$d = 40\ \mathrm{cm}$. Determine o módulo, a direção e o sentido do
+	campo elétrico resultante no ponto médio entre elas.
+
+	Dado: $k = 9{,}0 \times 10^9\ \mathrm{N \cdot m^2 / C^2}$.
+
+	\solucao
+	O ponto médio está a $r = 0{,}20\ \mathrm{m}$ de cada carga.
+	Calculamos o campo de cada uma separadamente.
+
+	Campo de $Q_1$ (positiva) no ponto médio: aponta \emph{para fora} de
+	$Q_1$, ou seja, no sentido de $Q_1 \to Q_2$:
+	\[
+		E_1 = k\,\frac{|Q_1|}{r^2}
+		= \left(9{,}0 \times 10^9\right)
+		\frac{8{,}0 \times 10^{-6}}{(0{,}20)^2}
+		= 1{,}8 \times 10^6\ \mathrm{N/C}.
+	\]
+
+	Campo de $Q_2$ (negativa) no ponto médio: aponta \emph{para dentro}
+	de $Q_2$, ou seja, também no sentido de $Q_1 \to Q_2$:
+	\[
+		E_2 = k\,\frac{|Q_2|}{r^2}
+		= \left(9{,}0 \times 10^9\right)
+		\frac{8{,}0 \times 10^{-6}}{(0{,}20)^2}
+		= 1{,}8 \times 10^6\ \mathrm{N/C}.
+	\]
+
+	Como $\vec{E}_1$ e $\vec{E}_2$ têm \textbf{mesma direção e mesmo
+		sentido}, somamos os módulos:
+	\[
+		E_{\text{res}} = E_1 + E_2 = 3{,}6 \times 10^6\ \mathrm{N/C}.
+	\]
+
+	O campo resultante tem direção da reta que une as cargas e aponta
+	de $Q_1$ para $Q_2$ (da carga positiva para a negativa), com módulo
+	$E_{\text{res}} \approx 3{,}6 \times 10^6\ \mathrm{N/C}$.
+\end{exemplo}
+
+Quando várias cargas estão presentes em uma região, o campo elétrico resultante é determinado pela soma vetorial dos campos produzidos individualmente por cada carga. Nesse caso, a direção do campo varia de um ponto para outro, fazendo com que as linhas de campo assumam formas curvas. A Figura~\ref{fig:linhas_campo_curvas} apresenta um exemplo de linhas de campo elétrico curvilíneas produzidas por duas cargas de sinais opostos. As setas indicam o sentido do campo, que parte da carga positiva e termina na carga negativa. Em uma representação adequada, as linhas de campo não se cruzam, pois isso indicaria duas direções diferentes para o campo em um mesmo ponto.
+
+\begin{figure}[ht]
+	\centering
+	\begin{tikzpicture}[scale=0.9, >=latex]
+
+		% Carga positiva
+		\shade[ball color=red!65] (-3,0) circle (0.35);
+		\node[white, font=\large\bfseries] at (-3,0) {$+$};
+		\node[below] at (-3,-0.5) {$+Q$};
+
+		% Carga negativa
+		\shade[ball color=blue!65] (3,0) circle (0.35);
+		\node[white, font=\large\bfseries] at (3,0) {$-$};
+		\node[below] at (3,-0.5) {$-Q$};
+
+		% Cinco linhas de campo elétrico curvilíneas
+		\draw[->, red!75!black, thick]
+		(-2.65,0) .. controls (-1.5,0.0) and (1.5,0.0) .. (2.65,0);
+
+		\draw[->, red!75!black, thick]
+		(-2.7,0.2) .. controls (-1.6,0.8) and (1.6,0.8) .. (2.7,0.2);
+
+		\draw[->, red!75!black, thick]
+		(-2.7,-0.2) .. controls (-1.6,-0.8) and (1.6,-0.8) .. (2.7,-0.2);
+
+		\draw[->, red!75!black, thick]
+		(-2.75,0.3) .. controls (-1.8,1.5) and (1.8,1.5) .. (2.75,0.3);
+
+		\draw[->, red!75!black, thick]
+		(-2.75,-0.3) .. controls (-1.8,-1.5) and (1.8,-1.5) .. (2.75,-0.3);
+
+	\end{tikzpicture}
+	\caption{Exemplo de linhas de campo elétrico curvilíneas entre duas cargas puntiformes de sinais opostos.}
+	\label{fig:linhas_campo_curvas}
+\end{figure}
+
+
+\subsection{Fluxo Elétrico: Uma Visão Global do Campo}
+
+Até aqui, o campo elétrico foi analisado como uma grandeza local, definida em cada ponto do espaço. Em aplicações reais de sistemas embarcados, no entanto, é frequentemente necessário avaliar o \textit{efeito global} do campo elétrico ao atravessar regiões ocupadas por condutores e isolantes. Para isso, introduz-se o conceito de \textbf{fluxo elétrico}.
+
+Para a medida de ``escoamento'' do campo elétrico através de uma superfície específica é que damos o nome de \textbf{Fluxo Elétrico}. Utilizamos a letra grega $\Phi_E$ (phi maiúsculo) para representá-lo. Para uma superfície plana $S$ de área $A$ perpendicular a um campo uniforme $\vec{E}$, o fluxo elétrico é simplesmente o produto do módulo do campo elétrico pela área da superfície \cite{young2009fisica3}:
+
+\begin{equation}
+	\Phi_E = E \cdot A
+\end{equation}
+
+As unidades de fluxo elétrico no Sistema Internacional são Newton-metros quadrados por Coulomb ($\mathrm{N \cdot m^2/C}$). Se $\vec{E}$ e $\vec{A}$ não forem perpendiculares, o fluxo elétrico é dado pelo produto do módulo do campo elétrico, da área da superfície e do cosseno do ângulo $\theta$ entre o vetor normal à superfície $\vec{A}$ e o vetor campo elétrico $\vec{E}$, conforme ilustrado na Figura~\ref{fig:fluxo_eletrico}:
+
+\begin{equation}
+	\Phi_E = E \cdot A \cdot \cos(\theta)
+\end{equation}
+
+\begin{exemplo}
+	Uma superfície plana de área $A = 2{,}0\ \mathrm{m^2}$ está imersa em
+	um campo elétrico uniforme de módulo $E = 5{,}0 \times 10^2\ \mathrm{N/C}$.
+	A normal à superfície forma um ângulo $\theta = 60^\circ$ com a direção
+	do campo. Determine o fluxo elétrico através da superfície.
+
+	\solucao
+	Aplicamos diretamente a definição de fluxo para superfície plana em
+	campo uniforme:
+	\begin{align*}
+		\Phi_E & = E\,A\,\cos\theta
+		= \left(5{,}0 \times 10^2\right)(2{,}0)\cos 60^\circ \\
+		       & = \left(1{,}0 \times 10^3\right)(0{,}50)
+		= 5{,}0 \times 10^2\ \mathrm{N \cdot m^2/C}.
+	\end{align*}
+
+	Portanto, $\Phi_E = 5{,}0 \times 10^2\ \mathrm{N \cdot m^2/C}$.
+	Se a superfície fosse perpendicular ao campo ($\theta = 0^\circ$), o
+	fluxo seria máximo, $1{,}0 \times 10^3\ \mathrm{N \cdot m^2/C}$; se
+	fosse paralela ($\theta = 90^\circ$), o fluxo seria nulo.
+\end{exemplo}
+
+\begin{exemplo}
+	Considere um cubo de aresta $a = 10\ \mathrm{cm}$ imerso em um campo
+	elétrico uniforme que aponta na direção $+x$, com módulo
+	$E = 3{,}0 \times 10^3\ \mathrm{N/C}$. Calcule o fluxo elétrico
+	através de cada face do cubo e o fluxo total através da superfície
+	fechada.
+
+	\solucao
+	O cubo tem 6 faces, duas perpendiculares ao eixo $x$, duas ao eixo $y$
+	e duas ao eixo $z$.
+
+	\textbf{Faces perpendiculares a $x$}: a face em $x = +a/2$ tem normal
+	$\hat{n} = +\hat{x}$, alinhada com $\vec{E}$, então
+	\[
+		\Phi_{+x} = +E\,a^2 = \left(3{,}0 \times 10^3\right)(0{,}10)^2
+		= +30\ \mathrm{N \cdot m^2/C}.
+	\]
+	A face em $x = -a/2$ tem normal $\hat{n} = -\hat{x}$, oposta a
+	$\vec{E}$:
+	\[
+		\Phi_{-x} = -E\,a^2 = -30\ \mathrm{N \cdot m^2/C}.
+	\]
+
+	\textbf{Faces perpendiculares a $y$ e a $z$}: a normal é perpendicular
+	ao campo, então $\theta = 90^\circ$ e
+	\[
+		\Phi_{+y} = \Phi_{-y} = \Phi_{+z} = \Phi_{-z} = 0.
+	\]
+
+	\textbf{Fluxo total} (soma algébrica sobre as 6 faces):
+	\[
+		\Phi_{\text{total}} = (+30) + (-30) + 0 + 0 + 0 + 0
+		= 0\ \mathrm{N \cdot m^2/C}.
+	\]
+
+	Esse resultado é um caso particular da Lei de Gauss: se não há carga
+	elétrica \emph{no interior} da superfície fechada, o fluxo líquido
+	através dela é sempre nulo --- o que ``entra'' pela face esquerda
+	``sai'' pela face direita.
+\end{exemplo}
+
+\begin{figure}[ht]
+	\centering
+	\begin{tikzpicture}[
+			>=Stealth,
+			scale=1.8,
+			field/.style={blue!60, thick, ->},
+			surface/.style={fill=gray!20, fill opacity=0.7, draw=black},
+			normal/.style={red, very thick, ->},
+			angle/.style={draw, ->, angle radius=8mm, angle eccentricity=1.3}
+		]
+
+		% Parâmetros
+		\def\angle{30}               % Ângulo de inclinação da superfície
+		\def\fieldlines{7}           % Número de linhas de campo
+		\def\fieldlength{2.2}        % Comprimento das linhas de campo
+
+
+		% Linhas de campo elétrico uniforme (setas paralelas)
+		\foreach \x in {-\fieldlines,...,\fieldlines} {
+				\draw[field] (\x*0.4-0.2, -\fieldlength) -- (\x*0.4-0.2, \fieldlength);
+			}
+
+		% Superfície plana (retângulo rotacionado)
+		\begin{scope}[rotate=\angle]
+			\draw[surface] (-1.5, -0.1) rectangle (1.5, 0.1);
+			\node[below, rotate=\angle] at (0, -0.2) {Superfície $S$};
+		\end{scope}
+		% Vetor normal à superfície
+		\draw[normal] (0,0) -- (120:1.2) node[above left] {$\vec{A}$};
+
+		% Direção do campo elétrico (vertical)
+		\draw[dashed, thick] (0,0) -- (0,1.2) node[above] {$\vec{E}$};
+
+		% Ângulo theta entre E e A
+		\coordinate (O) at (0,0);
+		\coordinate (E) at (0,1);
+		\coordinate (A) at (120:1);
+		\shorthandoff{"}
+		\pic[angle, "$\theta$"] {angle = E--O--A};
+		\shorthandon{"}
+
+		% Rótulos e anotações
+		\node[blue, anchor=south west] at (-2.2, 2.5) {Campo elétrico uniforme $\vec{E}$};
+	\end{tikzpicture}
+	\caption{Representação do fluxo elétrico através de uma superfície inclinada em um campo elétrico uniforme. O ângulo $\theta$ entre o campo elétrico e a normal à superfície influencia o valor do fluxo.}
+	\label{fig:fluxo_eletrico}
+\end{figure}
+
+
+Fisicamente, o fluxo elétrico permite quantificar como a geometria e a orientação de uma superfície influenciam a interação com o campo elétrico. Esse conceito é fundamental para compreender fenômenos como o acúmulo de carga em capacitores, o acoplamento capacitivo entre trilhas de uma PCB e o funcionamento de sensores capacitivos utilizados em sistemas embarcados.
+
+\section{Carga por Indução}
+\label{sec:carga_inducao}
+
+A conservação da carga, discutida na Seção \ref{subsec:conservacao}, pode ser aplicada de maneira prática para induzir cargas em objetos condutores sem contato direto. Esse processo é conhecido como \textbf{carga por indução}.
+
+Um condutor neutro, quando aproximado de um objeto carregado, experimenta uma redistribuição de suas cargas internas como resposta ao campo elétrico externo. As cargas de mesmo sinal do objeto carregado são repelidas, enquanto as de sinal oposto são atraídas, resultando em uma separação de cargas dentro do condutor. Se o condutor for então conectado a um caminho para a terra (aterramento), as cargas repelidas podem escapar, deixando o condutor com uma carga líquida oposta à do objeto inicial.
+
+O clássico experimento de indução, ilustrado na Figura~\ref{fig:inducao}, envolve um bastão carregado positivamente e uma esfera metálica neutra. Ao aproximar o bastão da esfera, os elétrons livres da esfera são atraídos para o lado próximo ao bastão, deixando um excesso de cargas positivas no lado oposto. Se a esfera for aterrada nesse momento, elétrons fluem da terra para a esfera, neutralizando o lado positivo; desfazendo-se o aterramento e removendo-se o bastão em seguida, a esfera retém uma carga líquida negativa.
+
+\begin{figure}[ht]
+	\centering
+	\begin{tikzpicture}[
+			scale=1.0,
+			>=latex,
+			electron/.style={blue, circle, fill=blue!15, inner sep=1.5pt},
+			positive/.style={red, font=\small\bfseries},
+			stage/.style={font=\small\bfseries}
+		]
+
+		% =========================================================
+		% Etapa 1: polarização
+		% =========================================================
+		\begin{scope}[xshift=0cm]
+			\node[stage] at (0,3.1) {(a) Polarização};
+
+			% Bastão positivo
+			\draw[fill=gray!35, rounded corners=2pt]
+			(-2.2,-0.8) rectangle (-1.8,1.8);
+			\foreach \y in {-0.4,0.1,0.6,1.1,1.6} {
+					\node[positive] at (-2.0,\y) {$+$};
+				}
+
+			% Esfera metálica
+			\shade[ball color=gray!35] (0.6,0.5) circle (1.05);
+
+			% Elétrons atraídos
+			\foreach \x/\y in {
+					0.05/0.1, 0.25/0.4, 0.05/0.8,
+					0.3/1.15, 0.55/0.2, 0.45/0.85
+				} {
+					\node[electron] at (\x,\y) {$-$};
+				}
+
+			% Cargas positivas no lado oposto
+			\foreach \x/\y in {
+					1.15/0.1, 1.3/0.45, 1.2/0.85,
+					1.05/1.2, 0.75/1.45
+				} {
+					\node[positive] at (\x,\y) {$+$};
+				}
+		\end{scope}
+
+		% =========================================================
+		% Etapa 2: aterramento
+		% =========================================================
+		\begin{scope}[xshift=5.3cm]
+			\node[stage] at (0,3.1) {(b) Aterramento};
+
+			% Bastão positivo
+			\draw[fill=gray!35, rounded corners=2pt]
+			(-2.2,-0.8) rectangle (-1.8,1.8);
+			\foreach \y in {-0.4,0.1,0.6,1.1,1.6} {
+					\node[positive] at (-2.0,\y) {$+$};
+				}
+
+			% Esfera metálica
+			\shade[ball color=gray!35] (0.6,0.5) circle (1.05);
+
+			% Elétrons dentro da esfera
+			\foreach \x/\y in {
+					0.05/0.1, 0.25/0.4, 0.05/0.8,
+					0.3/1.15, 0.55/0.2, 0.45/0.85
+				} {
+					\node[electron] at (\x,\y) {$-$};
+				}
+
+			% Ligação com a terra
+			\draw[thick] (0.6,-0.55) -- (0.6,-1.65);
+			\draw[thick] (0.15,-1.65) -- (1.05,-1.65);
+			\draw[thick] (0.3,-1.85) -- (0.9,-1.85);
+			\draw[thick] (0.45,-2.05) -- (0.75,-2.05);
+
+			% Fluxo de elétrons para a esfera
+			\draw[->, blue, thick] (0.6,-3.0) -- (0.6,-2.05);
+			\node[blue, below right] at (0.7,-2.5) {$e^-$};
+		\end{scope}
+
+		% =========================================================
+		% Etapa 3: carga final
+		% =========================================================
+		\begin{scope}[xshift=10.6cm]
+			\node[stage] at (0,3.1) {(c) Carga final};
+
+			% Bastão removido
+			\node[gray] at (-2.0,0.5) {Bastão};
+			\draw[gray, dashed] (-2.0,-0.8) -- (-2.0,1.8);
+			\node[below] at (-2.0,-1.05) {removido};
+
+			% Esfera carregada negativamente
+			\shade[ball color=gray!35] (0.6,0.5) circle (1.05);
+
+			\foreach \x/\y in {
+					-0.05/0.1, 0.25/0.0, 0.85/0.1,
+					1.2/0.4, 0.05/0.8, 0.45/1.25,
+					0.9/1.1, 1.3/0.8
+				} {
+					\node[electron] at (\x,\y) {$-$};
+				}
+		\end{scope}
+
+	\end{tikzpicture}
+	\caption{Etapas da eletrização por indução de uma esfera metálica: polarização causada pela aproximação de um bastão positivo, aterramento e obtenção de uma carga negativa após a remoção do bastão.}
+	\label{fig:inducao}
+\end{figure}
+
+\begin{exemplo}
+	Uma esfera metálica neutra está apoiada sobre um suporte isolante.
+	Aproxima-se dela, sem tocar, um bastão carregado negativamente. Em
+	seguida, conecta-se momentaneamente a esfera à terra e, por fim,
+	remove-se o bastão. Qual é o sinal da carga líquida adquirida pela
+	esfera? Explique em termos do movimento dos elétrons livres.
+
+	\solucao
+	Enquanto o bastão negativo se aproxima, os elétrons livres da esfera
+	são \emph{repelidos} e se acumulam no lado oposto ao bastão; o lado
+	voltado ao bastão fica com excesso de cargas positivas (falta de
+	elétrons). A esfera ainda está neutra no total, apenas polarizada.
+
+	Ao aterrar a esfera, o caminho para a terra permite que os elétrons
+	repelidos --- que estão no lado afastado do bastão --- escoem para a
+	terra. A esfera perde elétrons e passa a ter carga líquida positiva.
+
+	Ao remover o bastão, a distribuição de cargas se redistribui pela
+	superfície, mas a carga líquida adquirida se conserva: a esfera fica
+	com \textbf{carga positiva}.
+
+	Note que a carga final tem sinal \emph{oposto} ao do bastão: é
+	justamente essa a assinatura da eletrização por indução. Se tivéssemos
+	apenas aproximado o bastão sem aterrar, ao removê-lo a esfera voltaria
+	a ser neutra, pois nenhuma carga teria sido transferida.
+\end{exemplo}
+
+\section{Potencial Elétrico e Tensão}
+\label{sec:potencial-tensao}
+
+Vimos que o campo elétrico descreve como cargas interagem à distância, e vimos também como um corpo carregado pode induzir a redistribuição de cargas em um condutor neutro. Essas descrições funcionam, mas envolvem vetores em cada ponto do espaço --- o que se torna trabalhoso quando queremos analisar circuitos inteiros. Existe uma ferramenta mais simples e igualmente poderosa: o \textbf{potencial elétrico}.
+
+\subsection{Por que as Cargas se Movem?}
+
+Todo metal possui uma enorme quantidade de elétrons livres, mas eles não formam espontaneamente uma corrente ordenada. Para que exista \textbf{corrente elétrica} --- um fluxo organizado de cargas, que será abordado posteriormente ---, é preciso um ``empurrão''. Esse empurrão é a \textbf{diferença de potencial}.
+
+Para ilustrar de forma didática, imagine dois reservatórios de água conectados por um cano, conforme representado na Figura~\ref{potencial_mec}. Se ambos estão no mesmo nível, nada acontece: a água fica parada. Elevando um dos reservatórios, a água flui naturalmente do mais alto para o mais baixo, formando uma corrente. Esse desequilíbrio --- essa diferença de altura --- é análogo à diferença de potencial.
+
+\begin{figure}[ht]
+	\centering
+	\begin{tikzpicture}[scale=0.65, every node/.style={font=\small}]
+
+		% ============ Parâmetros ============
+		\def\w{2.0}      % largura dos reservatórios (iguais)
+		\def\h{2.5}      % altura das paredes (iguais)
+		\def\xA{0}       % x esquerdo do reservatório A
+		\def\yA{3.5}     % base de A (mais alto)
+		\def\nA{2.0}     % coluna d'água em A
+		\def\xB{6}       % x esquerdo do reservatório B
+		\def\yB{0}       % base de B (mais baixo)
+		\def\nB{2.0}     % coluna d'água em B
+
+		% ============ Reservatório A (mais alto) ============
+		\fill[blue!35] (\xA,\yA) rectangle (\xA+\w,\yA+\nA);
+		\draw[blue!60!black, thick] (\xA,\yA+\nA) -- (\xA+\w,\yA+\nA);
+		\draw[thick] (\xA,\yA) -- (\xA,\yA+\h);
+		\draw[thick] (\xA+\w,\yA) -- (\xA+\w,\yA+\h);
+		\draw[thick] (\xA,\yA) -- (\xA+\w,\yA);
+		\node[above] at (\xA+\w/2,\yA+\h) {Reservatório A};
+
+		% ============ Reservatório B (mais baixo) ============
+		\fill[blue!35] (\xB,\yB) rectangle (\xB+\w,\yB+\nB);
+		\draw[blue!60!black, thick] (\xB,\yB+\nB) -- (\xB+\w,\yB+\nB);
+		\draw[thick] (\xB,\yB) -- (\xB,\yB+\h);
+		\draw[thick] (\xB+\w,\yB) -- (\xB+\w,\yB+\h);
+		\draw[thick] (\xB,\yB) -- (\xB+\w,\yB);
+		\node[above] at (\xB+\w/2,\yB+\h) {Reservatório B};
+
+		% ============ Cano de ligação (inclinado, desenhado por cima) ============
+		\def\yAout{4.3}  % altura de saída em A (dentro da água)
+		\def\yBin{1.5}   % altura de entrada em B (dentro da água)
+		\draw[gray!70, line width=5pt, line cap=butt]
+		(\xA+\w,\yAout) -- (\xB,\yBin);
+		\draw[blue!50, line width=3pt, line cap=butt]
+		(\xA+\w,\yAout) -- (\xB,\yBin);
+
+		% ============ Setas de fluxo sobre o cano ============
+		\draw[->, very thick, blue!70!black] (3.0,3.60) -- (3.8,3.04);
+		\draw[->, very thick, blue!70!black] (4.4,2.62) -- (5.2,2.06);
+		\node[blue!70!black, above right] at (3.9,3.35) {Fluxo de água};
+
+		% ============ Linhas de nível tracejadas ============
+		\draw[dashed, gray!60] (\xA,\yA+\nA) -- (\xB+\w+0.2,\yA+\nA);
+		\draw[dashed, gray!60] (\xA,\yB+\nB) -- (\xB+\w+0.2,\yB+\nB);
+
+		% ============ Diferença de altura Δh ============
+		\draw[<->, thick] (\xB+\w+0.6,\yB+\nB) -- (\xB+\w+0.6,\yA+\nA)
+		node[midway, right] {$\Delta h$};
+
+	\end{tikzpicture}
+	\caption{Analogia entre a diferença de altura em reservatórios de água e a
+		diferença de potencial elétrico. Os dois reservatórios são idênticos, mas
+		estão posicionados em alturas diferentes; a água flui espontaneamente do
+		mais alto (maior potencial) para o mais baixo (menor potencial).}
+	\label{potencial_mec}
+\end{figure}
+
+Com cargas elétricas, a lógica é semelhante: um desequilíbrio entre dois pontos de um fio faz as cargas fluírem. Há, porém, uma sutileza: cargas  positivas fluem do maior para o menor potencial, enquanto elétrons (negativos) fluem no sentido oposto. O efeito prático, porém, é o mesmo: diferença de potencial gera movimento de cargas.
+
+No dia a dia, chamamos essa diferença de \textbf{tensão} (ou informalmente, ``voltagem''). Quanto maior a diferença, maior o ``empurrão'' sobre as cargas.
+
+\subsection{Definição do Potencial}
+
+Considere uma carga de prova positiva $q_0$ que se desloca de um ponto $a$ até um ponto $b$ sob a ação de um campo elétrico $\vec{E}$. O campo exerce uma força elétrica $\vec{F} = q_0\vec{E}$ sobre a carga, realizando trabalho durante o movimento. Para um deslocamento infinitesimal $d\vec{r}$, o trabalho $dW$ realizado pela força elétrica é:
+
+\begin{equation}
+	dW = \vec{F} \cdot d\vec{r} = q_0\,\vec{E} \cdot d\vec{r}.
+\end{equation}
+
+Como a força eletrostática é conservativa, o trabalho realizado pelo campo corresponde ao negativo da variação da energia potencial eletrostática do sistema ($dW = -dU$). Portanto, a variação de energia potencial é dada por:
+
+\begin{equation}
+	dU = -dW = -q_0\,\vec{E} \cdot d\vec{r}.
+\end{equation}
+
+Como tanto $dW$ quanto $dU$ são diretamente proporcionais à magnitude da carga de prova $q_0$, torna-se conveniente definir uma grandeza que dependa exclusivamente das características do campo e da posição geométrica, e não da carga utilizada para medi-lo. Essa grandeza é a \textbf{diferença de potencial infinitesimal} $dV$:
+
+\begin{equation}
+	dV = \frac{dU}{q_0} = -\frac{dW}{q_0} = -\vec{E} \cdot d\vec{r}. \label{eq:dV}
+\end{equation}
+
+Para um deslocamento finito do ponto $a$ até o ponto $b$, integramos a expressão ao longo do caminho, obtendo a diferença de potencial (ddp) total:
+
+\begin{equation}
+	\Delta V = V_b - V_a = -\frac{W_{a \to b}}{q_0} = -\int_{a}^{b} \vec{E} \cdot d\vec{r}. \label{eq:deltaV}
+\end{equation}
+
+\begin{tcolorbox}[
+		arc=3pt,
+		boxrule=0.8pt,
+		colback=blue!5!white,
+		colframe=blue!70!black,
+		title=Conceito-Chave: O que significa $V_b - V_a$,
+		fonttitle=\bfseries
+	]
+	A diferença de potencial entre dois pontos mede o \textbf{negativo do trabalho por unidade de carga} que o campo elétrico realiza ao levar uma carga de prova positiva de $a$ até $b$. Esse valor independe do caminho escolhido, pois o campo eletrostático é conservativo. As posições das demais cargas do sistema permanecem fixas durante o cálculo \cite{tipler2006fisica2}.
+\end{tcolorbox}
+
+A função $V$ é chamada de \textbf{potencial elétrico}. Diferentemente do campo $\vec{E}$, que é vetorial, $V$ é uma \textbf{grandeza escalar} --- o que torna os cálculos muito mais simples. E, assim como a energia potencial, apenas diferenças de potencial têm significado físico: podemos escolher arbitrariamente onde $V = 0$ (o infinito, para cargas puntiformes; ou o terminal negativo de uma bateria, em circuitos). A energia potencial eletrostática de uma carga $q$ em um ponto com potencial $V$ é:
+
+\begin{equation}
+	U_e = qV. \label{eq:UeV}
+\end{equation}
+
+\subsection{Comportamento de Cargas em um Campo}
+
+A relação $U_e = qV$ revela como cada tipo de carga se comporta:
+
+\begin{itemize}
+	\item \textbf{Cargas positivas} ($q > 0$): têm maior energia onde $V$ é maior. São aceleradas espontaneamente para regiões de \textbf{baixo potencial}.
+	\item \textbf{Cargas negativas} ($q < 0$): têm maior energia onde $V$ é menor. São aceleradas espontaneamente para regiões de \textbf{alto potencial}.
+\end{itemize}
+
+Por isso, dentro de uma bateria, os elétrons fluem do polo negativo (menor potencial) para o positivo (maior potencial) no circuito externo, ganhando energia cinética pelo caminho \cite{villate_eletricidade}.
+
+\subsection{Unidades: o Volt}
+
+No SI, a unidade de potencial e de diferença de potencial é o \textbf{joule por coulomb} (J/C), que recebeu um nome próprio em homenagem a Alessandro Volta: o volt (V).
+
+\begin{equation}
+	1\,\text{V} = 1\,\text{J/C}.
+\end{equation}
+
+Como o campo elétrico tem unidades $N/C$ e o potencial $V/m$, temos a equivalência:
+
+\begin{equation}
+	1\,\text{N/C} = 1\,\text{V/m}.
+\end{equation}
+
+Essa relação permite interpretar o campo elétrico também como a \textbf{variação do potencial por unidade de comprimento} em uma direção --- uma forma escalar e muitas vezes mais intuitiva de descrever o campo.
+
+\subsection{O Elétron-Volt (eV)}
+
+Em física atômica e de semicondutores, energias são tipicamente da ordem de poucos elétrons-volts. Define-se o \textbf{elétron-volt} (eV) como a energia adquirida por uma partícula de carga elementar $e$ ao atravessar 1 V de diferença de potencial:
+
+\begin{equation}
+	1\,\text{eV} = (1{,}602 \times 10^{-19}\,\text{C})(1\,\text{V}) = 1{,}602 \times 10^{-19}\,\text{J}.
+\end{equation}
+
+Assim, uma diferença de potencial de 1 V confere a um elétron uma energia cinética de 1 eV, o que é muito conveniente para cálculos em escalas microscópicas.
+
+\begin{exemplo}
+	Um elétron parte do repouso e é acelerado por uma diferença de
+	potencial de $12\ \mathrm{V}$ --- a mesma tensão de uma bateria
+	automotiva. Determine:
+
+	\begin{enumerate}
+		\item a energia cinética final do elétron, em elétrons-volt e em joules;
+		\item a velocidade final do elétron.
+	\end{enumerate}
+
+	Dados: $e = 1{,}6 \times 10^{-19}\ \mathrm{C}$ e
+	$m_e = 9{,}1 \times 10^{-31}\ \mathrm{kg}$.
+
+	\solucao
+	\textbf{(a)} A energia cinética adquirida é igual ao trabalho
+	realizado pelo campo elétrico, que por sua vez vale
+	$W = q\,\Delta V$. Como $q = e$ e $\Delta V = 12\ \mathrm{V}$:
+
+	\[
+		E_c = e\,\Delta V = (1)(12)\ \mathrm{eV} = 12\ \mathrm{eV}.
+	\]
+
+	Em joules:
+	\[
+		E_c = 12 \times \left(1{,}6 \times 10^{-19}\right)
+		\approx 1{,}9 \times 10^{-18}\ \mathrm{J}.
+	\]
+
+	\textbf{(b)} Como a partícula parte do repouso, $E_c = \tfrac{1}{2} m_e v^2$.
+	Isolando $v$:
+
+	\[
+		v = \sqrt{\frac{2 E_c}{m_e}}
+		= \sqrt{\frac{2 \times 1{,}9 \times 10^{-18}}{9{,}1 \times 10^{-31}}}
+		\approx 2{,}0 \times 10^{6}\ \mathrm{m/s}.
+	\]
+
+	Ou seja, uma tensão de apenas $12\ \mathrm{V}$ já acelera um elétron
+	a cerca de $2{,}0 \times 10^6\ \mathrm{m/s}$ --- cerca de $0{,}7\%$
+	da velocidade da luz. Isso mostra por que o elétron-volt é uma unidade
+	tão conveniente em física atômica e de semicondutores: energias desse
+	porte são muito pequenas em joules, mas naturais quando expressas em eV.
+\end{exemplo}
+
+\begin{exemplo}
+	Duas placas metálicas paralelas estão carregadas com sinais opostos e
+	separadas por uma distância $d = 5{,}0\ \mathrm{mm}$. O campo elétrico
+	entre elas é uniforme, com módulo $E = 4{,}0 \times 10^3\ \mathrm{V/m}$.
+
+	\begin{enumerate}
+		\item Qual é a diferença de potencial entre as placas?
+		\item Qual é a energia potencial elétrica de uma carga
+		      $q = +2{,}0\ \mu\mathrm{C}$ colocada próxima à placa positiva,
+		      tomando a placa negativa como referência ($V = 0$)?
+		\item Quanto trabalho o campo realiza sobre essa carga ao atravessar
+		      as placas da placa positiva para a negativa?
+	\end{enumerate}
+
+	\solucao
+	\textbf{(a)} Para um campo uniforme, a relação entre tensão e campo
+	é simplesmente $V = E \cdot d$ (o caso unidimensional da integral
+	$\Delta V = -\int \vec{E} \cdot d\vec{r}$). Convertendo $d$ para metros:
+
+	\[
+		V = E\,d = \left(4{,}0 \times 10^3\right)\left(5{,}0 \times 10^{-3}\right)
+		= 20\ \mathrm{V}.
+	\]
+
+	\textbf{(b)} A energia potencial da carga no ponto próximo à placa
+	positiva é $U_e = qV$:
+
+	\[
+		U_e = \left(2{,}0 \times 10^{-6}\right)(20)
+		= 4{,}0 \times 10^{-5}\ \mathrm{J}.
+	\]
+
+	\textbf{(c)} Como a carga é \emph{positiva}, o campo a empurra
+	espontaneamente da placa positiva para a negativa, realizando
+	trabalho positivo. Esse trabalho é exatamente a energia potencial
+	que ela possuía, convertida em energia cinética:
+
+	\[
+		W_{+\to-} = q\,\Delta V = \left(2{,}0 \times 10^{-6}\right)(20)
+		= 4{,}0 \times 10^{-5}\ \mathrm{J}.
+	\]
+
+	Note que o resultado de (c) coincide numericamente com (b) --- como
+	esperado, já que o campo é conservativo: a energia potencial inicial
+	é integralmente convertida em energia cinética. Se a carga fosse
+	\emph{negativa}, o campo realizaria trabalho negativo para esse mesmo
+	deslocamento, e ela seria espontaneamente acelerada no sentido oposto
+	(em direção à placa positiva).
+\end{exemplo}
+
+\subsection{Tensão no ESP32}
+
+O ESP32 opera com uma tensão de alimentação de \textbf{3,3 V}, diferentemente de muitos Arduinos que operam a 5 V. Isso significa que:
+\begin{itemize}
+	\item Os pinos GPIO fornecem 3,3 V quando em nível lógico ALTO.
+	\item Componentes projetados para 5 V podem não funcionar corretamente ou até danificar o ESP32.
+	\item Conversores de nível (\textit{level shifters}) são necessários para interfacear com dispositivos de 5 V.
+\end{itemize}
+
+\begin{tcolorbox}[
+		arc=3pt,
+		boxrule=0.8pt,
+		colback=green!5!white,
+		colframe=green!60!black,
+		title=Resumo: Potencial vs. Campo Elétrico,
+		fonttitle=\bfseries
+	]
+	\begin{itemize}
+		\item \textbf{Campo elétrico} $\vec{E}$: grandeza vetorial, aponta na direção da força sobre carga positiva.
+		\item \textbf{Potencial} $V$: grandeza escalar, mede energia potencial por unidade de carga.
+		\item \textbf{Relações}: $dV = -\vec{E}\cdot d\vec{r}$ e $\Delta V = V_b - V_a = -\int_a^b \vec{E}\cdot d\vec{r}$.
+		\item \textbf{Unidades}: $\vec{E}$ em N/C ou V/m; $V$ em J/C (volt).
+		\item \textbf{Energia}: $U_e = qV$; elétron-volt: $1\,\text{eV} = 1{,}602\times10^{-19}\,\text{J}$.
+		\item \textbf{Regra prática}: cargas positivas caem para baixo potencial; cargas negativas sobem para alto potencial.
+	\end{itemize}
+\end{tcolorbox}
+
+\section{Capacitância e Capacitores}
+\label{sec:capacitancia}
+
+Anteriormente abordamos a relação entre campos elétricos e cargas e como a relação entre as cargas se traduz em energia potencial elétrica e campo elétrico. Agora discutiremos, por meio do conceito de capacitância, que a capacidade de armazenamento e liberação de energia potencial é uma propriedade fundamental da matéria que viabiliza inúmeros dispositivos modernos. Telefones celulares, câmeras digitais, computadores portáteis e praticamente qualquer equipamento eletrônico contém componentes capazes de acumular carga elétrica temporariamente. Esses componentes são os capacitores.
+
+Considere o funcionamento de um flash fotográfico. A bateria do dispositivo não é capaz de fornecer, instantaneamente, toda a energia necessária para produzir um clarão intenso. Em vez disso, um capacitor acumula carga lentamente ao longo de alguns segundos e, no momento do disparo, libera essa energia de forma extremamente rápida. O mesmo princípio se aplica a circuitos de temporização, filtros de sinais, sistemas de memória e fontes de alimentação.
+
+Um capacitor é todo dispositivo formado por dois condutores isolados entre si. Quando um deles recebe carga positiva $+Q$, o outro adquire carga negativa $-Q$ de mesmo módulo. Essa separação de cargas estabelece uma diferença de potencial $V$ entre os condutores. A grandeza que mede a capacidade desse sistema de armazenar carga para uma dada diferença de potencial é a, já citada, capacitância.
+
+\subsection{Definição de Capacitância}
+
+A capacitância $C$ é definida como a razão entre o módulo da carga $Q$ em qualquer um dos condutores e o módulo da diferença de potencial $V$ entre eles:
+
+\begin{equation}
+	C = \frac{Q}{V}
+\end{equation}
+
+Embora a definição envolva $Q$ e $V$, a capacitância não depende dessas grandezas. Ela depende exclusivamente da geometria dos condutores (tamanho, forma e posição relativa) e do material isolante que os separa. Isso ocorre porque o potencial é proporcional à carga: dobrando-se a carga, o potencial também dobra, e a razão permanece constante. A capacitância é, portanto, uma propriedade intrínseca do dispositivo.
+
+Na prática, existem diferentes geometrias de capacitores: placas paralelas, cilindros concêntricos, esferas concêntricas, entre outras. O tipo mais comum e mais didático é o capacitor de placas paralelas.
+
+\subsection{Capacitor de Placas Paralelas}
+
+O capacitor de placas paralelas é formado por duas placas condutoras de área $A$, separadas por uma distância $d$ pequena comparada às dimensões das placas. Na prática, essas placas são finas folhas metálicas separadas por um filme isolante, e o conjunto é enrolado, o que permite obter grande área superficial em espaço reduzido.
+
+Quando o capacitor é carregado, as cargas se distribuem uniformemente pelas faces internas das placas. Como a distância $d$ é pequena, o campo elétrico entre as placas é aproximadamente uniforme, com módulo dado por $E = \sigma/\varepsilon$, onde $\sigma = Q/A$ é a densidade superficial de carga e $\varepsilon$ é a permissividade do meio entre as placas. A diferença de potencial entre elas é o produto do campo pela distância:
+
+\begin{equation}
+	V = Ed = \frac{\sigma}{\varepsilon}d = \frac{Qd}{\varepsilon A}
+\end{equation}
+
+Substituindo essa expressão na definição de capacitância, obtemos:
+
+\begin{equation}
+	C = \frac{Q}{V} = \varepsilon \frac{A}{d}
+\end{equation}
+
+Observe que a capacitância é diretamente proporcional à área das placas e inversamente proporcional à distância entre elas. Além disso, depende do material isolante entre as placas por meio da permissividade $\varepsilon$. Quanto maior a área e menor a separação, maior a capacidade de armazenar carga.
+
+\subsection{Unidades de Capacitância}
+
+No Sistema Internacional, a unidade de capacitância é o coulomb por volt (C/V), que recebe o nome de farad (F), em homenagem a Michael Faraday:
+
+\begin{equation}
+	1\,\text{F} = 1\,\text{C/V}
+\end{equation}
+
+O farad é uma unidade muito grande. Um capacitor esférico com capacitância de 1 F precisaria ter um raio de aproximadamente $9 \times 10^9$ metros, cerca de 1,4 vezes o raio da Terra. Por esse motivo, na prática utilizam-se submúltiplos:
+
+\begin{itemize}
+	\item microfarad ($\mu$F): $1\,\mu\text{F} = 10^{-6}\,\text{F}$
+	\item nanofarad (nF): $1\,\text{nF} = 10^{-9}\,\text{F}$
+	\item picofarad (pF): $1\,\text{pF} = 10^{-12}\,\text{F}$
+\end{itemize}
+
+Esses valores são típicos de capacitores encontrados em circuitos eletrônicos comerciais.
+
+\subsection{Armazenamento de Energia}
+
+Carregar um capacitor exige trabalho. É preciso mover elétrons de um condutor para outro contra o campo elétrico que se estabelece gradativamente. Esse trabalho fica armazenado na forma de energia potencial eletrostática.
+
+Considere um capacitor inicialmente descarregado. Seja $q$ a carga transferida em um dado instante, quando a diferença de potencial entre as placas é $V = q/C$. Para transferir uma quantidade adicional $dq$, é necessário realizar um trabalho $dU = V\,dq = (q/C)\,dq$. Integrando desde $q = 0$ até $q = Q$, obtemos a energia total armazenada:
+
+\begin{equation}
+	U = \int_0^Q \frac{q}{C}\,dq = \frac{1}{2}\frac{Q^2}{C}
+\end{equation}
+
+Usando a relação $Q = CV$, podemos expressar essa energia de três formas equivalentes:
+
+\begin{equation}
+	U = \frac{1}{2}\frac{Q^2}{C} = \frac{1}{2}QV = \frac{1}{2}CV^2
+\end{equation}
+
+Essas expressões mostram que a energia armazenada cresce com o quadrado da carga ou da tensão. Um capacitor de 100 $\mu$F carregado a 12 V, por exemplo, armazena $U = \tfrac{1}{2}(100 \times 10^{-6})(12)^2 = 7{,}2 \times 10^{-3}$ J.
+
+\subsection{Densidade de Energia do Campo Elétrico}
+
+Para o capacitor de placas paralelas, podemos relacionar a energia armazenada ao campo elétrico entre as placas. Substituindo $V = Ed$ e $C = \varepsilon A/d$ na expressão $U = \tfrac{1}{2}CV^2$:
+
+\begin{equation}
+	U = \frac{1}{2}\left(\frac{\varepsilon A}{d}\right)(Ed)^2 = \frac{1}{2}\varepsilon E^2 (Ad)
+\end{equation}
+
+O produto $Ad$ é o volume da região entre as placas, ou seja, o volume onde existe campo elétrico. Dividindo a energia por esse volume, obtemos a densidade de energia $u$:
+
+\begin{equation}
+	u = \frac{U}{Ad} = \frac{1}{2}\varepsilon E^2
+\end{equation}
+
+Esse resultado é mais geral do que a dedução sugere. A densidade de energia de qualquer campo elétrico no espaço é dada por essa expressão. Trata-se de um resultado fundamental: a energia pode ser interpretada como armazenada no próprio campo elétrico, e não apenas nas cargas que o geram.
+
+\subsection{Associação de Capacitores}
+
+Em circuitos, capacitores podem ser associados de duas formas básicas: em série (Figura~\ref{fig:capacitores_serie}) e em paralelo (Figura~\ref{fig:capacitores_paralelo}). Cada configuração tem um efeito distinto sobre a capacitância equivalente do conjunto.
+
+Capacitores em série compartilham a mesma carga. Quando conectados em série, a placa de um capacitor se conecta à placa do seguinte, e apenas as placas das extremidades recebem carga da fonte. Por indução, todas as placas intermediárias adquirem cargas iguais em módulo, mas de sinais alternados. A diferença de potencial total se divide entre os capacitores. A capacitância equivalente de $n$ capacitores em série é:
+
+\begin{equation}
+	\frac{1}{C_{eq}} = \frac{1}{C_1} + \frac{1}{C_2} + \ldots + \frac{1}{C_n}
+\end{equation}
+
+Observe que a capacitância equivalente é sempre menor que a menor das capacitâncias individuais. Adicionar um capacitor em série diminui a capacitância total, pois aumenta efetivamente a separação entre as placas.
+
+Capacitores em paralelo compartilham a mesma diferença de potencial. Nessa configuração, as placas superiores de todos os capacitores estão conectadas ao mesmo potencial, e as inferiores também. A carga total armazenada é a soma das cargas individuais. A capacitância equivalente de $n$ capacitores em paralelo é:
+
+\begin{equation}
+	C_{eq} = C_1 + C_2 + \ldots + C_n
+\end{equation}
+
+Nesse caso, a capacitância equivalente é sempre maior que a maior das capacitâncias individuais. Adicionar um capacitor em paralelo aumenta a capacitância total, pois aumenta efetivamente a área disponível para armazenar carga.
+
+\begin{figure}[ht]
+	\centering
+	\begin{circuitikz}[scale=1.2]
+		\draw (0,0) to[battery1, l=$V$] (0,2)
+		to[short] (1,2)
+		to[C, l=$C_1$] (3,2)
+		to[C, l=$C_2$] (5,2)
+		to[C, l=$C_3$] (7,2)
+		to[short] (7,0)
+		to[short] (0,0);
+		\node[anchor=south] at (3.5, 2.9) {Série};
+	\end{circuitikz}
+	\caption{Capacitores em série: a carga é a mesma em todos, mas a tensão se divide.}
+	\label{fig:capacitores_serie}
+\end{figure}
+
+\begin{figure}[ht]
+	\centering
+	\begin{circuitikz}[scale=1.2]
+		\draw (0,0) to[battery1, l=$V$] (0,3)
+		to[short] (1,3);
+		\draw (1,3) to[short] (1,2.5)
+		to[C, l=$C_1$] (3,2.5)
+		to[short] (3,3);
+		\draw (1,3) to[short] (1,1.5)
+		to[C, l=$C_2$] (3,1.5)
+		to[short] (3,3);
+		\draw (1,3) to[short] (1,0.5)
+		to[C, l=$C_3$] (3,0.5)
+		to[short] (3,3);
+		\draw (3,3) to[short] (4,3)
+		to[short] (4,0)
+		to[short] (0,0);
+		\node[anchor=south] at (2, 3.3) {Paralelo};
+	\end{circuitikz}
+	\caption{Capacitores em paralelo: a tensão é a mesma em todos, mas a carga se divide.}
+	\label{fig:capacitores_paralelo}
+\end{figure}
+
+\begin{exemplo}
+	Um capacitor de placas paralelas possui placas de área $A = 0{,}04\,\mathrm{m^2}$ separadas por $d = 2{,}0\,\mathrm{mm}$ no vácuo ($\varepsilon_0 = 8{,}85 \times 10^{-12}\,\mathrm{F/m}$).
+	\begin{enumerate}
+		\item Calcule sua capacitância $C_1$.
+		\item Determine a capacitância equivalente ao associar $C_1$ em paralelo com um capacitor $C_2 = 100\,\mathrm{pF}$, e depois em série com o mesmo $C_2$.
+	\end{enumerate}
+
+	\solucao
+	\textbf{(a)} Aplicando $C = \varepsilon_0 A / d$ com $d = 2{,}0 \times 10^{-3}\,\mathrm{m}$:
+	\[
+		C_1 = \left(8{,}85 \times 10^{-12}\right)\frac{0{,}04}{2{,}0 \times 10^{-3}}
+			= 1{,}77 \times 10^{-10}\,\mathrm{F} = 177\,\mathrm{pF}.
+	\]
+
+	\textbf{(b)} Em \textbf{paralelo}, somam-se as capacitâncias:
+	\[
+		C_{\text{eq,par}} = C_1 + C_2 = 177 + 100 = 277\,\mathrm{pF}.
+	\]
+	Em \textbf{série}, utiliza-se a soma dos inversos:
+	\[
+		C_{\text{eq,sér}} = \frac{C_1 C_2}{C_1 + C_2}
+		= \frac{177 \times 100}{277} \approx 63{,}9\,\mathrm{pF}.
+	\]
+	Note que em paralelo a capacitância total supera a maior delas, enquanto em série resulta menor que a menor delas.
+\end{exemplo}
+
+\subsection{Dielétricos}
+
+Na prática, campos elétricos raramente existem no vácuo. Um material não condutor inserido entre as placas de um capacitor --- ou entre trilhas de uma placa de circuito impresso (como o substrato FR4) --- é chamado de \textbf{dielétrico}. Exemplos comuns incluem ar, vidro, papel, plástico e cerâmicas. A presença de um dielétrico entre as placas aumenta a capacitância do dispositivo.
+
+Experimentalmente, verifica-se que a capacitância aumenta por um fator adimensional chamado \textbf{constante dielétrica} (ou \textbf{permissividade relativa}), denotado por $\kappa$ ou $\varepsilon_r$:
+
+\begin{equation}
+	C = \kappa C_0
+\end{equation}
+
+onde $C_0$ é a capacitância no vácuo. A permissividade absoluta do material é então $\varepsilon = \kappa \varepsilon_0 = \varepsilon_r \varepsilon_0$ (com $\varepsilon_0 \approx 8{,}854 \times 10^{-12}\,\mathrm{F/m}$), e a capacitância de um capacitor de placas paralelas com dielétrico resulta em:
+
+\begin{equation}
+	C = \varepsilon \frac{A}{d} = \kappa \varepsilon_0 \frac{A}{d}
+\end{equation}
+
+A razão física para esse aumento está na \textbf{polarização} do material \cite{tipler2006fisica2}. As moléculas do dielétrico, mesmo sendo neutras, são compostas por cargas positivas e negativas. Na presença de um campo elétrico externo $\vec{E}_0$, essas cargas sofrem pequenos deslocamentos internos, formando dipolos elétricos alinhados ao campo, conforme ilustrado na Figura~\ref{fig:polarizacao_dieletrico}. Em moléculas polares, como a água, os dipolos já existem e se orientam com o campo; em moléculas apolares, os dipolos são induzidos pelo campo externo.
+
+\begin{figure}[ht]
+	\centering
+	\begin{tikzpicture}[scale=0.95, >=Stealth]
+		% Placa positiva (esquerda)
+		\fill[red!25, draw=red!70!black, thick] (-3.2,-1.6) rectangle (-2.8,1.6);
+		\foreach \y in {-1.2,-0.6,0,0.6,1.2} {
+				\node[red!70!black, font=\small\bfseries] at (-3.0,\y) {$+$};
+			}
+		\node[below, font=\small] at (-3.0,-1.75) {Placa $+Q$};
+
+		% Placa negativa (direita)
+		\fill[blue!25, draw=blue!70!black, thick] (2.8,-1.6) rectangle (3.2,1.6);
+		\foreach \y in {-1.2,-0.6,0,0.6,1.2} {
+				\node[blue!70!black, font=\small\bfseries] at (3.0,\y) {$-$};
+			}
+		\node[below, font=\small] at (3.0,-1.75) {Placa $-Q$};
+
+		% Bloco dielétrico
+		\fill[yellow!15, draw=gray!70, thick] (-2.2,-1.45) rectangle (2.2,1.45);
+		\node[above, font=\small\bfseries] at (0,1.5) {Dielétrico polarizado};
+
+		% Dipolos alinhados
+		\foreach \x in {-1.4, 0, 1.4} {
+				\foreach \y in {-0.85, 0, 0.85} {
+						\draw[fill=white, draw=gray!80] (\x,\y) ellipse (0.48cm and 0.22cm);
+						\node[blue!75!black, font=\scriptsize\bfseries] at (\x-0.22,\y) {$-$};
+						\node[red!75!black, font=\scriptsize\bfseries] at (\x+0.22,\y) {$+$};
+					}
+			}
+
+		% Campo externo e campo interno
+		\draw[->, red!75!black, very thick] (-2.6,2.15) -- (2.6,2.15) node[midway, above, font=\small] {Campo aplicado $\vec{E}_0$};
+		\draw[->, blue!75!black, thick, dashed] (1.6,-2.15) -- (-1.6,-2.15) node[midway, below, font=\small] {Campo interno induzido $\vec{E}_{\text{ind}}$};
+	\end{tikzpicture}
+	\caption{Polarização de um material dielétrico submetido a um campo elétrico externo $\vec{E}_0$. O alinhamento dos dipolos cria um campo interno $\vec{E}_{\text{ind}}$ oposto, reduzindo o campo resultante e aumentando a capacitância.}
+	\label{fig:polarizacao_dieletrico}
+\end{figure}
+
+O resultado é o surgimento de cargas ligadas nas superfícies do dielétrico, que produzem um campo elétrico interno oposto ao campo aplicado. Esse campo interno reduz o campo elétrico resultante dentro do dielétrico, diminuindo a diferença de potencial entre as placas para uma mesma carga. Como $C = Q/V$, a diminuição de $V$ implica aumento de $C$. Além do projeto de capacitores, a constante dielétrica influencia o layout de PCBs, a propagação de sinais de alta frequência e o acoplamento capacitivo entre trilhas vizinhas. A Tabela~\ref{tab:constante_dieletrica} lista valores típicos de constante dielétrica para alguns materiais.
+
+\begin{table}[ht]
+	\centering
+	\caption{Constante dielétrica ($\kappa$) de alguns materiais comuns.}
+	\label{tab:constante_dieletrica}
+	\begin{tabular}{lc}
+		\toprule
+		\textbf{Material}     & \textbf{Constante dielétrica $\kappa$} \\
+		\midrule
+		Ar                    & 1,00059                                \\
+		Papel                 & 3,7                                    \\
+		FR4 (substrato PCB)   & 4,2 a 4,7                              \\
+		Mica                  & 5,4                                    \\
+		Vidro (Pirex)         & 5,6                                    \\
+		Porcelana             & 7,0                                    \\
+		Titanato de estrôncio & 240                                    \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+\begin{adendo}[title={\faLightbulb\ \ Adendo --- Materiais Piezoelétricos e Ferroelétricos}]
+	Alguns dielétricos especiais, como o titanato de bário ($\mathrm{BaTiO_3}$) e o titanato de chumbo ($\mathrm{PbTiO_3}$), exibem propriedades notáveis: \textbf{materiais piezoelétricos} geram tensão elétrica quando submetidos a deformação mecânica (usados em sensores de vibração, microfones e \textit{buzzers} em sistemas embarcados), enquanto \textbf{materiais ferroelétricos} mantêm polarização elétrica reversível por campo externo, sendo amplamente empregados em capacitores cerâmicos de alta capacitância e memórias não voláteis (FeRAM).
+\end{adendo}
+
+\subsection{Ruptura Dielétrica e Limites de Isolação}
+
+Embora os dielétricos sejam utilizados para impedir a condução de corrente elétrica, todo material isolante possui um limite máximo de campo elétrico que pode suportar. Quando esse limite é excedido, ocorre a ruptura dielétrica, fenômeno no qual o material perde suas propriedades isolantes e passa a conduzir corrente \cite{tipler2006fisica2}.
+
+A ruptura dielétrica pode resultar em curto-circuitos, arcos elétricos e danos permanentes a componentes eletrônicos. Esse conceito é fundamental para justificar práticas de engenharia como espaçamento mínimo entre trilhas, escolha adequada de materiais isolantes, proteção contra descargas eletrostáticas (ESD) e definição de tensões máximas de operação. Em sistemas embarcados, ignorar os limites dielétricos pode comprometer tanto a segurança quanto a confiabilidade do sistema.
+
+\section{Corrente Elétrica: O Fluxo de Cargas}
+\label{sec:corrente}
+
+Já sabemos que uma diferença de potencial é o que dá o ``empurrão'' nas cargas. Mas o que exatamente é esse movimento? E por que alguns materiais conduzem bem e outros praticamente bloqueiam a passagem de cargas?
+
+Imagine uma mangueira de jardim conectada a um reservatório. Se a ponta da mangueira está na mesma altura do reservatório, a água fica parada. Se você eleva o reservatório, a água começa a fluir. O fluxo de água é análogo à corrente elétrica. A diferença de altura é análoga à diferença de potencial. E a mangueira --- com seu diâmetro, comprimento e material --- oferece uma resistência ao fluxo, que é análoga à resistência elétrica.
+
+\subsection{Definição de Corrente}
+
+Corrente elétrica é o movimento ordenado de cargas através de um condutor. Em um fio metálico, essas cargas são os elétrons livres. Quando o fio é conectado a uma fonte de tensão, o campo elétrico resultante exerce força sobre os elétrons, fazendo-os se deslocar.
+
+Formalmente, se uma quantidade de carga $\Delta Q$ atravessa uma seção transversal do condutor em um intervalo de tempo $\Delta t$, a corrente média é:
+
+\begin{equation}
+	I = \frac{\Delta Q}{\Delta t}
+\end{equation}
+
+No limite em que $\Delta t$ tende a zero, obtemos a corrente instantânea ($I = dQ/dt$). A unidade de corrente no SI é o ampère (A), definido como 1 coulomb por segundo:
+
+\begin{equation}
+	1\,\text{A} = 1\,\text{C/s}
+\end{equation}
+
+Uma corrente de $1\,\mathrm{A}$ corresponde a aproximadamente $6{,}25 \times 10^{18}$ elétrons atravessando a seção transversal do fio a cada segundo. Esse número é tão grande que, em experiências cotidianas, a corrente parece um fluxo contínuo, e não discreto. É por isso que, na prática, tratamos a corrente como uma grandeza contínua.
+
+\subsection{Convenção do Sentido da Corrente}
+
+Por convenção histórica, o sentido da corrente é definido como o sentido do movimento de cargas positivas. Essa escolha foi feita por Benjamin Franklin antes que se soubesse que, em metais, os portadores de carga são elétrons, que têm carga negativa.
+
+Como consequência, em um fio metálico, os elétrons se movem no sentido oposto ao da corrente convencional, como ilustrado na Figura~\ref{fig:circuito_corrente}. Isso não é um erro nem uma inconsistência: é apenas uma convenção que se mantém por razões históricas. Todos os cálculos de circuitos funcionam igualmente bem com essa convenção, desde que sejamos consistentes.
+
+\begin{figure}[ht]
+	\centering
+	\begin{circuitikz}[scale=1.15, transform shape]
+		% Circuito básico
+		\draw (0,0) to[battery1, v=$V$, invert] (0,3)
+		to[short, i=$I$, color=red, -{Stealth[length=3mm]}] (3,3)
+		to[R, l=$R$] (3,0)
+		to[short, color=red, -{Stealth[length=3mm]}] (0,0);
+
+		% Marcação dos potenciais
+		\node[anchor=east, color=highpot] at (-0.3, 2.5) {$(+)$ Alto potencial};
+		\node[anchor=east, color=lowpot] at (-0.3, 0.5) {$(-)$ Baixo potencial};
+
+		% Setas indicando fluxo de corrente convencional
+		\draw[-{Stealth[length=4mm]}, red, very thick] (1.3, 3.6) -- (2.5, 3.6)
+		node[midway, above, black] {Corrente $I$};
+
+		% Setas indicando movimento de elétrons (em sentido contrário)
+		\draw[-{Stealth[length=3mm]}, blue!70, thick, dashed] (2.5, -0.45) -- (1.3, -0.45)
+		node[midway, below, black, font=\small] {Fluxo de $e^-$};
+
+		% Indicação de conversão de energia
+		\node[align=center, font=\small, color=gray!70!black] at (4.9, 1.5)
+		{Energia elétrica\\$\downarrow$\\Calor / Trabalho};
+	\end{circuitikz}
+	\caption{Circuito simples ilustrando o sentido da corrente elétrica. A corrente convencional $I$ flui do polo positivo (alto potencial) para o polo negativo (baixo potencial), enquanto os elétrons ($e^-$) se movem em sentido oposto.}
+	\label{fig:circuito_corrente}
+\end{figure}
+
+\subsection{Velocidade de Deriva e Visão Microscópica}
+
+Quando não há campo elétrico aplicado, os elétrons livres em um metal se movem em direções aleatórias com velocidades térmicas altas (da ordem de $10^6\,\mathrm{m/s}$), mas a velocidade média é nula. É como o ar parado em uma sala: as moléculas se movem rapidamente, mas não há direção preferencial.
+
+Ao aplicar um campo elétrico, cada elétron sofre uma força $q\vec{E}$ (no sentido oposto ao campo, pois $q$ é negativa). Entre uma colisão e outra com os íons da rede cristalina, o elétron é acelerado; após a colisão, perde a energia adquirida na forma de calor. O resultado líquido é um deslocamento lento e constante no sentido oposto ao campo, chamado velocidade de deriva. Ela é da ordem de milímetros por segundo --- muito menor que a velocidade aleatória térmica.
+
+Considere um fio de seção transversal $A$, com $n$ portadores de carga por unidade de volume, cada um com carga $q$, movendo-se com rapidez de deriva $v_d$. Durante um intervalo $\Delta t$, todos os portadores contidos no volume $A v_d \Delta t$ atravessam a seção transversal. A carga total nesse volume é $q n A v_d \Delta t$. Dividindo pelo tempo, obtemos:
+
+\begin{equation}
+	I = n q A v_d
+\end{equation}
+
+Essa equação mostra que a corrente depende tanto da quantidade de portadores disponíveis quanto da velocidade com que eles se deslocam. Materiais com muitos portadores livres (metais) conduzem bem; materiais com poucos portadores (isolantes) conduzem mal.
+
+\begin{exemplo}
+	Um LED conectado a um circuito embarcado é percorrido por uma corrente constante de $20\,\mathrm{mA}$ durante $1\,\mathrm{minuto}$. Determine:
+	\begin{enumerate}
+		\item a carga elétrica total que atravessa o LED nesse intervalo;
+		\item o número aproximado de elétrons que passou pelo componente.
+	\end{enumerate}
+
+	\solucao
+	\textbf{(a)} Convertendo para o SI, temos $I = 20 \times 10^{-3}\,\mathrm{A} = 0{,}020\,\mathrm{A}$ e $\Delta t = 60\,\mathrm{s}$:
+	\[
+		\Delta Q = I \cdot \Delta t = (0{,}020)(60) = 1{,}2\,\mathrm{C}.
+	\]
+
+	\textbf{(b)} Pela quantização da carga ($q = n \cdot e$), com $e = 1{,}602 \times 10^{-19}\,\mathrm{C}$:
+	\[
+		n = \frac{\Delta Q}{e} = \frac{1{,}2}{1{,}602 \times 10^{-19}} \approx 7{,}5 \times 10^{18}\ \text{elétrons}.
+	\]
+\end{exemplo}
+
+\subsection{Aplicação: Limites de Corrente no ESP32}
+
+Cada pino GPIO do ESP32 tem um limite de corrente de aproximadamente 20 mA a 40 mA. Exceder esse limite pode danificar permanentemente o pino, causar aquecimento excessivo do microcontrolador ou levar à instabilidade do sistema.
+
+Para cargas que exigem mais corrente (LEDs de alta potência, motores, relés), é necessário usar componentes intermediários como transistores, MOSFETs ou drivers dedicados.
+
+\section{Resistência e Lei de Ohm}
+\label{sec:ohm}
+
+A corrente elétrica não flui com a mesma facilidade em qualquer material. Metais conduzem bem; plástico, vidro e borracha praticamente bloqueiam o movimento de cargas. Essa oposição ao fluxo é a resistência elétrica.
+
+\subsection{Definição de Resistência}
+
+Considere um segmento de fio com uma corrente $I$ e uma queda de potencial $V$ entre suas extremidades. A resistência $R$ do segmento é definida como a razão entre a queda de potencial e a corrente:
+
+\begin{equation}
+	R = \frac{V}{I}
+\end{equation}
+
+A unidade de resistência no SI é o volt por ampère, chamada de ohm ($\Omega$), em homenagem a Georg Simon Ohm:
+
+\begin{equation}
+	1\,\Omega = 1\,\text{V/A}
+\end{equation}
+
+Quanto maior a resistência, maior a tensão necessária para estabelecer uma dada corrente. Em uma mangueira mais estreita ou mais longa, é necessária uma maior diferença de pressão para obter o mesmo fluxo de água.
+
+\subsection{Lei de Ohm}
+
+Para muitos materiais, a resistência não depende da tensão aplicada nem da corrente que passa. Esses materiais são chamados de ôhmicos. Nesse caso, a relação entre tensão e corrente é linear:
+
+\begin{equation}
+	V = I \cdot R
+\end{equation}
+
+Essa expressão é conhecida como \textbf{Lei de Ohm}. É importante notar que ela não é uma lei fundamental da natureza, como a conservação da carga, mas uma descrição empírica que se aplica a uma ampla classe de materiais sob condições específicas. Componentes que não obedecem a essa relação linear são chamados de não ôhmicos, como diodos, transistores e lâmpadas incandescentes.
+
+\begin{exemplo}
+	\textbf{Dimensionamento de resistor limitador para LED no ESP32.} Um LED vermelho típico apresenta queda de tensão direta $V_{\text{LED}} \approx 2{,}0\,\mathrm{V}$ e corrente nominal de operação de até $20\,\mathrm{mA}$. Deseja-se acioná-lo diretamente a partir de um pino GPIO do ESP32 ($V_{\text{GPIO}} = 3{,}3\,\mathrm{V}$). Calcule o valor mínimo do resistor limitador de corrente.
+
+	\solucao
+	A tensão que deve cair sobre o resistor limitador é a diferença entre a tensão fornecida pelo pino e a queda no LED:
+	\[
+		V_R = V_{\text{GPIO}} - V_{\text{LED}} = 3{,}3\,\mathrm{V} - 2{,}0\,\mathrm{V} = 1{,}3\,\mathrm{V}.
+	\]
+	Aplicando a Lei de Ohm para $I = 20\,\mathrm{mA} = 0{,}020\,\mathrm{A}$:
+	\[
+		R = \frac{V_R}{I} = \frac{1{,}3\,\mathrm{V}}{0{,}020\,\mathrm{A}} = 65\,\Omega.
+	\]
+	Como $65\,\Omega$ não é um valor comercial padrão da série E12/E24, adota-se o valor imediatamente superior, como $68\,\Omega$ (resultando em $I \approx 19{,}1\,\mathrm{mA}$), ou um resistor de $100\,\Omega$ ($I = 13\,\mathrm{mA}$) para operar com maior margem de segurança no pino GPIO.
+\end{exemplo}
+
+\subsection{Resistividade}
+
+A resistência de um condutor cilíndrico depende de sua geometria e do material que o constitui. Experimentalmente, verifica-se que:
+
+\begin{equation}
+	R = \rho \frac{L}{A}
+\end{equation}
+
+onde $L$ é o comprimento do fio, $A$ é a área da seção transversal e $\rho$ é a resistividade do material, uma propriedade intrínseca medida em ohm-metro ($\Omega\cdot\mathrm{m}$).
+
+Materiais com resistividade baixa, como o cobre ($\rho \approx 1{,}72 \times 10^{-8}\,\Omega\cdot\mathrm{m}$) e a prata ($\rho \approx 1{,}6 \times 10^{-8}\,\Omega\cdot\mathrm{m}$), são bons condutores. Materiais com resistividade alta, como o plástico e o vidro, são isolantes. Entre esses extremos encontram-se os semicondutores, como o silício e o germânio, cuja resistividade pode ser controlada pela adição de impurezas --- o que viabiliza toda a eletrônica moderna. A Tabela~\ref{tab:resistividade} compara valores típicos de resistividade.
+
+\begin{table}[ht]
+	\centering
+	\caption{Resistividade elétrica de materiais comuns à temperatura ambiente \cite{aula_ifpr_intro_eletricidade,wiki_resistividade}.}
+	\label{tab:resistividade}
+	\begin{tabular}{llc}
+		\toprule
+		\textbf{Classificação} & \textbf{Material} & \textbf{Resistividade $\rho\ (\Omega \cdot \mathrm{m})$} \\
+		\midrule
+		\multirow{3}{*}{Metais}
+		                       & Cobre (Cu)        & $1{,}72 \times 10^{-8}$                                  \\
+		                       & Ouro (Au)         & $2{,}44 \times 10^{-8}$                                  \\
+		                       & Alumínio (Al)     & $2{,}92 \times 10^{-8}$                                  \\
+		\midrule
+		\multirow{2}{*}{Ligas}
+		                       & Latão             & $8{,}0 \times 10^{-8}$                                   \\
+		                       & Níquel-Cromo      & $1{,}0 \times 10^{-6}$                                   \\
+		\midrule
+		\multirow{2}{*}{Semicondutores}
+		                       & Germânio (Ge)     & $4{,}6 \times 10^{-1}$                                   \\
+		                       & Silício (Si)      & $6{,}4 \times 10^{2}$                                    \\
+		\midrule
+		\multirow{2}{*}{Isolantes}
+		                       & Vidro             & $10^{10}$ a $10^{14}$                                    \\
+		                       & Plástico          & $10^{9}$ a $10^{16}$                                     \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+\subsection{Efeito da Temperatura}
+
+A resistividade dos metais aumenta com a temperatura. Isso ocorre porque, ao aquecer o material, os íons da rede cristalina vibram mais intensamente, aumentando a frequência de colisões com os elétrons e dificultando o fluxo. Em uma faixa limitada de temperatura, a variação é aproximadamente linear:
+
+\begin{equation}
+	\rho = \rho_0 \left[1 + \alpha (T - T_0)\right]
+\end{equation}
+
+onde $\alpha$ é o coeficiente de temperatura da resistividade, característico do material.
+
+Essa dependência explica por que a corrente no filamento de uma lâmpada incandescente apresenta um pico no instante em que é ligada: o filamento está frio, sua resistência é baixa e a corrente inicial é alta. À medida que o filamento aquece, a resistência aumenta e a corrente cai até atingir o valor de regime permanente.
+
+\subsection{Código de Cores de Resistores}
+\label{subsec:codigo-cores}
+
+Na bancada de eletrônica, os resistores comerciais axiais (com terminais metálicos e potência nominal típica de até $1\,\mathrm{W}$) utilizam faixas coloridas para indicar seu valor nominal e tolerância, conforme o padrão internacional IEC~60062 \cite{allaboutcircuits_resistor_color}. A Tabela~\ref{tab:codigo_cores} reúne o significado de cada cor, e a Figura~\ref{fig:resistor_cores} serve como guia visual rápido.
+
+\begin{table}[ht]
+	\centering
+	\small
+	\caption{Código de cores padrão IEC~60062 para resistores \cite{allaboutcircuits_resistor_color}.}
+	\label{tab:codigo_cores}
+	\begin{tabular}{lccc}
+		\toprule
+		\textbf{Cor} & \textbf{Dígito} & \textbf{Multiplicador} & \textbf{Tolerância} \\
+		\midrule
+		Preto        & 0               & $\times 10^{0}$        & ---                 \\
+		Marrom       & 1               & $\times 10^{1}$        & $\pm 1\%$           \\
+		Vermelho     & 2               & $\times 10^{2}$        & $\pm 2\%$           \\
+		Laranja      & 3               & $\times 10^{3}$        & ---                 \\
+		Amarelo      & 4               & $\times 10^{4}$        & ---                 \\
+		Verde        & 5               & $\times 10^{5}$        & $\pm 0{,}5\%$       \\
+		Azul         & 6               & $\times 10^{6}$        & $\pm 0{,}25\%$      \\
+		Violeta      & 7               & $\times 10^{7}$        & $\pm 0{,}1\%$       \\
+		Cinza        & 8               & $\times 10^{8}$        & $\pm 0{,}05\%$      \\
+		Branco       & 9               & $\times 10^{9}$        & ---                 \\
+		Dourado      & ---             & $\times 10^{-1}$       & $\pm 5\%$           \\
+		Prata        & ---             & $\times 10^{-2}$       & $\pm 10\%$          \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+\begin{itemize}
+	\item \textbf{Resistores de 4 faixas (mais comuns):} as duas primeiras faixas indicam os dígitos significativos, a terceira é o multiplicador e a quarta indica a tolerância. Por exemplo, \textit{vermelho--violeta--amarelo--dourado} corresponde a $27 \times 10^{4}\,\Omega = 270\,\mathrm{k}\Omega \pm 5\%$ (faixa real entre $256{,}5\,\mathrm{k}\Omega$ e $283{,}5\,\mathrm{k}\Omega$).
+	\item \textbf{Resistores de 5 faixas (alta precisão):} as três primeiras faixas representam os dígitos significativos, a quarta é o multiplicador e a quinta é a tolerância. Por exemplo, \textit{marrom--amarelo--violeta--preto--verde} vale $147 \times 10^{0}\,\Omega = 147\,\Omega \pm 0{,}5\%$.
+	\item \textbf{Resistores de 6 faixas (altíssima precisão):} acrescentam uma sexta faixa para o coeficiente de temperatura ($\mathrm{ppm/^\circ C}$). Por exemplo, \textit{laranja--vermelho--marrom--marrom--marrom--vermelho} representa $321 \times 10^{1}\,\Omega = 3{,}21\,\mathrm{k}\Omega \pm 1\%$ com coeficiente de temperatura de $50\,\mathrm{ppm/^\circ C}$.
+	\item \textbf{Casos especiais:} uma única faixa preta indica um \textit{resistor de zero ohm} (usado como \textit{jumper} em PCBs); resistores de 3 faixas (sem faixa de tolerância) possuem tolerância padrão de $\pm 20\%$.
+\end{itemize}
+
+\begin{figure}[htbp]
+	\centering
+	\includegraphics[width=0.6\textwidth]{codigo_de_cores.png}
+	\caption{Codificação de cores em resistores de 4 e 5 faixas \cite{filipeflop_resistores}.}
+	\label{fig:resistor_cores}
+\end{figure}
+
+\section{Força Eletromotriz e Baterias}
+\label{sec:fem}
+
+Para manter uma corrente constante em um circuito, é necessário um dispositivo que forneça energia continuamente às cargas. Esse dispositivo é a fonte de \textbf{força eletromotriz (fem)}, como uma bateria ou um gerador.
+
+A fem $\varepsilon$ é definida como o trabalho por unidade de carga realizado pela fonte para mover cargas do terminal de menor potencial para o de maior potencial. Sua unidade é o volt, a mesma da diferença de potencial.
+
+\subsection{Bateria Ideal}
+
+Uma bateria ideal mantém uma diferença de potencial constante entre seus terminais, independentemente da corrente. A tensão entre os terminais é igual à fem. Em um circuito simples com um resistor $R$, a corrente é:
+
+\begin{equation}
+	I = \frac{\varepsilon}{R}
+\end{equation}
+
+\subsection{Bateria Real e Resistência Interna}
+
+Baterias reais apresentam uma resistência interna $r$, que reduz a tensão disponível nos terminais quando há corrente circulando. A tensão nos terminais é:
+
+\begin{equation}
+	V = \varepsilon - I r
+\end{equation}
+
+Portanto, a corrente em um circuito com um resistor externo $R$ é:
+
+\begin{equation}
+	I = \frac{\varepsilon}{R + r}
+\end{equation}
+
+Essa resistência interna explica por que a tensão de uma bateria cai quando ela é submetida a uma carga pesada --- por exemplo, ao dar partida em um carro ou durante um pico de transmissão Wi-Fi no ESP32. Medir a tensão em vazio (sem carga) pode não revelar uma bateria desgastada; é preciso medi-la sob carga.
+
+\begin{exemplo}
+	Uma bateria de lítio possui fem $\varepsilon = 3{,}7\,\mathrm{V}$ e resistência interna $r = 0{,}4\,\Omega$. Ao alimentar um módulo transmissor que exige corrente de pico $I = 0{,}5\,\mathrm{A}$, qual é a tensão efetivamente entregue nos terminais da bateria?
+
+	\solucao
+	Utilizando $V = \varepsilon - I r$:
+	\[
+		V = 3{,}7 - (0{,}5)(0{,}4) = 3{,}7 - 0{,}2 = 3{,}5\,\mathrm{V}.
+	\]
+	Se a bateria estivesse descarregada ou com resistência interna elevada, essa queda de tensão poderia provocar um reinício inesperado (\textit{brownout reset}) do microcontrolador.
+\end{exemplo}
+
+\subsection{Capacidade e Energia Armazenada}
+
+A capacidade de carga de uma bateria é frequentemente medida em ampère-hora ($\mathrm{A\cdot h}$) ou miliampère-hora ($\mathrm{mA\cdot h}$):
+
+\begin{equation}
+	1\,\mathrm{A\cdot h} = 3600\,\mathrm{C}
+\end{equation}
+
+A energia total armazenada é o produto da fem pela carga total que a bateria pode fornecer:
+
+\begin{equation}
+	E = Q \varepsilon
+\end{equation}
+
+Por exemplo, uma bateria de $12\,\mathrm{V}$ com capacidade de $50\,\mathrm{A\cdot h}$ armazena cerca de $2{,}16\,\mathrm{MJ}$, o equivalente à energia necessária para elevar uma massa de 1 tonelada a aproximadamente 220 metros de altura.
+
+\section{Associação de Resistores e Divisor de Tensão}
+\label{sec:associacao-resistores}
+
+Assim como capacitores, resistores podem ser combinados em série e em paralelo. Cada configuração tem um efeito distinto sobre a resistência equivalente, permitindo tanto adaptar valores comerciais quanto construir circuitos fundamentais como o divisor de tensão.
+
+\subsection{Resistores em Série}
+
+Dois ou mais resistores estão em série quando a corrente que os atravessa é a mesma (Figura~\ref{fig:resistores_serie}). Nesse caso, a tensão total se divide entre eles, e a resistência equivalente é a soma das resistências individuais:
+
+\begin{equation}
+	R_{\text{eq}} = R_1 + R_2 + \ldots + R_n
+\end{equation}
+
+Isso faz sentido intuitivamente: a corrente precisa atravessar cada resistor sucessivamente, e cada um oferece sua própria oposição ao fluxo. É como colocar obstáculos em série em um cano: cada obstáculo reduz o fluxo, e o efeito total é a soma dos efeitos individuais.
+
+\subsection{Resistores em Paralelo}
+
+Dois ou mais resistores estão em paralelo quando a tensão sobre eles é a mesma (Figura~\ref{fig:resistores_paralelo}). Nesse caso, a corrente total se divide entre os ramos, e a resistência equivalente é dada por:
+
+\begin{equation}
+	\frac{1}{R_{\text{eq}}} = \frac{1}{R_1} + \frac{1}{R_2} + \ldots + \frac{1}{R_n}
+\end{equation}
+
+A resistência equivalente é sempre menor que a menor das resistências individuais, pois adicionar caminhos em paralelo aumenta a facilidade de fluxo. É como abrir mais canais em uma comporta: mais caminhos para a água passar significa menos resistência total.
+
+Para dois resistores em paralelo, existe uma fórmula prática:
+
+\begin{equation}
+	R_{\text{eq}} = \frac{R_1 R_2}{R_1 + R_2}
+\end{equation}
+
+\begin{figure}[ht]
+	\centering
+	\begin{circuitikz}[scale=1.15]
+		\draw (0,0) to[battery1, l=$V$] (0,2)
+		to[short] (1,2)
+		to[R, l=$R_1$] (3,2)
+		to[R, l=$R_2$] (5,2)
+		to[short] (5,0)
+		to[short] (0,0);
+		\node[anchor=south] at (2.5, 2.8) {Série};
+	\end{circuitikz}
+	\caption{Resistores em série: a corrente é a mesma em todos, mas a tensão se divide.}
+	\label{fig:resistores_serie}
+\end{figure}
+
+\begin{figure}[ht]
+	\centering
+	\begin{circuitikz}[scale=1.15]
+		\draw (0,0) to[battery1, l=$V$] (0,3)
+		to[short] (1,3);
+		\draw (1,3) to[short] (1,2.5)
+		to[R, l=$R_1$] (3,2.5)
+		to[short] (3,3);
+		\draw (1,3) to[short] (1,1.5)
+		to[R, l=$R_2$] (3,1.5)
+		to[short] (3,3);
+		\draw (3,3) to[short] (4,3)
+		to[short] (4,0)
+		to[short] (0,0);
+		\node[anchor=south] at (2, 3.3) {Paralelo};
+	\end{circuitikz}
+	\caption{Resistores em paralelo: a tensão é a mesma em todos, mas a corrente se divide.}
+	\label{fig:resistores_paralelo}
+\end{figure}
+
+\subsection{Divisor de Tensão}
+\label{subsec:divisor-tensao}
+
+Uma das aplicações mais frequentes de resistores em série na eletrônica embarcada é o \textbf{divisor de tensão} (Figura~\ref{fig:divisor_tensao}). Ao aplicar uma tensão de entrada $V_{\text{in}}$ sobre dois resistores em série $R_1$ e $R_2$, a corrente que circula por ambos é $I = V_{\text{in}} / (R_1 + R_2)$. Logo, a tensão medida sobre $R_2$ é:
+
+\begin{equation}
+	V_{\text{out}} = I \cdot R_2 = V_{\text{in}} \cdot \frac{R_2}{R_1 + R_2}
+	\label{eq:divisor-tensao}
+\end{equation}
+
+Esse arranjo é essencial em dois cenários práticos com o ESP32: (i) na leitura de sensores resistivos (como fotoresistores LDR e termistores NTC), convertendo variações de resistência em variações de tensão para o pino ADC; e (ii) na redução de sinais digitais unidirecionais de $5\,\mathrm{V}$ para níveis seguros de $3{,}3\,\mathrm{V}$ (por exemplo, $R_1 = 1\,\mathrm{k}\Omega$ e $R_2 = 2\,\mathrm{k}\Omega$ produzem $V_{\text{out}} = 5 \times \frac{2}{3} \approx 3{,}33\,\mathrm{V}$).
+
+\begin{figure}[ht]
+	\centering
+	\begin{circuitikz}[scale=1.05]
+		\draw (0,0) node[ground]{}
+		to[V, l=$V_{\text{in}}$] (0,4)
+		to[short] (2.5,4)
+		to[R, l=$R_1$] (2.5,2)
+		to[R, l=$R_2$] (2.5,0)
+		to[short] (0,0);
+		\draw (2.5,2) to[short, *-o] (4.3,2) node[right] {$V_{\text{out}}$};
+		\draw (2.5,0) to[short, *-o] (4.3,0) node[right] {GND};
+	\end{circuitikz}
+	\caption{Circuito divisor de tensão resistivo: a fração $R_2/(R_1+R_2)$ da tensão de entrada é disponibilizada em $V_{\text{out}}$.}
+	\label{fig:divisor_tensao}
+\end{figure}
+
+\begin{exemplo}
+	\textbf{Análise de circuito misto (série e paralelo).} Considere uma fonte de $V = 12\,\mathrm{V}$ alimentando um resistor $R_1 = 40\,\Omega$ ligado em série com o paralelo de $R_2 = 60\,\Omega$ e $R_3 = 30\,\Omega$. Determine:
+	\begin{enumerate}
+		\item a resistência equivalente total $R_{\text{eq}}$;
+		\item a corrente total $I$ fornecida pela fonte;
+		\item a tensão sobre $R_1$ e sobre o bloco paralelo ($R_2 \parallel R_3$).
+	\end{enumerate}
+
+	\solucao
+	\textbf{(a)} Primeiro, calculamos a resistência equivalente do ramo paralelo ($R_2 \parallel R_3$):
+	\[
+		R_{23} = \frac{R_2 R_3}{R_2 + R_3} = \frac{60 \times 30}{60 + 30} = \frac{1800}{90} = 20\,\Omega.
+	\]
+	Em seguida, somamos $R_1$ em série com $R_{23}$:
+	\[
+		R_{\text{eq}} = R_1 + R_{23} = 40 + 20 = 60\,\Omega.
+	\]
+
+	\textbf{(b)} Pela Lei de Ohm, a corrente total que sai da fonte é:
+	\[
+		I = \frac{V}{R_{\text{eq}}} = \frac{12\,\mathrm{V}}{60\,\Omega} = 0{,}20\,\mathrm{A} = 200\,\mathrm{mA}.
+	\]
+
+	\textbf{(c)} Como $R_1$ e $R_{23}$ estão em série, ambos recebem $I = 0{,}20\,\mathrm{A}$:
+	\[
+		V_1 = I \cdot R_1 = (0{,}20)(40) = 8{,}0\,\mathrm{V}, \qquad
+		V_{23} = I \cdot R_{23} = (0{,}20)(20) = 4{,}0\,\mathrm{V}.
+	\]
+	Observe que $V_1 + V_{23} = 12{,}0\,\mathrm{V}$, conservando a tensão da fonte.
+\end{exemplo}
+
+\section{Leis de Kirchhoff}
+\label{sec:kirchhoff}
+
+Circuitos mais complexos, com múltiplas fontes e ramificações, não podem ser analisados apenas com associações de resistores. Para esses casos, utilizamos as duas \textbf{Leis de Kirchhoff}.
+
+\subsection{Lei dos Nós}
+
+Em qualquer junção (nó) de um circuito --- ponto onde três ou mais condutores se encontram ---, a soma das correntes que entram é igual à soma das correntes que saem:
+
+\begin{equation}
+	\sum I_{\text{entrada}} = \sum I_{\text{saída}}
+\end{equation}
+
+Essa lei é consequência direta da conservação da carga: em regime estacionário, nenhuma carga se acumula em uma junção. Toda carga que chega precisa sair.
+
+\subsection{Lei das Malhas}
+
+Ao percorrer qualquer malha fechada de um circuito, a soma algébrica das variações de potencial é zero:
+
+\begin{equation}
+	\sum \Delta V = 0
+\end{equation}
+
+Essa lei é consequência do fato de que o campo elétrico é conservativo: o trabalho para mover uma carga ao longo de um caminho fechado é nulo. Portanto, ao retornar ao ponto de partida, o potencial deve ser o mesmo.
+
+\subsection{Regras de Sinal}
+
+Para aplicar a Lei das Malhas, adota-se um sentido de percurso (horário ou anti-horário). Ao passar por um resistor no sentido assumido para a corrente, a variação de potencial é $-IR$; em sentido contrário, é $+IR$. Ao atravessar uma fonte de fem do terminal negativo para o positivo, a variação é $+\varepsilon$; do positivo para o negativo, é $-\varepsilon$. Se o resultado final de uma corrente for negativo, isso apenas indica que seu sentido real é oposto ao arbitrado --- não há erro algum.
+
+\begin{exemplo}
+	\textbf{Aplicação das Leis de Kirchhoff em circuito de duas malhas.} No circuito da Figura~\ref{fig:kirchhoff_exemplo}, temos $\varepsilon_1 = 10\,\mathrm{V}$, $\varepsilon_2 = 6\,\mathrm{V}$, $R_1 = 2\,\Omega$, $R_2 = 4\,\Omega$ e $R_3 = 2\,\Omega$. Determine as correntes $I_1$, $I_2$ e $I_3$.
+
+	\begin{center}
+		\captionsetup{hypcap=false}
+		\begin{circuitikz}[scale=0.95]
+			\draw (0,0) to[battery1, l=$\varepsilon_1$, invert] (0,3)
+			to[R, l=$R_1$, i=$I_1$] (3,3) node[above]{A}
+			to[R, l=$R_2$, i=$I_2$] (3,0) node[below]{B}
+			to[short] (0,0);
+			\draw (3,3) to[R, l=$R_3$, i<=$I_3$] (6,3)
+			to[battery1, l=$\varepsilon_2$] (6,0)
+			to[short] (3,0);
+			\fill (3,3) circle (2pt) (3,0) circle (2pt);
+		\end{circuitikz}
+		\captionof{figure}{Circuito com duas fontes e três resistores para aplicação das Leis de Kirchhoff.}
+		\label{fig:kirchhoff_exemplo}
+	\end{center}
+
+	\solucao
+	Pela \textbf{Lei dos Nós} no nó $A$ ($I_1$ e $I_3$ entram; $I_2$ sai):
+	\[
+		I_2 = I_1 + I_3.
+	\]
+	Pela \textbf{Lei das Malhas} na malha esquerda (sentido horário):
+	\begin{align*}
+		+\varepsilon_1 - R_1 I_1 - R_2 I_2 & = 0                                                         \\
+		10 - 2 I_1 - 4(I_1 + I_3)          & = 0 \implies 6 I_1 + 4 I_3 = 10 \implies 3 I_1 + 2 I_3 = 5.
+	\end{align*}
+	Na malha direita (sentido anti-horário, partindo de $\varepsilon_2$):
+	\begin{align*}
+		+\varepsilon_2 - R_3 I_3 - R_2 I_2 & = 0                                                        \\
+		6 - 2 I_3 - 4(I_1 + I_3)           & = 0 \implies 4 I_1 + 6 I_3 = 6 \implies 2 I_1 + 3 I_3 = 3.
+	\end{align*}
+	Resolvendo o sistema linear ($3 I_1 + 2 I_3 = 5$ e $2 I_1 + 3 I_3 = 3$), multiplicamos a primeira por 3 e a segunda por 2:
+	\[
+		9 I_1 + 6 I_3 = 15 \quad \text{e} \quad 4 I_1 + 6 I_3 = 6
+		\implies 5 I_1 = 9 \implies I_1 = 1{,}8\,\mathrm{A}.
+	\]
+	Substituindo em $2 I_1 + 3 I_3 = 3$:
+	\[
+		3 I_3 = 3 - 3{,}6 = -0{,}6 \implies I_3 = -0{,}2\,\mathrm{A}.
+	\]
+	Logo, $I_2 = I_1 + I_3 = 1{,}8 + (-0{,}2) = 1{,}6\,\mathrm{A}$. O sinal negativo de $I_3$ indica que, na realidade, a corrente de $0{,}2\,\mathrm{A}$ flui \textit{entrando} no polo positivo de $\varepsilon_2$ (ou seja, a fonte $\varepsilon_1$ está carregando a fonte $\varepsilon_2$).
+\end{exemplo}
+
+Na prática, as Leis de Kirchhoff são a base para a análise sistemática de qualquer circuito, por mais complexo que seja, incluindo simuladores SPICE utilizados na engenharia eletrônica.
+
+\section{Potência, Energia e Eficiência em Circuitos}
+\label{sec:potencia}
+
+\subsection{Potência Elétrica e Lei de Joule}
+
+Quando uma corrente elétrica atravessa um resistor, a energia potencial elétrica é convertida em energia térmica. Esse fenômeno é conhecido como \textbf{efeito Joule}, sendo o princípio de funcionamento de chuveiros elétricos, aquecedores e filamentos de lâmpadas --- e também a causa do aquecimento indesejado em processadores e trilhas de circuitos.
+
+Se uma carga $\Delta Q$ atravessa uma diferença de potencial $V$, a energia transferida é $\Delta U = \Delta Q \cdot V$. A \textbf{potência elétrica} $P$, medida em \textbf{watts} ($\mathrm{W}$, onde $1\,\mathrm{W} = 1\,\mathrm{J/s}$), é a taxa de transferência de energia:
+
+\begin{equation}
+	P = \frac{\Delta U}{\Delta t} = \left(\frac{\Delta Q}{\Delta t}\right) V = I \cdot V
+\end{equation}
+
+Combinando essa relação com a Lei de Ohm ($V = I R$), obtemos as expressões da \textbf{Lei de Joule}:
+
+\begin{equation}
+	P = I V = I^2 R = \frac{V^2}{R}
+\end{equation}
+
+\textbf{Para refletir:} em um resistor ideal, toda a potência $P = IV$ é dissipada na forma de calor. Em um motor, em um LED ou em uma bateria sendo recarregada, a potência entregue continua sendo $P = IV$, mas a energia é convertida em trabalho mecânico, radiação luminosa ou energia química, respectivamente --- sempre acompanhada de alguma parcela de perdas térmicas.
+
+\subsection{Energia Elétrica e Consumo de Sistemas}
+\label{sec:energia-circuitos}
+
+A potência informa a \textit{rapidez} com que a energia é transferida; já a \textbf{energia elétrica} $E$ quantifica o consumo total ao longo de um intervalo de tempo $\Delta t$. Para potência constante:
+
+\begin{equation}
+	E = P \cdot \Delta t
+\end{equation}
+
+No Sistema Internacional, a energia é medida em joules ($\mathrm{J}$). Em instalações residenciais e industriais, utiliza-se o \textbf{quilowatt-hora} ($\mathrm{kWh}$), correspondente a $1\,\mathrm{kW}$ mantido durante $1\,\mathrm{hora}$:
+
+\begin{equation}
+	1\,\mathrm{kWh} = (1000\,\mathrm{W})(3600\,\mathrm{s}) = 3{,}6 \times 10^6\,\mathrm{J}
+\end{equation}
+
+Por exemplo, um chuveiro elétrico de $5500\,\mathrm{W}$ ligado por 30 minutos diários durante 30 dias consome $5{,}5\,\mathrm{kW} \times 15\,\mathrm{h} = 82{,}5\,\mathrm{kWh}$.
+
+\begin{exemplo}
+	\textbf{Consumo e autonomia de um nó sensor com ESP32.} Um sistema embarcado alimentado por uma bateria de lítio de $3{,}7\,\mathrm{V}$ e $2000\,\mathrm{mA\cdot h}$ consome em média $80\,\mathrm{mA}$ com o Wi-Fi ativo. Determine:
+	\begin{enumerate}
+		\item a potência média consumida;
+		\item a energia armazenada na bateria (em $\mathrm{Wh}$ e em $\mathrm{J}$);
+		\item a autonomia estimada em horas de operação contínua.
+	\end{enumerate}
+
+	\solucao
+	\textbf{(a)} A potência média é:
+	\[
+		P = V \cdot I = (3{,}7\,\mathrm{V})(0{,}080\,\mathrm{A}) = 0{,}296\,\mathrm{W} \approx 296\,\mathrm{mW}.
+	\]
+
+	\textbf{(b)} A energia nominal armazenada na bateria ($2000\,\mathrm{mA\cdot h} = 2{,}0\,\mathrm{A\cdot h}$) vale:
+	\[
+		E = V \cdot Q_{\text{Ah}} = (3{,}7\,\mathrm{V})(2{,}0\,\mathrm{A\cdot h}) = 7{,}4\,\mathrm{Wh}
+			= 7{,}4 \times 3600\,\mathrm{J} = 26\,640\,\mathrm{J}.
+	\]
+
+	\textbf{(c)} A autonomia estimada (em condições ideais) é:
+	\[
+		\Delta t = \frac{E}{P} = \frac{7{,}4\,\mathrm{Wh}}{0{,}296\,\mathrm{W}} = 25\,\mathrm{h}.
+	\]
+	Se o firmware colocar o ESP32 em modo \textit{deep sleep} durante 95\% do tempo, reduzindo a corrente média para $5\,\mathrm{mA}$, a autonomia salta para cerca de $400\,\mathrm{h}$ (mais de 16 dias)!
+\end{exemplo}
+
+\subsection{Eficiência Energética em Sistemas Embarcados}
+
+Em dispositivos portáteis ou alimentados por bateria, minimizar a dissipação desnecessária de potência prolonga drasticamente a autonomia e reduz o aquecimento do sistema. Projetistas consideram principalmente:
+\begin{itemize}
+	\item \textbf{Seleção de componentes de baixa resistência} (como MOSFETs com baixa resistência de condução $R_{\text{DS(on)}}$ e reguladores chaveados eficientes).
+	\item \textbf{Uso de modulação por largura de pulso (PWM)} para controlar potência entregue a LEDs e motores sem dissipar o excesso em resistores.
+	\item \textbf{Modos de baixo consumo} (\textit{light sleep} e \textit{deep sleep}), desligando rádios e periféricos ociosos do microcontrolador.
+\end{itemize}
+
+\subsection{Respondendo ao Desafio: Por que não Ligar um Motor de \texorpdfstring{500\,mA}{500 mA} Direto no GPIO?}
+\label{subsec:desafio-motor}
+
+Agora temos todas as ferramentas para responder rigorosamente à pergunta-guia lançada na Seção~\ref{sec:introducao}. Vejamos os números:
+
+\textbf{Capacidade máxima de um pino GPIO do ESP32:}
+\begin{align}
+	V_{\text{GPIO}} & = 3{,}3\,\mathrm{V}                                                          \\
+	I_{\max}        & = 40\,\mathrm{mA} = 0{,}04\,\mathrm{A}                                       \\
+	P_{\max}        & = V_{\text{GPIO}} \cdot I_{\max} = 3{,}3 \times 0{,}04 = 0{,}132\,\mathrm{W}
+\end{align}
+
+\textbf{Demanda do motor de corrente contínua:}
+\begin{align}
+	I_{\text{motor}} & = 500\,\mathrm{mA} = 0{,}50\,\mathrm{A}    \\
+	P_{\text{motor}} & = 3{,}3 \times 0{,}50 = 1{,}65\,\mathrm{W}
+\end{align}
+
+\begin{tcolorbox}[
+		arc=3pt,
+		boxrule=0.8pt,
+		colback=red!4!white,
+		colframe=red!65!black,
+		title=Análise e Solução de Engenharia,
+		fonttitle=\bfseries
+	]
+	\begin{itemize}
+		\item \textbf{Sobrecarga:} o motor exige \textbf{12,5 vezes mais corrente} ($500/40 = 12{,}5$) e \textbf{12,5 vezes mais potência} do que o limite absoluto do pino GPIO.
+		\item \textbf{Consequência física:} o estágio de saída interno do pino (formado por minúsculos transistores CMOS) entra em sobrecorrente, dissipando calor intenso por efeito Joule ($P = I^2 R$) que pode queimar permanentemente o pino ou até inutilizar todo o chip ESP32. Além disso, o desligamento repentino de um motor gera um pico de tensão indutivo reverso capaz de romper o silício.
+		\item \textbf{Solução correta:} interpor um estágio de potência entre o GPIO e o motor --- como um \textbf{transistor MOSFET}, um \textbf{driver ponte H} ou um \textbf{relé} --- acompanhado de uma fonte externa capaz de fornecer os $500\,\mathrm{mA}$. Assim, o GPIO envia apenas um sinal lógico de controle de baixíssima corrente (microampères ou poucos miliampères), enquanto o elemento chaveador comanda a carga com segurança.
+	\end{itemize}
+\end{tcolorbox}
+
+Essa conclusão evidencia por que precisamos ir além dos resistores e capacitores e estudar dispositivos semicondutores de chaveamento --- tema central do Capítulo~\ref{cap:semicondutores}.
+
+\section{Corrente Contínua e Corrente Alternada}
+\label{sec:dc-ac}
+
+Até agora, tratamos majoritariamente de correntes que mantêm sempre o mesmo sentido. Esse tipo de corrente é chamado de \textbf{corrente contínua} (CC ou, em inglês, DC --- \textit{direct current}). Baterias, pilhas e fontes reguladas fornecem corrente contínua: a polaridade permanece fixa ao longo do tempo.
+
+Porém, a energia que chega às tomadas residenciais não é contínua. Ela é \textbf{corrente alternada} (CA ou AC --- \textit{alternating current}), na qual o sentido do fluxo de cargas inverte periodicamente, geralmente seguindo uma forma de onda senoidal. No Brasil, essa inversão ocorre 60 ciclos por segundo, ou seja, frequência de $60\,\mathrm{Hz}$; na Europa, adota-se $50\,\mathrm{Hz}$. Além de CC pura e CA senoidal, na eletrônica encontram-se também correntes pulsantes (como sinais PWM ou saídas retificadas antes de filtragem) e correntes variáveis de sinais de comunicação.
+
+Para visualizar a diferença, retomemos a analogia dos reservatórios: na corrente contínua, dois reservatórios mantêm alturas fixas e a água flui sempre no mesmo sentido; na corrente alternada, suas alturas se invertem periodicamente, fazendo a água oscilar para um lado e para o outro.
+
+Essa diferença tem implicações práticas diretas:
+\begin{itemize}
+	\item \textbf{Corrente contínua (CC):} utilizada na eletrônica digital, baterias, barramentos USB, circuitos integrados e microcontroladores como o ESP32.
+	\item \textbf{Corrente alternada (CA):} utilizada na geração, transmissão e distribuição de energia elétrica em larga escala, pela facilidade de alterar níveis de tensão com baixas perdas.
+\end{itemize}
+
+Um dos motivos pelos quais a corrente alternada domina a transmissão de energia está ligado ao fenômeno físico da próxima seção: a indução eletromagnética.
+
+\section{Indução Eletromagnética, Indutores e Transformadores}
+\label{sec:transformadores}
+
+Quando o fluxo magnético através de uma espira condutora varia com o tempo, surge uma força eletromotriz induzida nos terminais dessa espira. Essa é a essência da \textbf{Lei de Faraday}: variações no fluxo magnético geram tensão elétrica. O sentido da corrente induzida é tal que seu próprio campo magnético se opõe à variação que a produziu --- princípio conhecido como \textbf{Lei de Lenz}.
+
+Esse fenômeno fundamenta praticamente toda a geração moderna de eletricidade (usinas hidrelétricas, eólicas, termelétricas e nucleares), além do funcionamento de dois componentes fundamentais: os indutores e os transformadores.
+
+\subsection{Indutores: Armazenando Energia em Campos Magnéticos}
+\label{subsec:indutores}
+
+Um \textbf{indutor} é um componente elétrico passivo capaz de armazenar energia na forma de campo magnético. Ele é construído como uma bobina de fio condutor enrolado em torno de um núcleo (que pode ser de ar, ferrite ou ferro laminado). Quando a corrente que percorre o indutor varia, o campo magnético ao seu redor também varia, induzindo uma tensão que se opõe à mudança de corrente --- fenômeno chamado de \textbf{autoindução}.
+
+A grandeza que caracteriza o componente é a \textbf{indutância} $L$, medida em \textbf{henrys} ($\mathrm{H}$). A tensão nos terminais de um indutor ideal e a energia armazenada em seu campo magnético são dadas por:
+
+\begin{equation}
+	V_L = L \frac{dI}{dt}
+	\qquad \text{e} \qquad
+	U_L = \frac{1}{2} L I^2
+\end{equation}
+
+Note a dualidade elegante em relação ao capacitor: enquanto o capacitor armazena energia em um campo elétrico ($U_C = \frac{1}{2} C V^2$) e se opõe a variações bruscas de \textit{tensão}, o indutor armazena energia em um campo magnético ($U_L = \frac{1}{2} L I^2$) e se opõe a variações bruscas de \textit{corrente}.
+
+\textbf{Aplicações e cuidado prático:} indutores estão presentes em fontes chaveadas (conversores DC-DC \textit{buck}/\textit{boost}), filtros de ruído, alto-falantes, bobinas de relés e enrolamentos de motores. Em sistemas embarcados, como $V_L = L\,\frac{dI}{dt}$, interromper subitamente a corrente de um motor ou relé faz $\frac{dI}{dt}$ assumir um valor muito alto, gerando um pico de tensão reversa (\textit{kickback} indutivo) capaz de danificar transistores e microcontroladores --- motivo pelo qual se utiliza um \textit{diodo de roda livre} (\textit{flyback}), que estudaremos no Capítulo~\ref{cap:semicondutores}.
+
+\subsection{Transformadores}
+
+O \textbf{transformador} explora a indução mútua para alterar a tensão de um sinal em corrente alternada. Ele é formado por dois enrolamentos (primário, com $N_p$ espiras, e secundário, com $N_s$ espiras) acoplados por um núcleo ferromagnético, como ilustrado na Figura~\ref{fig:transformador}. Quando uma corrente alternada circula no primário, cria um fluxo magnético variável no núcleo que atravessa o secundário e induz nele uma tensão $V_s$:
+
+\begin{equation}
+	\frac{V_s}{V_p} = \frac{N_s}{N_p}
+\end{equation}
+
+\begin{figure}[ht]
+	\centering
+	\includegraphics[width=0.5\textwidth]{transformador.png}
+	\caption{Estrutura básica de um transformador: núcleo ferromagnético, enrolamentos primário ($N_p$) e secundário ($N_s$) e fluxo magnético variável \cite{mundo_educacao_transformador}.}
+	\label{fig:transformador}
+\end{figure}
+
+Se $N_s > N_p$, o transformador é \textbf{elevador}; se $N_s < N_p$, é \textbf{abaixador}. Para um transformador ideal (desprezando perdas), a potência é conservada:
+
+\begin{equation}
+	V_p I_p \approx V_s I_s
+\end{equation}
+
+Logo, elevar a tensão reduz proporcionalmente a corrente. É por isso que a energia elétrica é transmitida em altíssimas tensões: correntes menores reduzem drasticamente as perdas por efeito Joule ($P = I^2 R$) nas longas linhas de transmissão. Próximo às cidades e residências, transformadores abaixadores reduzem a tensão para níveis seguros ($127\,\mathrm{V}$ ou $220\,\mathrm{V}$).
+
+\textbf{Observação crucial:} transformadores só operam em corrente alternada (ou corrente variável). Em corrente contínua estacionária, não há variação de fluxo magnético ($\frac{d\Phi_B}{dt} = 0$) e, portanto, nenhuma tensão é induzida no secundário.
+
+\begin{exemplo}
+	Um transformador abaixador alimentado pela rede de $V_p = 220\,\mathrm{V}$ possui $N_p = 1100$ espiras no primário e $N_s = 60$ espiras no secundário. Calcule a tensão de saída $V_s$ e a corrente no primário caso o secundário forneça $I_s = 1{,}0\,\mathrm{A}$ (considere um transformador ideal).
+
+	\solucao
+	Pela relação de transformação:
+	\[
+		V_s = V_p \cdot \frac{N_s}{N_p} = 220 \cdot \frac{60}{1100} = 12\,\mathrm{V}.
+	\]
+	Pela conservação de potência ($V_p I_p = V_s I_s$):
+	\[
+		I_p = \frac{V_s I_s}{V_p} = \frac{12 \times 1{,}0}{220} \approx 0{,}055\,\mathrm{A} = 55\,\mathrm{mA}.
+	\]
+\end{exemplo}
+
+\section{Motores, Geradores e Relés}
+\label{sec:motores-geradores}
+
+Geradores e motores são dispositivos eletromecânicos que convertem energia entre as formas mecânica e elétrica --- essencialmente o mesmo princípio físico operando em sentidos opostos.
+
+\subsection{Geradores e Motores Elétricos}
+
+Um \textbf{gerador} converte energia mecânica em energia elétrica: ao movimentar condutores em um campo magnético (ou girar ímãs diante de bobinas), a variação de fluxo magnético induz uma fem pela Lei de Faraday. Já um \textbf{motor elétrico} converte energia elétrica em energia mecânica: quando uma corrente circula por um condutor imerso em um campo magnético, surge uma força magnética que produz torque e faz o eixo girar \cite{abecom_tipos_motores}.
+
+Construtivamente, um motor elétrico típico reúne três elementos principais: a \textbf{carcaça} (proteção mecânica e dissipação térmica), o \textbf{estator} (parte fixa que estabelece o campo magnético) e o \textbf{rotor} (parte girante sustentada por rolamentos que produz movimento mecânico) \cite{abecom_tipos_motores}. Em sistemas embarcados, destacam-se dois tipos:
+
+\begin{itemize}
+	\item \textbf{Motores de Corrente Contínua (CC/DC):} simples de acionar e amplamente usados em robótica e automação. Sua velocidade é controlada variando a tensão média aplicada via PWM, e o sentido de rotação é invertido por circuitos chamados \textit{pontes H}. Em configurações industriais, podem ter enrolamentos ligados em série (alto torque de partida), paralelo (velocidade mais constante), composto ou com excitação independente \cite{abecom_tipos_motores}.
+	\item \textbf{Motores de Passo:} giram em incrementos angulares discretos (passos), permitindo posicionamento preciso em malha aberta. São comuns em impressoras 3D, fresadoras CNC e equipamentos de instrumentação \cite{abecom_tipos_motores}.
+\end{itemize}
+
+\subsection{Relés: Acionamento Seguro de Cargas de Alta Potência}
+\label{subsec:reles}
+
+\textbf{Relés} são interruptores eletromecânicos que permitem comandar um circuito de alta potência a partir de um sinal elétrico de baixa potência \cite{eletrogate_reles}. Internamente, uma bobina (indutor), ao ser energizada, cria um campo magnético que atrai uma armadura mecânica, abrindo ou fechando contatos elétricos.
+
+Seus contatos são padronizados em três configurações:
+\begin{itemize}
+	\item \textbf{Normalmente Aberto (NA):} permanece aberto com a bobina desenergizada e fecha ao ser acionado.
+	\item \textbf{Normalmente Fechado (NF):} permanece fechado em repouso e abre quando a bobina é energizada.
+	\item \textbf{Comutador (NA/NF):} possui um terminal comum que alterna entre um contato NF e um contato NA.
+\end{itemize}
+
+A grande vantagem do relé é o \textbf{isolamento galvânico} completo entre o circuito de comando (por exemplo, um microcontrolador em $3{,}3\,\mathrm{V}$ ou $5\,\mathrm{V}$) e o circuito de carga (como uma lâmpada ou motor alimentado em $127\,\mathrm{V}$ ou $220\,\mathrm{V}$ CA). Como limitações, destacam-se o desgaste mecânico dos contatos, a velocidade de comutação relativamente baixa (inadequada para PWM rápido) e a própria corrente da bobina --- que geralmente ainda exige um pequeno transistor para ser acionada por um pino GPIO do ESP32.
+
+\section{Síntese: Da Análise de Circuitos aos Componentes Eletrônicos}
+\label{sec:circuitos}
+
+Ao longo deste capítulo, percorremos os fundamentos físicos que sustentam qualquer sistema computacional: carga elétrica, condutividade, Lei de Coulomb, campo e fluxo elétrico, potencial e tensão, capacitância e dielétricos, corrente, Lei de Ohm, associação de resistores, Leis de Kirchhoff, potência, energia, corrente contínua e alternada, indução eletromagnética, indutores, transformadores, motores e relés.
+
+Um \textbf{circuito elétrico} é um caminho fechado que interconecta fontes e componentes por meio de condutores. Sua análise sistemática consiste em aplicar as Leis de Ohm e de Kirchhoff para determinar tensões, correntes e potências em cada ramo. Para subsistemas lineares mais complexos, teoremas como o \textbf{equivalente de Thévenin} permitem substituir toda uma rede de fontes e resistores vista de dois terminais por uma única fonte de tensão em série com um único resistor --- uma ferramenta essencial para abstrair blocos de hardware durante o projeto e a depuração.
+
+Com os alicerces elétricos estabelecidos --- e com a resposta clara de por que um microcontrolador não pode acionar cargas pesadas sem chaves eletrônicas adequadas ---, estamos prontos para avançar ao Capítulo~\ref{cap:semicondutores}. Nele, mergulharemos na física e nas aplicações dos \textbf{semicondutores}: veremos como a dopagem do silício dá origem a diodos, LEDs e transistores (BJT e MOSFET), como os pares complementares PMOS/NMOS formam a tecnologia \textbf{CMOS} e como esses componentes se combinam em circuitos analógicos e digitais práticos.
+
+\section{Lista de Exercícios}
+\label{sec:exercicios-cap1}
+
+\subsection*{Bloco 1 --- Carga, Campo Elétrico, Materiais e Capacitância}
+
+\begin{enumerate}
+	\item Explique, com suas palavras, por que sinais digitais apresentam maior imunidade a ruídos do que sinais analógicos, relacionando sua resposta ao conceito de faixas de tolerância de tensão.
+	\item Diferencie condutores, isolantes e semicondutores a partir da estrutura atômica e da disponibilidade de elétrons livres na camada de valência.
+	\item Descreva o que significa dizer que a carga elétrica é \textit{quantizada} e \textit{conservada}, apresentando um exemplo prático para cada propriedade.
+	\item Utilizando a Lei de Coulomb, explique por que o módulo do campo elétrico produzido por uma carga pontual cai com o quadrado da distância.
+	\item Considere uma superfície plana inclinada em relação a um campo elétrico uniforme. Explique como a orientação da superfície altera o fluxo elétrico através dela e em quais ângulos o fluxo é máximo ou nulo.
+	\item Um capacitor de placas paralelas possui placas de área $0{,}02\,\mathrm{m^2}$ separadas por $2{,}0\,\mathrm{mm}$, inicialmente preenchido com ar ($\kappa \approx 1$). Calcule sua capacitância e explique o que aconteceria se inseríssemos papel ($\kappa = 3{,}7$) entre as placas.
+\end{enumerate}
+
+\subsection*{Bloco 2 --- Tensão, Corrente, Lei de Ohm, Kirchhoff, Potência e Energia}
+
+\begin{enumerate}
+	\item Diferencie conceitualmente tensão elétrica e corrente elétrica, citando um exemplo prático em que cada grandeza impõe restrições em projetos com ESP32.
+	\item Um resistor com as faixas \textit{vermelho--vermelho--marrom--dourado} é conectado a uma fonte de $12\,\mathrm{V}$. Determine seu valor nominal, sua faixa de tolerância, a corrente nominal que o atravessa e a potência dissipada.
+	\item Projete um divisor de tensão capaz de reduzir um sinal de $5{,}0\,\mathrm{V}$ para aproximadamente $3{,}3\,\mathrm{V}$ na entrada de um ESP32, escolhendo valores comerciais de resistores e justificando sua escolha.
+	\item Um circuito possui uma fonte de $9\,\mathrm{V}$ em série com um resistor de $30\,\Omega$ ligado ao conjunto em paralelo de dois resistores de $60\,\Omega$. Calcule a resistência equivalente, a corrente total e a corrente em cada ramo do paralelo utilizando as Leis de Ohm e de Kirchhoff.
+	\item Justifique, com cálculos de corrente e potência, por que não se deve ligar diretamente um motor de $500\,\mathrm{mA}$ a um pino GPIO do ESP32 ($3{,}3\,\mathrm{V}$, limite de $40\,\mathrm{mA}$), indicando duas soluções adequadas de acionamento.
+	\item Um equipamento consome $0{,}5\,\mathrm{A}$ sob tensão de $127\,\mathrm{V}$ durante $3\,\mathrm{horas}$. Calcule a potência consumida e a energia gasta em $\mathrm{Wh}$, $\mathrm{kWh}$ e $\mathrm{J}$.
+\end{enumerate}
+
+\subsection*{Bloco 3 --- CC/CA, Indutores, Transformadores, Motores e Relés}
+
+\begin{enumerate}
+	\item Descreva o princípio físico de funcionamento de um transformador e explique por que ele não funciona com corrente contínua constante.
+	\item Um transformador ideal tem $100$ espiras no primário e $20$ espiras no secundário. Se a tensão de entrada for $220\,\mathrm{V}$ CA, qual será a tensão de saída? Caso o secundário alimente uma carga de $2{,}0\,\mathrm{A}$, qual será a corrente no primário?
+	\item Explique o que é um indutor, compare seu mecanismo de armazenamento de energia com o de um capacitor e explique por que o desligamento abrupto de uma bobina (de motor ou relé) pode danificar um circuito eletrônico.
+	\item Explique como um relé proporciona isolamento elétrico entre um microcontrolador e uma carga de alta potência, diferenciando contatos NA e NF.
+\end{enumerate}
