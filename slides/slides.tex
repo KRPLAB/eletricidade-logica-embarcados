@@ -1,0 +1,302 @@
+\documentclass{beamer}
+
+% --- Escolha de Tema e Cores ---
+\usetheme{AnnArbor}
+\usecolortheme{spruce} % Combina tons de vermelho/cinza muito bem com o IFPR
+
+% --- Pacotes de Idioma e Suporte ---
+\usepackage[utf8]{inputenc}
+\usepackage[brazil]{babel}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{tikz}
+
+% --- Informações do Projeto ---
+\title[Compêndio Didático]{Eletricidade, Semicondutores e Lógica Digital}
+\subtitle{Notas de Uma Introdução Prática -- Relatório Parcial de Extensão}
+\author[Kauan da Rosa Paulino]{Kauan da Rosa Paulino \\ \small Orientador: Prof. Guilherme Werneck de Oliveira}
+\institute[IFPR]{
+    Curso de Bacharelado em Ciência da Computação \\
+    Instituto Federal do Paraná -- Campus Pinhais
+}
+\date{05 de Outubro de 2026}
+
+% Configuração do Logo no Cabeçalho/Slide
+\logo{\includegraphics[height=0.55cm]{ifpr_logo.png}}
+
+\begin{document}
+
+% ============================================================
+% Slide 1: Capa (Título)
+% ============================================================
+\begin{frame}
+	\titlepage
+\end{frame}
+
+% ============================================================
+% Slide 2: Sumário da Apresentação
+% ============================================================
+\begin{frame}{Sumário}
+	\tableofcontents
+\end{frame}
+
+% ============================================================
+% Slide 3: Contexto e Motivação
+% ============================================================
+\section{Contexto do Projeto}
+\begin{frame}{Contexto e Motivação}
+	\begin{itemize}
+		\item \textbf{Disciplina}: Práticas de Extensão I (Resolução nº 11/2018 do IFPR).
+		\item \textbf{Proposta}: Elaboração de material didático (apostila/livro) para o curso de Bacharelado em Ciência da Computação.
+		\item \textbf{Objetivo Extensionista}: Disponibilizar um recurso educacional aberto e perene para calouros, estudantes de engenharia/computação e comunidade maker de entusiastas.
+		\item \textbf{Justificativa}: Conectar a física fundamental (carga, elétrons, Leis de Ohm e semicondutores) com abstrações lógicas de alto nível (CMOS, ESP32 e RISC-V).
+	\end{itemize}
+\end{frame}
+
+% ============================================================
+% Slide 4: Objetivos
+% ============================================================
+\section{Objetivos}
+\begin{frame}{Objetivos do Projeto}
+	\begin{block}{Objetivo Geral}
+		Elaborar um compêndio didático que integre conceitos teóricos de eletricidade com a prática de eletrônica digital, circuitos combinacionais e programação em sistemas embarcados.
+	\end{block}
+
+	\vspace{0.3cm}
+	\textbf{Objetivos Específicos}:
+	\begin{itemize}
+		\item Levantamento bibliográfico em Física, Eletrônica Analógica, Portas Lógicas e Circuitos Digitais e Arquitetura.
+		\item Organização sequencial do conteúdo em 6 capítulos estratégicos.
+		\item Redação e diagramação em \LaTeX para design de apostila.
+		\item Desenvolvimento de exemplos de projetos práticos de Circuitos Analógicos e Digitais e ESP32 com C/C++ e RISC-V Assembly para sistemas embarcados.
+	\end{itemize}
+\end{frame}
+
+% ============================================================
+% Slide 5: Estrutura da Apostila
+% ============================================================
+\section{Estrutura do Material}
+\begin{frame}{Estrutura dos Capítulos}
+	\begin{columns}[t]
+		\begin{column}{0.5\textwidth}
+			\textbf{Parte I: Fundamentos}
+			\begin{enumerate}
+				\item \textbf{Capítulo 1}: Eletricidade e introdução a Circuitos Elétricos
+				\item \textbf{Capítulo 2}: Semicondutores e Transistores CMOS, Prototipagem de Circuitos Analógicos e Digitais
+				\item \textbf{Capítulo 3}: Portas Lógicas e Álgebra Booleana
+			\end{enumerate}
+		\end{column}
+
+		\begin{column}{0.5\textwidth}
+			\textbf{Parte II: Sistemas Embarcados}
+			\begin{enumerate}
+				\setcounter{enumi}{3}
+				\item \textbf{Capítulo 4}: Arquitetura do ESP32 e Periféricos
+				\item \textbf{Capítulo 5}: Programação em C/C++ para Embarcados
+				\item \textbf{Capítulo 6}: Introdução ao RISC-V e Assembly
+			\end{enumerate}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+% ============================================================
+% Slide 6: Metodologia e Ferramentas
+% ============================================================
+\section{Metodologia}
+\begin{frame}{Metodologia e Ferramentas}
+	\begin{itemize}
+		\item \textbf{Tipografia Acadêmica}: Uso de \LaTeX{} (`book` class) com pacotes específicos:
+		      \begin{itemize}
+			      \item `circuitikz` para esquemáticos elétricos.
+			      \item `listings` / `tcolorbox` para destaques de código e conceitos.
+		      \end{itemize}
+		\item \textbf{Gestão de Referências}: Arquivo `referencias.bib` em padrão BibTeX (Tipler, Young \& Freedman, Hexsel, Almeida et al., datasheets Espressif).
+		\item \textbf{Controle de Versão}: Repositório no Git/GitHub para versionamento do código-fonte das notas de aula.
+	\end{itemize}
+\end{frame}
+
+% ============================================================
+% Slide 7: Progresso Atual e Próximas Etapas
+% ============================================================
+\section{Andamento do Projeto}
+\begin{frame}{Andamento e Resultados Parciais}
+	\begin{exampleblock}{Concluído (Relatório Parcial)}
+		\begin{itemize}
+			\item Estrutura de diretórios, repositório Git e templates compilados.
+			\item Preâmbulo \LaTeX{} e base bibliográfica em BibTeX.
+			\item Redação completa do Capítulo 1 (Eletricidade e Circuitos).
+		\end{itemize}
+	\end{exampleblock}
+
+	\begin{alertblock}{Em Andamento (Próximas 2 semanas -- até 18/10)}
+		\begin{itemize}
+			\item Finalização de esquemáticos e projetos práticos de circuitos.
+			\item Redação do Capítulo 2 (Semicondutores/CMOS) e Capítulo 3 (Lógica Digital e Álgebra Booleana).
+		\end{itemize}
+	\end{alertblock}
+\end{frame}
+
+% ============================================================
+% Slide 8: Capa da Apostila
+% ============================================================
+\section{Material Produzido}
+\begin{frame}{Apostila desenvolvida}
+	\begin{columns}[c]
+		\begin{column}{0.36\textwidth}
+			\centering
+			\includegraphics[height=0.78\textheight]{capa.png}
+		\end{column}
+		\begin{column}{0.58\textwidth}
+			\Large
+			\textbf{Eletricidade, Semicondutores e Lógica Digital}
+
+			\vspace{0.4cm}
+			\normalsize
+			Material didático elaborado para apoiar a introdução aos fundamentos de eletricidade, eletrônica digital e sistemas embarcados.
+		\end{column}
+	\end{columns}
+\end{frame}
+
+% ============================================================
+% Slide 9: Screenshots do Material
+\begin{frame}{Páginas e elementos do material}
+	\begin{columns}[c]
+		\begin{column}{0.48\textwidth}
+			\centering
+			\begin{tikzpicture}[scale=0.52, every node/.style={font=\tiny}]
+				\def\w{2.0}
+				\def\h{2.5}
+				\def\xA{0}
+				\def\yA{3.5}
+				\def\nA{2.0}
+				\def\xB{6}
+				\def\yB{0}
+				\def\nB{2.0}
+
+				\fill[blue!35] (\xA,\yA) rectangle (\xA+\w,\yA+\nA);
+				\draw[blue!60!black, thick] (\xA,\yA+\nA) -- (\xA+\w,\yA+\nA);
+				\draw[thick] (\xA,\yA) -- (\xA,\yA+\h);
+				\draw[thick] (\xA+\w,\yA) -- (\xA+\w,\yA+\h);
+				\draw[thick] (\xA,\yA) -- (\xA+\w,\yA);
+				\node[above] at (\xA+\w/2,\yA+\h) {Reservatório A};
+
+				\fill[blue!35] (\xB,\yB) rectangle (\xB+\w,\yB+\nB);
+				\draw[blue!60!black, thick] (\xB,\yB+\nB) -- (\xB+\w,\yB+\nB);
+				\draw[thick] (\xB,\yB) -- (\xB,\yB+\h);
+				\draw[thick] (\xB+\w,\yB) -- (\xB+\w,\yB+\h);
+				\draw[thick] (\xB,\yB) -- (\xB+\w,\yB);
+				\node[above] at (\xB+\w/2,\yB+\h) {Reservatório B};
+
+				\def\yAout{4.3}
+				\def\yBin{1.5}
+				\draw[gray!70, line width=5pt, line cap=butt]
+				(\xA+\w,\yAout) -- (\xB,\yBin);
+				\draw[blue!50, line width=3pt, line cap=butt]
+				(\xA+\w,\yAout) -- (\xB,\yBin);
+
+				\draw[->, very thick, blue!70!black] (3.0,3.60) -- (3.8,3.04);
+				\draw[->, very thick, blue!70!black] (4.4,2.62) -- (5.2,2.06);
+				\node[blue!70!black, above right] at (3.9,3.35) {Fluxo de água};
+
+				\draw[dashed, gray!60] (\xA,\yA+\nA) -- (\xB+\w+0.2,\yA+\nA);
+				\draw[dashed, gray!60] (\xA,\yB+\nB) -- (\xB+\w+0.2,\yB+\nB);
+
+				\draw[<->, thick] (\xB+\w+0.6,\yB+\nB) -- (\xB+\w+0.6,\yA+\nA)
+				node[midway, right] {$\Delta h$};
+			\end{tikzpicture}
+
+			\vspace{0.15cm}
+			\scriptsize Elemento visual desenvolvido com TikZ para ilustrar a analogia entre tensão elétrica e diferença de altura.
+		\end{column}
+		\begin{column}{0.48\textwidth}
+			\centering
+			\includegraphics[page=18,width=\textwidth,height=0.62\textheight,keepaspectratio]{new_main.pdf}
+
+			\vspace{0.15cm}
+			\scriptsize Exemplo de página/documentação do projeto.
+		\end{column}
+	\end{columns}
+\end{frame}
+
+% ============================================================
+% Slide 10: Cronograma
+% ============================================================
+\section{Cronograma}
+\begin{frame}{Cronograma de Execução}
+	\begin{table}
+		\centering
+		\tiny
+		\renewcommand{\arraystretch}{0.8}
+		\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X *{4}{>{\centering\arraybackslash}X}}
+			\toprule
+			\textbf{Atividade / Etapa}                      & \shortstack{\textbf{Até}                                        \\\textbf{04/10}} & \shortstack{\textbf{05/10--}\\\textbf{18/10}} & \shortstack{\textbf{19/10--}\\\textbf{15/11}} & \shortstack{\textbf{16/11--}\\\textbf{07/12}} \\
+			\midrule
+			Relatório Parcial e Cap. 1                      & \textbf{X}               &            &            &            \\
+			Finalização dos Caps. 2 e 3 + Projetos          &                          & \textbf{X} &            &            \\
+			Redação Cap. 4 (ESP32) e Revisão Cap. 5 (C/C++) &                          &            & \textbf{X} &            \\
+			Redação Cap. 6 (Assembly RISC-V)*               &                          &            &            & \textbf{X} \\
+			Revisão Geral e Redação do Relatório Final      &                          &            &            & \textbf{X} \\
+			Apresentação e Entrega Final (30/11 a 07/12)    &                          &            &            & \textbf{X} \\
+			\bottomrule
+		\end{tabularx}
+		\caption{Cronograma ajustado (*Cap. 6 condicionado ao tempo disponível).}
+	\end{table}
+\end{frame}
+
+% ============================================================
+% Slide 11: Detalhamento do Planejamento por Fases
+% ============================================================
+\begin{frame}{Detalhamento do Planejamento ($\approx \text{8 Semanas}$)}
+	\begin{columns}[t]
+		\begin{column}{0.48\textwidth}
+			\textbf{Fase 1 (05/10 a 18/10)}
+			\begin{itemize}
+				\scriptsize
+				\item Pendências do Cap. 1 (figuras e diagramas).
+				\item Curadoria, implementação e documentação de Projetos de circuitos analógicos e digitais.
+				\item Conclusão do Cap. 2 (CMOS) e Cap. 3 (Álgebra Booleana).
+			\end{itemize}
+
+			\vspace{0.3cm}
+			\textbf{Fase 2 (19/10 a 15/11)}
+			\begin{itemize}
+				\scriptsize
+				\item Redação do Cap. 4 (Arquitetura ESP32).
+				\item Revisão e reescrita do Cap. 5 (C/C++ Embarcado).
+			\end{itemize}
+		\end{column}
+
+		\begin{column}{0.48\textwidth}
+			\textbf{Fase 3 (16/11 a 29/11)}
+			\begin{itemize}
+				\scriptsize
+				\item Redação do Cap. 6 (Assembly RISC-V)*.
+				\item Revisão técnica/pedagógica global.
+				\item Compilação do Relatório Final.
+			\end{itemize}
+
+			\vspace{0.3cm}
+			\textbf{Fase 4 (30/11 a 07/12)}
+			\begin{itemize}
+				\scriptsize
+				\item Submissão do Relatório Final.
+				\item Apresentação da Disciplina.
+			\end{itemize}
+		\end{column}
+	\end{columns}
+	\vfill
+	\centering
+	\tiny *Redação do Capítulo 6 condicionada à disponibilidade de tempo.
+\end{frame}
+
+\section{Agradecimentos}
+\begin{frame}{Agradecimentos}
+	\begin{itemize}
+		\item \textbf{Instituição}: Instituto Federal do Paraná (IFPR) -- Campus Pinhais, pela infraestrutura e incentivo à extensão.
+		\item \textbf{Colaboradores}: Professor Alvaro Rogério Cantieri.
+	\end{itemize}
+\end{frame}
+
+\end{document}

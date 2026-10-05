@@ -1,0 +1,177 @@
+\documentclass[12pt,a4paper]{article}
+
+% --- Pacotes Essenciais ---
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{amsmath, amsfonts, amssymb}
+\usepackage{graphicx}
+\usepackage{geometry}
+\usepackage{hyperref}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{setspace}
+
+% --- Margens Padrão ABNT ---
+\geometry{left=3cm, right=2cm, top=3cm, bottom=2cm}
+
+% --- Espaçamento Padrão ABNT ---
+\setstretch{1.5}
+
+% --- Configuração do Cabeçalho (Header) ---
+\pagestyle{fancy}
+\fancyhf{} % Limpa todos os campos de cabeçalho e rodapé
+% ATENÇÃO: Certifique-se de ter os arquivos 'ifpr_logo.png' e 'mec_logo.png' na mesma pasta
+\lhead{\includegraphics[height=1.5cm]{ifpr_logo.png}} % Logo do IFPR à esquerda
+\rhead{\includegraphics[height=1.5cm]{minis-educ.jpeg}} % Logo do MEC à direita
+\renewcommand{\headrulewidth}{0pt} % Sem linha divisora
+\setlength{\headheight}{50pt} % Ajuste da altura para não sobrepor o texto
+
+% --- Configuração para blocos de código ---
+\lstset{
+    language=C++,
+    basicstyle=\ttfamily\small,
+    keywordstyle=\color{blue},
+    commentstyle=\color{green!50!black},
+    stringstyle=\color{red!50!brown},
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    stepnumber=1,
+    numbersep=10pt,
+    showspaces=false,
+    showstringspaces=false,
+    frame=single,
+    rulecolor=\color{black!30!white},
+    tabsize=4,
+    breaklines=true,
+    breakatwhitespace=true,
+    captionpos=b,
+    inputencoding=utf8,
+    extendedchars=true
+}
+
+
+% ============================================================
+% INÍCIO DO DOCUMENTO
+% ============================================================
+\begin{document}
+
+% --- CAPA ---
+\begin{titlepage}
+    \thispagestyle{empty} % Sem cabeçalho/rodapé na capa
+    \begin{center}
+        {\large INSTITUTO FEDERAL DO PARANÁ \par}
+        {\large CURSO BACHARELADO EM CIÊNCIA DA COMPUTAÇÃO \par}
+
+        \vspace{5cm}
+
+        {\large KAUAN DA ROSA PAULINO \par}
+
+        \vspace{4cm}
+
+        {\Large \textbf{PROPOSTA DE DESENVOLVIMENTO DE ATIVIDADES DE EXTENSÃO} \par}
+
+        \vfill
+
+        {\large PINHAIS \par}
+        {\large 2026 \par}
+    \end{center}
+\end{titlepage}
+
+% --- CONTRACAPA ---
+\begin{titlepage}
+    \thispagestyle{empty} % Sem cabeçalho/rodapé na contracapa
+    \begin{center}
+        {\large KAUAN DA ROSA PAULINO \par}
+
+        \vspace{6cm}
+
+        {\Large \textbf{PROPOSTA DE DESENVOLVIMENTO DE ATIVIDADES DE EXTENSÃO} \par}
+
+        \vspace{3cm}
+
+        % Caixa de texto alinhada à direita conforme padrão ABNT
+        \begin{flushright}
+            \begin{minipage}{0.5\textwidth}
+                \normalsize \setstretch{1.0} % Espaçamento simples na caixa de texto
+                Proposta de atividades extensionistas, apresentado à disciplina de Práticas de Extensão I, do curso de Bacharelado em Ciência da Computação do Instituto Federal do Paraná, Campus Pinhais, sob a orientação do professor Guilherme Werneck de Oliveira.
+            \end{minipage}
+        \end{flushright}
+
+        \vfill
+
+        {\large PINHAIS \par}
+        {\large 2026 \par}
+    \end{center}
+\end{titlepage}
+
+\section{Introdução}
+O presente documento constitui o relatório parcial das atividades vinculadas ao projeto de extensão voltado à elaboração do material didático intitulado ``Eletricidade, Semicondutores e Lógica Digital: Notas de Uma Introdução Prática''. Este projeto tem como propósito suprir a lacuna teórica na transição entre a física do hardware (nível subatômico e elétrico) e as abstrações lógicas de alto nível na Ciência da Computação. O material visa atender calouros, estudantes de áreas afins e a comunidade externa, oferecendo uma ponte sólida entre conceitos como a Lei de Ohm, tecnologia CMOS e a arquitetura de microcontroladores modernos, como o ESP32 e a arquitetura RISC-V.
+
+\section{Objetivos}
+
+\subsection{Objetivo Geral}
+Elaborar e estruturar um material didático aprofundado que conecte os conceitos teóricos fundamentais de eletricidade com a prática de eletrônica digital, circuitos combinacionais e programação embarcada, facilitando o aprendizado de estudantes interessados no desenvolvimento de hardware e sistemas de baixo nível.
+
+\subsection{Objetivos Específicos}
+\begin{itemize}
+    \item Realizar o levantamento bibliográfico sobre conceitos de circuitos, corrente, tensão e lógica digital;
+    \item Estruturar o conteúdo de maneira didática e sequencial, dividido em seis capítulos principais;
+    \item Redigir os capítulos com rigor teórico e prático, utilizando a formatação tipográfica da plataforma \LaTeX;
+    \item Elaborar exemplos práticos de integração com o microcontrolador ESP32 e fundamentos de programação em \textit{assembly} RISC-V;
+    \item Proceder com a revisão técnica e pedagógica do conteúdo produzido ao final da redação.
+\end{itemize}
+
+\section{Metodologia e Ferramentas}
+A elaboração da apostila adota um fluxo de trabalho técnico e versionado. Todo o material está sendo redigido em \LaTeX, garantindo uma formatação de nível profissional para equações matemáticas e diagramas de circuitos integrados (mediante o uso de pacotes como \texttt{circuitikz} e \texttt{pgfplots}). O controle de versão do projeto é gerenciado via Git, refletindo o avanço frequente do projeto. Além disso, as referências bibliográficas estão sendo rigorosamente estruturadas em formato BibTeX, com foco em literaturas consolidadas de eletrônica, \textit{datasheets} de fabricantes e documentação técnica.
+
+\section{Progresso das Atividades}
+Até o presente momento, que compreende a entrega deste Relatório Parcial, as fases de preparação e estruturação inicial foram concluídas com êxito. O desenvolvimento segue o cronograma estipulado, apresentando os seguintes avanços:
+
+\subsection{Atividades Concluídas (Semanas 1 e 2)}
+\begin{itemize}
+    \item Definição do escopo e do título da apostila, além da criação da estrutura de diretórios e versionamento do repositório;
+    \item Configuração do ambiente base em \LaTeX, incorporando os pacotes gráficos necessários e adaptando definições de cores e estilos para blocos de código (C/C++ e RISC-V);
+    \item Criação dos arquivos base (\textit{templates}) e mapeamento da arquitetura para os seis capítulos planejados;
+    \item Revisão e atualização do arquivo de bibliografia (\texttt{referencias.bib}), categorizando livros fundamentais, artigos, manuais técnicos e tutoriais.
+\end{itemize}
+
+\subsection{Atividades em Andamento}
+Atualmente, o projeto encontra-se na fase de migração, redação e aprofundamento do conteúdo teórico inicial. Os Capítulos 1 (Eletricidade e Circuitos Elétricos), 2 (Semicondutores e Transistores) e 3 (Portas Lógicas e Circuitos Combinacionais) estão em pleno processo de estruturação e revisão. A introdução temática e a caracterização da fronteira entre sinais analógicos e digitais já foram redigidas e adaptadas para a arquitetura final do documento.
+
+\subsection{Próximas Etapas Planejadas}
+As etapas subsequentes focarão no aprofundamento dos capítulos voltados a sistemas embarcados (Capítulos 4 a 6). Estes incluirão o detalhamento da arquitetura do ESP32, as práticas de programação em C/C++ (com \textit{FreeRTOS} e leituras de GPIO) e a introdução direta à arquitetura RISC-V. A etapa final do cronograma envolverá a revisão técnica global, assegurando a consistência pedagógica e a validação de todos os diagramas e códigos-fonte inseridos.
+
+\section{Cronograma de Execução}
+A Tabela \ref{tab:cronograma} apresenta o cronograma simplificado com a distribuição das principais atividades previstas e executadas para o desenvolvimento desta proposta extensionista.
+
+\begin{table}[htpb]
+    \centering
+    \caption{Cronograma das principais atividades do projeto de extensão.}
+    \label{tab:cronograma}
+    \vspace{0.2cm}
+    \begin{tabular}{|l|c|c|c|}
+        \hline
+        \textbf{Atividade}                            & \textbf{Semanas 1-2} & \textbf{Semanas 3-6} & \textbf{Semanas 7-9} \\ \hline
+        Pesquisa bibliográfica e definição do sumário & X                    &                      &                      \\ \hline
+        Redação dos capítulos fundamentais            &                      & X                    &                      \\ \hline
+        Revisão técnica e pedagógica                  &                      &                      & X (Sem 7-8)          \\ \hline
+        Finalização e formatação da apostila          &                      &                      & X (Sem 9)            \\ \hline
+    \end{tabular}
+    \vspace{0.2cm} \\
+    \raggedright \small{Fonte: Autoria própria (2026).}
+\end{table}
+
+\newpage
+
+% ============================================================
+% REFERÊNCIAS
+% ============================================================
+% Define o estilo ABNT (requer o pacote abntex2cite ou uso básico se preferir)
+% Como estamos num article comum, podemos usar o estilo plain ou associar abntex
+\bibliographystyle{plain} % Troque para abntex2-alf caso esteja compilando com pacote abntex2cite
+\bibliography{referencias}
+
+\end{document}
