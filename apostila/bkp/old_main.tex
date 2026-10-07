@@ -1,241 +1,3 @@
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% Notas de Aula e de Prática: Introdução a Sistemas Embarcados
-% Tópicos: 
-%   - Tratamento de Eventos Externos - Polling vs. Interrupção
-% Autor: Kauan da Rosa Paulino
-% PROFESSOR GUIA: Álvaro Cantieri
-% DATA: \today
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-
-\documentclass[a4paper, 12pt]{article}
-
-% --- PACOTES ESSENCIAIS ---
-\usepackage[utf8]{inputenc}
-\usepackage[T1]{fontenc}
-\usepackage[brazil]{babel}
-\usepackage{geometry}
-\usepackage{graphicx}
-\usepackage{tabularx}
-\usepackage{hyperref}
-\usepackage{xcolor}
-\usepackage{listings}
-\usepackage{amsmath}
-\usepackage{tikz}
-\usepackage{circuitikz} % Para desenhar circuitos lógicos
-\usepackage{array}      % Para melhor controle de tabelas
-
-% --- CONFIGURAÇÕES DO DOCUMENTO ---
-\geometry{a4paper, margin=2.5cm}
-\hypersetup{
-    colorlinks=true,
-    linkcolor=blue,
-    filecolor=magenta,      
-    urlcolor=cyan,
-}
-
-% --- CONFIGURAÇÃO DO AMBIENTE DE CÓDIGO (LISTINGS) ---
-\definecolor{codegreen}{rgb}{0,0.6,0}
-\definecolor{codegray}{rgb}{0.5,0.5,0.5}
-\definecolor{codepurple}{rgb}{0.58,0,0.82}
-\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
-
-\lstdefinestyle{mystyle}{
-    backgroundcolor=\color{backcolour},   
-    commentstyle=\color{codegreen},
-    keywordstyle=\color{magenta},
-    numberstyle=\tiny\color{codegray},
-    stringstyle=\color{codepurple},
-    basicstyle=\footnotesize\ttfamily,
-    breakatwhitespace=false,         
-    breaklines=true,                 
-    captionpos=b,                    
-    keepspaces=true,                 
-    numbers=left,                    
-    numbersep=5pt,                  
-    showspaces=false,                
-    showstringspaces=false,
-    showtabs=false,                  
-    tabsize=2
-}
-\lstset{style=mystyle}
-
-% --- TÍTULO ---
-\title{
-    \textbf{Compêndio de Estudos: Introdução a Sistemas Embarcados} \\
-    \large Prática com ESP32
-}
-\author{Kauan da Rosa Paulino}
-\date{\today}
-
-% --- INÍCIO DO DOCUMENTO ---
-\begin{document}
-
-\maketitle
-
-\begin{abstract}
-    Este documento apresenta um compilado de anotações e relatórios práticos desenvolvidos por Kauan da Rosa Paulino durante a disciplina de Introdução a Sistemas Embarcados, no curso de Bacharelado em Ciência da Computação. A fundamentação teórica baseia-se na bibliografia principal de Almeida et al. (2016) e nos materiais instrucionais do Prof. Dr. Álvaro Rogério Cantieri, complementados por referências técnicas de plataformas como MakerHero e The Engineering Projects. O trabalho documenta a implementação de projetos práticos com o microcontrolador ESP32, integrando conceitos de linguagem C/C++, arquitetura de hardware e Internet das Coisas (IoT) em um portfólio técnico e acadêmico.
-\end{abstract}
-
-\newpage
-\tableofcontents
-
-\newpage
-\part{Fundamentos de Eletricidade e Eletrônica Digital e Desenvolvimento com Arduino IDE}
-Nesta parte do compêndio, exploraremos os conceitos fundamentais de sistemas embarcados, com foco na aplicação prática utilizando o microcontrolador ESP32. Com intuito de reforçar os pilares teóricos anteriores à ciência da computação, o capítulo inicial revisita os conceitos básicos de eletricidade e eletrônica digital, essenciais para o entendimento do funcionamento dos microcontroladores e seus periféricos. Seguiremos com uma revisão detalhada dos circuitos lógicos combinacionais, incluindo a implementação de um decodificador BCD para display de 7 segmentos, conforme proposto na atividade de revisão da disciplina. Em seguida, introduziremos os sistemas embarcados, destacando suas características, aplicações e a arquitetura do ESP32. Finalmente, abordaremos o ambiente de desenvolvimento Arduino IDE, detalhando sua configuração, principais bibliotecas e técnicas de programação específicas para o ESP32.
-\newpage
-
-\section{Grandezas Fundamentais: A Energia que Move o Bit}
-
-Considerando que muitos alunos ingressantes podem não ter uma base sólida em eletricidade, esta seção revisita os conceitos essenciais que fundamentam o funcionamento dos sistemas embarcados. Para isso, abordaremos as três grandezas elétricas fundamentais: Tensão (V), Corrente (I) e Resistência (R), e suas inter-relações através da Lei de Ohm e da Lei de Joule que englobam a Eletrodinâmica Fundamental e passar por Campo magnético, Indutância, Transformadores e Motores que fazem parte de Eletromagnetismo e Conversão. Uma questão que deve sondar essa seção é: Considerando que o ESP32 opera normalmente a 3.3V e os seus pinos de saída têm um limite de corrente (geralmente em torno de 20mA a 40mA), o que aconteceria com a Potência dissipada e com o componente se tentássemos ligar um motor que exige 500mA diretamente num pino GPIO?
-Essa questão servirá como um gancho para discutir a importância do dimensionamento correto dos circuitos e a necessidade de componentes adicionais, como transistores ou drivers, para controlar cargas maiores. 
-
-\subsection{Introdução - A Física da Coisa}
-
-``[...] In the case of science, I think that one of the things that make it very difficult is it takes a lot of imagination. It's very hard to imagine all the crazy things that things really are like.'' - \cite{feynman1983}
-
-``A física abrange o pequeno e o grande, o velho e o novo. Dos átomos até as galáxias, dos circuitos elétricos até a aerodinâmica, a física é parte integrante do mundo que nos cerca.'' - \cite{young2009fisica3}
-
-Com essas afirmações é que dou início a esse capítulo que trata de um dos pilares da Computação e Engenharia Elétrica e Eletrônica. Feynman nos lembra da importância da imaginação para compreender os fenômenos físicos, enquanto Young destaca a abrangência da física em diversos aspectos do mundo. Juntos, eles nos inspiram a explorar os fundamentos da eletricidade e eletrônica digital com curiosidade e criatividade. É importante ressaltar que, embora a disciplina de Introdução a Sistemas Embarcados esteja inserida no curso de Ciência da Computação, o entendimento dos princípios físicos subjacentes é crucial para o desenvolvimento eficaz de sistemas embarcados. A eletricidade e a eletrônica digital formam a base sobre a qual os microcontroladores operam, e uma compreensão sólida desses conceitos é essencial para projetar, implementar e solucionar problemas em sistemas embarcados.
-
-\subsection{Carga Elétrica: A Origem de Tudo}
-
-A eletricidade, em sua essência, resulta da interação entre \textbf{cargas elétricas}. Toda matéria é constituída por átomos, que por sua vez são formados por partículas subatômicas: prótons (carga positiva), nêutrons (neutros) e elétrons (carga negativa). A carga elétrica é uma propriedade fundamental dessas partículas \cite{young2009fisica3}. É importante entender que a carga elétrica é quantizada, ou seja, existe em unidades discretas. Outro fato relevante é que é essa propriedade que permite a existência de forças elétricas entre partículas carregadas, dando origem aos fenômenos eletromagnéticos que ocorrem em nosso cotidiano e são explorados em sistemas embarcados.
-
-A menor unidade de carga elétrica que podemos encontrar isoladamente é a carga elementar, denotada por $e$, e possui valor aproximado de:
-\begin{equation}
-    e = 1{,}602 \times 10^{-19} \text{ C (Coulombs)}
-\end{equation}
-
-Duas propriedades fundamentais regem o comportamento das cargas elétricas:
-
-\begin{itemize}
-    \item \textbf{Quantização:} A carga elétrica é quantizada, ou seja, qualquer carga observada na natureza é um múltiplo inteiro da carga elementar: $q = n \cdot e$, onde $n$ é um número inteiro \cite{tipler2006fisica2}.
-    \item \textbf{Conservação:} A carga elétrica total de um sistema isolado permanece constante. Cargas não são criadas nem destruídas, apenas transferidas entre corpos.
-\end{itemize}
-
-\subsubsection{Materiais e Condutividade}
-
-A classificação dos materiais quanto à sua capacidade de conduzir corrente elétrica é crucial para a eletrônica:
-
-\begin{itemize}
-    \item \textbf{Condutores:} Materiais como cobre e alumínio possuem elétrons livres que se movem facilmente. São usados em fios e trilhas de circuitos.
-    \item \textbf{Isolantes (ou dielétricos ou ainda maus condutores):} Materiais como vidro e plástico têm elétrons fortemente ligados aos átomos, impedindo o fluxo de corrente. No geral são usados para proteger e separar condutores. Quando falamos de dielétricos, estamos falando de materiais que podem ser polarizados por um campo elétrico, armazenando energia elétrica. São usados em capacitores \cite{tipler2006fisica2}.
-    \item \textbf{Semicondutores:} Materiais como silício e germânio têm propriedades intermediárias e controláveis. São a base dos transistores e microcontroladores modernos, incluindo o ESP32.
-\end{itemize}
-
-\subsection{Lei de Coulomb: A Força entre Cargas}
-
-Cargas elétricas exercem forças umas sobre as outras, mesmo sem contato físico. A \textbf{Lei de Coulomb}, formulada por Charles-Augustin de Coulomb no século XVIII, onde o cientista usa uma balança de torção para medir a força entre cargas elétricas. Com o experimento é demonstrado que, havendo uma distância $r$ entre as cargas $q_1$ e $q_2$, o módulo $F$ da força que qualquer uma dela exerce sobre a outra é dado por
-
-\begin{equation}
-    F = k \frac{|q_1 \cdot q_2|}{r^2}
-\end{equation}
-
-onde:
-\begin{itemize}
-    \item $F$ é a força elétrica entre as cargas (em Newtons, N)
-    \item $q_1$ e $q_2$ são as magnitudes das cargas (em Coulombs, C)
-    \item $r$ é a distância entre as cargas (em metros, m)
-    \item $k$ é a constante eletrostática ($k \approx 9 \times 10^9$ N·m²/C²)
-\end{itemize}
-
-\textbf{Interpretação:} Cargas de mesmo sinal se repelem, enquanto cargas de sinais opostos se atraem. A força diminui com o quadrado da distância — dobrar a distância reduz a força a um quarto do valor original \cite{young2009fisica3}.
-
-
-
-\subsection{Campo Elétrico: A Influência no Espaço}
-
-Como uma carga pode exercer força sobre outra à distância, sem contato direto? O conceito de \textbf{campo elétrico} foi introduzido para resolver essa questão. Uma carga cria ao seu redor uma perturbação no espaço — um campo — que interage com outras cargas.
-
-O campo elétrico $\vec{E}$ em um ponto é definido como a força por unidade de carga que seria exercida sobre uma carga de prova $q_0$ colocada nesse ponto:
-
-\begin{equation}
-    \vec{E} = \frac{\vec{F}}{q_0}
-\end{equation}
-
-Para uma carga pontual $q$, o campo elétrico a uma distância $r$ é:
-
-\begin{equation}
-    E = k \frac{|q|}{r^2}
-\end{equation}
-
-O campo elétrico nos permite pensar em termos de uma ``influência'' que permeia o espaço, preparando o caminho para o conceito de potencial elétrico e, finalmente, tensão.
-
-\subsection{Potencial Elétrico e Tensão (V): A ``Pressão'' Elétrica}
-
-Assim como água flui de regiões de alta pressão para baixa pressão, cargas elétricas se movem de regiões de alto potencial para baixo potencial. O \textbf{potencial elétrico} $V$ em um ponto é a energia potencial elétrica por unidade de carga naquele ponto.
-
-A \textbf{diferença de potencial} (ddp), ou \textbf{tensão elétrica}, entre dois pontos A e B é o trabalho necessário para mover uma unidade de carga de A para B:
-
-\begin{equation}
-    V_{AB} = V_B - V_A = \frac{W_{AB}}{q}
-\end{equation}
-
-onde $W_{AB}$ é o trabalho realizado e $q$ é a carga deslocada. A unidade de tensão é o \textbf{Volt} (V), definido como 1 Joule por Coulomb (1 V = 1 J/C).
-
-\subsubsection{Tensão no ESP32}
-
-O ESP32 opera com uma tensão de alimentação de \textbf{3,3V}, diferentemente de muitos Arduinos que operam a 5V. Isso significa que:
-\begin{itemize}
-    \item Os pinos GPIO fornecem 3,3V quando em nível lógico ALTO (HIGH).
-    \item Componentes projetados para 5V podem não funcionar corretamente ou até danificar o ESP32.
-    \item Conversores de nível (level shifters) são necessários para interface com dispositivos de 5V.
-\end{itemize}
-
-\subsubsection{Limites de Corrente no ESP32}
-
-Cada pino GPIO do ESP32 tem um limite de corrente de aproximadamente \textbf{20mA a 40mA}. Exceder esse limite pode:
-\begin{itemize}
-    \item Danificar permanentemente o pino GPIO.
-    \item Causar aquecimento excessivo do microcontrolador.
-    \item Levar à instabilidade do sistema ou falha total.
-\end{itemize}
-
-\subsection{Corrente Elétrica (I): O Fluxo de Cargas}
-
-Se a tensão é a ``pressão'', a \textbf{corrente elétrica} é o ``fluxo'' resultante. Corrente elétrica é o movimento ordenado de cargas elétricas através de um condutor. Formalmente:
-
-\begin{equation}
-    I = \frac{\Delta Q}{\Delta t}
-\end{equation}
-
-onde $\Delta Q$ é a quantidade de carga que atravessa uma seção transversal do condutor no intervalo de tempo $\Delta t$. A unidade de corrente é o \textbf{Ampère} (A), definido como 1 Coulomb por segundo (1 A = 1 C/s).
-
-\textbf{Convenção:} Por convenção histórica, a direção da corrente elétrica é a direção do fluxo de cargas \textit{positivas}, oposta ao movimento real dos elétrons (que são negativos).
-
-\subsubsection{Limites de Corrente no ESP32}
-
-Cada pino GPIO do ESP32 tem um limite de corrente de aproximadamente \textbf{20mA a 40mA}. Exceder esse limite pode:
-\begin{itemize}
-    \item Danificar permanentemente o pino GPIO.
-    \item Causar aquecimento excessivo do microcontrolador.
-    \item Levar à instabilidade do sistema ou falha total.
-\end{itemize}
-
-Para cargas que exigem mais corrente (LEDs de alta potência, motores, relés), é necessário usar componentes intermediários como transistores, MOSFETs ou drivers dedicados.
-
-\subsection{Resistência (R) e a Lei de Ohm}
-
-Todo material oferece alguma \textbf{resistência} ao fluxo de corrente elétrica. A resistência $R$ quantifica essa oposição e é medida em \textbf{Ohms} ($\Omega$).
-
-A relação fundamental entre tensão, corrente e resistência é expressa pela \textbf{Lei de Ohm}:
-
-\begin{equation}
-    V = R \cdot I
-\end{equation}
-
-Esta equação simples, mas poderosa, nos permite calcular qualquer uma das três grandezas conhecendo as outras duas.
-
-\subsubsection{Exemplo Prático: Dimensionamento de Resistor para LED}
-
-Um LED típico vermelho requer aproximadamente 20mA e tem uma queda de tensão de cerca de 2V. Para ligá-lo ao ESP32 (3,3V), precisamos de um resistor limitador:
-
-\begin{align}
-    V_R &= V_{GPIO} - V_{LED} = 3{,}3\text{V} - 2\text{V} = 1{,}3\text{V} \\
-    R &= \frac{V_R}{I} = \frac{1{,}3\text{V}}{0{,}02\text{A}} = 65\,\Omega
-\end{align}
-
-Na prática, usaríamos um resistor comercial de 68$\Omega$ ou 100$\Omega$.
 
 \subsection{Potência e a Lei de Joule}
 
@@ -248,8 +10,8 @@ Quando uma corrente elétrica atravessa um condutor com resistência, energia é
 Combinando com a Lei de Ohm, obtemos formas alternativas:
 
 \begin{align}
-    P &= R \cdot I^2 \\
-    P &= \frac{V^2}{R}
+    P & = R \cdot I^2   \\
+    P & = \frac{V^2}{R}
 \end{align}
 
 Estas são expressões da \textbf{Lei de Joule}, que quantifica a potência dissipada por efeito Joule (aquecimento resistivo).
@@ -260,15 +22,15 @@ Agora podemos responder à questão proposta no início desta seção. Vejamos o
 
 \textbf{Capacidade máxima do GPIO do ESP32:}
 \begin{align}
-    V_{GPIO} &= 3{,}3\text{V} \\
-    I_{max} &= 40\text{mA} = 0{,}04\text{A} \\
-    P_{max} &= V \times I = 3{,}3 \times 0{,}04 = 0{,}132\text{W}
+    V_{GPIO} & = 3{,}3\text{V}                                      \\
+    I_{max}  & = 40\text{mA} = 0{,}04\text{A}                       \\
+    P_{max}  & = V \times I = 3{,}3 \times 0{,}04 = 0{,}132\text{W}
 \end{align}
 
 \textbf{Demanda do motor:}
 \begin{align}
-    I_{motor} &= 500\text{mA} = 0{,}5\text{A} \\
-    P_{motor} &= 3{,}3 \times 0{,}5 = 1{,}65\text{W}
+    I_{motor} & = 500\text{mA} = 0{,}5\text{A}        \\
+    P_{motor} & = 3{,}3 \times 0{,}5 = 1{,}65\text{W}
 \end{align}
 
 \textbf{Análise:}
@@ -378,18 +140,18 @@ O primeiro passo em qualquer projeto de circuito combinacional é traduzir os re
     \renewcommand{\arraystretch}{1.2}
     \begin{tabular}{|c|cccc|ccccccc|}
         \hline
-        \textbf{Dígito} & \textbf{D} & \textbf{C} & \textbf{B} & \textbf{A} & \textbf{a} & \textbf{b} & \textbf{c} & \textbf{d} & \textbf{e} & \textbf{f} & \textbf{g} \\ \hline
-        0 & 0 & 0 & 0 & 0 & 1 & 1 & 1 & 1 & 1 & 1 & 0 \\
-        1 & 0 & 0 & 0 & 1 & 0 & 1 & 1 & 0 & 0 & 0 & 0 \\
-        2 & 0 & 0 & 1 & 0 & 1 & 1 & 0 & 1 & 1 & 0 & 1 \\
-        3 & 0 & 0 & 1 & 1 & 1 & 1 & 1 & 1 & 0 & 0 & 1 \\
-        4 & 0 & 1 & 0 & 0 & 0 & 1 & 1 & 0 & 0 & 1 & 1 \\
-        5 & 0 & 1 & 0 & 1 & 1 & 0 & 1 & 1 & 0 & 1 & 1 \\
-        6 & 0 & 1 & 1 & 0 & 1 & 0 & 1 & 1 & 1 & 1 & 1 \\
-        7 & 0 & 1 & 1 & 1 & 1 & 1 & 1 & 0 & 0 & 0 & 0 \\
-        8 & 1 & 0 & 0 & 0 & 1 & 1 & 1 & 1 & 1 & 1 & 1 \\
-        9 & 1 & 0 & 0 & 1 & 1 & 1 & 1 & 1 & 0 & 1 & 1 \\ \hline
-        10-15 & \multicolumn{4}{c|}{(Inválido)} & X & X & X & X & X & X & X \\ \hline
+        \textbf{Dígito} & \textbf{D}                      & \textbf{C} & \textbf{B} & \textbf{A} & \textbf{a} & \textbf{b} & \textbf{c} & \textbf{d} & \textbf{e} & \textbf{f} & \textbf{g} \\ \hline
+        0               & 0                               & 0          & 0          & 0          & 1          & 1          & 1          & 1          & 1          & 1          & 0          \\
+        1               & 0                               & 0          & 0          & 1          & 0          & 1          & 1          & 0          & 0          & 0          & 0          \\
+        2               & 0                               & 0          & 1          & 0          & 1          & 1          & 0          & 1          & 1          & 0          & 1          \\
+        3               & 0                               & 0          & 1          & 1          & 1          & 1          & 1          & 1          & 0          & 0          & 1          \\
+        4               & 0                               & 1          & 0          & 0          & 0          & 1          & 1          & 0          & 0          & 1          & 1          \\
+        5               & 0                               & 1          & 0          & 1          & 1          & 0          & 1          & 1          & 0          & 1          & 1          \\
+        6               & 0                               & 1          & 1          & 0          & 1          & 0          & 1          & 1          & 1          & 1          & 1          \\
+        7               & 0                               & 1          & 1          & 1          & 1          & 1          & 1          & 0          & 0          & 0          & 0          \\
+        8               & 1                               & 0          & 0          & 0          & 1          & 1          & 1          & 1          & 1          & 1          & 1          \\
+        9               & 1                               & 0          & 0          & 1          & 1          & 1          & 1          & 1          & 0          & 1          & 1          \\ \hline
+        10-15           & \multicolumn{4}{c|}{(Inválido)} & X          & X          & X          & X          & X          & X          & X                                                 \\ \hline
     \end{tabular}
 \end{table}
 
@@ -534,9 +296,9 @@ Três conceitos são essenciais para entender o PWM:
 
 \begin{itemize}
     \item \textbf{Frequência:} É a rapidez com que o sinal alterna entre HIGH e LOW. É medida em Hertz (Hz). Uma frequência alta (e.g., 5000 Hz) torna a comutação imperceptível para a maioria das aplicações.
-    
+
     \item \textbf{Duty Cycle (Ciclo de Trabalho):} É a porcentagem de tempo que o sinal permanece em nível ALTO dentro de um único período. Este é o parâmetro que efetivamente controla a potência. Um \textit{duty cycle} de 0\% significa que o sinal está sempre desligado; 100\% significa que está sempre ligado; e 50\% significa que ele passa metade do tempo ligado e metade desligado, entregando 50\% da potência total.
-    
+
     \item \textbf{Resolução:} É o número de ``passos'' ou ``degraus'' que o \textit{duty cycle} pode assumir. É medida em bits. Uma resolução de 8 bits, por exemplo, nos dá $2^8 = 256$ passos, permitindo que o \textit{duty cycle} varie de 0 a 255.
 \end{itemize}
 
@@ -548,11 +310,11 @@ O periférico LEDC do ESP32 é bastante flexível, possuindo 16 canais independe
 
 \begin{enumerate}
     \item \texttt{ledcSetup(channel, freq, resolution)}: Configura um canal PWM.
-    \begin{itemize}
-        \item \texttt{channel}: O canal a ser usado (0 a 15).
-        \item \texttt{freq}: A frequência do sinal em Hz.
-        \item \texttt{resolution}: A resolução em bits (1 a 16).
-    \end{itemize}
+          \begin{itemize}
+              \item \texttt{channel}: O canal a ser usado (0 a 15).
+              \item \texttt{freq}: A frequência do sinal em Hz.
+              \item \texttt{resolution}: A resolução em bits (1 a 16).
+          \end{itemize}
     \item \texttt{ledcAttachPin(pin, channel)}: Associa o canal já configurado a um pino GPIO.
     \item \texttt{ledcWrite(channel, dutyCycle)}: Define o \textit{duty cycle} do canal. O valor de \texttt{dutyCycle} varia de 0 até $2^{\text{resolution}} - 1$.
 \end{enumerate}
@@ -595,9 +357,9 @@ Usando a mesma analogia, seria como o professor pedir aos alunos que, caso tenha
 
 Quando uma interrupção é acionada, o processador executa uma função específica chamada \textbf{Rotina de Serviço de Interrupção} (ou \textit{Interrupt Service Routine} - ISR). É crucial que uma ISR seja \textbf{o mais rápida e curta possível}, pois, enquanto ela executa, o programa principal fica pausado.
 
-Um exemplo prático é o de um \textbf{teclado de computador}.  
-Em vez de o processador ficar constantemente varrendo todas as teclas para verificar se alguma foi pressionada, cada tecla está conectada a um circuito que gera um \textit{evento de interrupção} quando é acionada.  
-Assim, somente no instante em que a tecla é pressionada é que o processador é avisado, podendo interromper suas atividades atuais para tratar a entrada.  
+Um exemplo prático é o de um \textbf{teclado de computador}.
+Em vez de o processador ficar constantemente varrendo todas as teclas para verificar se alguma foi pressionada, cada tecla está conectada a um circuito que gera um \textit{evento de interrupção} quando é acionada.
+Assim, somente no instante em que a tecla é pressionada é que o processador é avisado, podendo interromper suas atividades atuais para tratar a entrada.
 Isso economiza energia e processamento, além de tornar o sistema muito mais responsivo.
 
 \subsubsection{Boas Práticas para uma ISR}
@@ -615,21 +377,21 @@ Com base na documentação de apoio, as seguintes práticas são essenciais:
 \section{Implementações Práticas de Polling e Interrupção com ESP32}
 % -----------------------------------------------------------------------------
 
-Vamos aplicar os conceitos de tratamento de eventos e controle de saídas em dois projetos práticos.  
-No primeiro, exploraremos a técnica de \textbf{polling} para ler o estado de botões e controlaremos o brilho de um LED utilizando um \textbf{PWM gerado via software}.  
+Vamos aplicar os conceitos de tratamento de eventos e controle de saídas em dois projetos práticos.
+No primeiro, exploraremos a técnica de \textbf{polling} para ler o estado de botões e controlaremos o brilho de um LED utilizando um \textbf{PWM gerado via software}.
 No segundo, evoluiremos para uma abordagem mais eficiente, usando \textbf{interrupções} de hardware para a detecção de eventos.
 
 \subsection{Controle de Brilho de LED com PWM via Software}
-Este projeto, baseado na Atividade 04 \cite{atividade_pwm}, tem como objetivo controlar a intensidade luminosa de um LED por meio de dois botões: um para aumentar e outro para diminuir o brilho.  
+Este projeto, baseado na Atividade 04 \cite{atividade_pwm}, tem como objetivo controlar a intensidade luminosa de um LED por meio de dois botões: um para aumentar e outro para diminuir o brilho.
 A principal característica didática desta implementação é a geração do sinal PWM ``manualmente'', via software, e a leitura dos botões através de sondagem contínua (\textit{polling}).
 
 \subsubsection{Circuito Elétrico}
-O circuito utiliza dois botões em configuração de \textbf{pull-up}. Isso significa que, em estado de repouso, os pinos de entrada (GPIOs 2 e 4) leem nível lógico ALTO (HIGH).  
+O circuito utiliza dois botões em configuração de \textbf{pull-up}. Isso significa que, em estado de repouso, os pinos de entrada (GPIOs 2 e 4) leem nível lógico ALTO (HIGH).
 Ao pressionar um botão, o pino correspondente é conectado ao GND, resultando em uma leitura de nível lógico BAIXO (LOW).
 
 \begin{figure}[h!]
     \centering
-    \includegraphics[width=0.8\textwidth]{atividade_screenshot.png} 
+    \includegraphics[width=0.8\textwidth]{atividade_screenshot.png}
     \caption{Circuito do projeto de controle de brilho de LED \cite{sketch_ino}.}
     \label{fig:circuito_pwm_manual}
 \end{figure}
@@ -691,9 +453,9 @@ void loop() {
 \end{lstlisting}
 
 \subsubsection{Análise da Solução}
-A implementação cumpre os requisitos da atividade e demonstra com clareza os conceitos de polling e PWM.  
-Contudo, apresenta limitações: o uso de laços bloqueantes e de \texttt{delayMicroseconds()} impede que o processador execute outras tarefas em paralelo.  
-Para este projeto simples é aceitável, mas em um sistema real — que, por exemplo, precise comunicar-se via Wi-Fi e responder a eventos — essa abordagem falharia.  
+A implementação cumpre os requisitos da atividade e demonstra com clareza os conceitos de polling e PWM.
+Contudo, apresenta limitações: o uso de laços bloqueantes e de \texttt{delayMicroseconds()} impede que o processador execute outras tarefas em paralelo.
+Para este projeto simples é aceitável, mas em um sistema real — que, por exemplo, precise comunicar-se via Wi-Fi e responder a eventos — essa abordagem falharia.
 
 Essas limitações nos levam naturalmente à busca de uma técnica mais eficiente: a \textbf{interrupção de hardware}.
 
@@ -701,7 +463,7 @@ Essas limitações nos levam naturalmente à busca de uma técnica mais eficient
 Nesta segunda implementação, em vez de perguntar incessantemente ao processador se o botão foi pressionado (polling), configuramos o hardware para nos avisar apenas quando o evento ocorre.
 
 \subsubsection{Circuito Elétrico}
-O botão é conectado ao \textbf{GPIO 5}, com um resistor de 10k$\Omega$ em \textit{pull-down}.  
+O botão é conectado ao \textbf{GPIO 5}, com um resistor de 10k$\Omega$ em \textit{pull-down}.
 Assim, em repouso, o pino lê nível lógico BAIXO (LOW). Ao pressionar o botão, o pino é conectado a 3V3, gerando uma borda de subida.
 
 \begin{figure}[h!]
@@ -711,11 +473,11 @@ Assim, em repouso, o pino lê nível lógico BAIXO (LOW). Ao pressionar o botão
     \label{fig:circuito}
 \end{figure}
 
-\subsubsection{Modos de Interrupção no ESP32} 
+\subsubsection{Modos de Interrupção no ESP32}
 O ESP32 suporta múltiplos modos para disparar uma interrupção: \begin{itemize} \item \texttt{RISING}: Dispara na transição de LOW para HIGH (borda de subida). \item \texttt{FALLING}: Dispara na transição de HIGH para LOW (borda de descida). \item \texttt{CHANGE}: Dispara em qualquer mudança de estado. \item \texttt{LOW}: Dispara enquanto o pino estiver em nível baixo. \item \texttt{HIGH}: Dispara enquanto o pino estiver em nível alto. \end{itemize} Para o nosso circuito (Figura \ref{fig:circuito}), o evento de interesse é o pressionar do botão, que causa uma borda de subida. Portanto, o modo ideal é \texttt{RISING}.
 
 \subsubsection{Tratamento de \textit{Debounce}}
-Botões mecânicos geram múltiplos pulsos indesejados ao serem pressionados. Esse efeito, chamado \textit{debounce}, pode disparar várias interrupções para um único acionamento.  
+Botões mecânicos geram múltiplos pulsos indesejados ao serem pressionados. Esse efeito, chamado \textit{debounce}, pode disparar várias interrupções para um único acionamento.
 A solução é simples: ignorar interrupções muito próximas entre si, utilizando \texttt{millis()} para medir o tempo decorrido desde o último acionamento válido.
 
 \subsubsection{Código Comentado}
@@ -1106,19 +868,19 @@ void loop() {
 
 \subsection{Análise Comparativa e Próximos Passos}
 
- % no preâmbulo
+% no preâmbulo
 
 \begin{table}[h!]
-\centering
-\caption{Comparativo entre as abordagens}
-\begin{tabularx}{\linewidth}{|l|X|X|}
-\hline
-\textbf{Critério} & \textbf{Solução Original (\texttt{analogWrite})} & \textbf{Solução Refatorada (\texttt{LEDC})} \\ \hline
-\textbf{Uso da CPU} & Alto (CPU gera os pulsos via software) & Praticamente nulo (Hardware dedicado) \\ \hline
-\textbf{Controle} & Limitado (frequência e resolução fixas) & Total (frequência e resolução configuráveis) \\ \hline
-\textbf{Eficiência} & Menor, pode impactar outras tarefas & Máxima, ideal para projetos complexos \\ \hline
-\textbf{Abstração} & Alta (esconde detalhes do hardware) & Baixa (código é explícito sobre o hardware) \\ \hline
-\end{tabularx}
+    \centering
+    \caption{Comparativo entre as abordagens}
+    \begin{tabularx}{\linewidth}{|l|X|X|}
+        \hline
+        \textbf{Critério}   & \textbf{Solução Original (\texttt{analogWrite})} & \textbf{Solução Refatorada (\texttt{LEDC})}  \\ \hline
+        \textbf{Uso da CPU} & Alto (CPU gera os pulsos via software)           & Praticamente nulo (Hardware dedicado)        \\ \hline
+        \textbf{Controle}   & Limitado (frequência e resolução fixas)          & Total (frequência e resolução configuráveis) \\ \hline
+        \textbf{Eficiência} & Menor, pode impactar outras tarefas              & Máxima, ideal para projetos complexos        \\ \hline
+        \textbf{Abstração}  & Alta (esconde detalhes do hardware)              & Baixa (código é explícito sobre o hardware)  \\ \hline
+    \end{tabularx}
 \end{table}
 
 
@@ -1395,7 +1157,7 @@ O projeto foi prototipado utilizando a plataforma de simulação online Wokwi, e
 \begin{figure}[h!]
     \centering
     % Substitua pelo nome do arquivo do seu screenshot do Wokwi
-    \includegraphics[width=0.9\textwidth]{circuito_ldr.png} 
+    \includegraphics[width=0.9\textwidth]{circuito_ldr.png}
     \caption{Representação do circuito montado na plataforma de simulação Wokwi \cite{sketch_ino}.}
     \label{fig:circuito_ldr_wokwi}
 \end{figure}
@@ -1477,23 +1239,23 @@ O ESP-IDF utiliza uma cadeia de ferramentas (\textit{toolchain}) baseada em linh
 
 \begin{enumerate}
     \item \textbf{Pré-requisitos:} Garanta que o sistema possua as dependências necessárias. O script de instalação do ESP-IDF geralmente verifica isso, mas é uma boa prática ter `git`, `python3`, `pip` e `cmake` instalados.
-    
+
     \item \textbf{Clonar o Repositório do ESP-IDF:} O primeiro passo é obter o framework diretamente de seu repositório no GitHub. É recomendado clonar para um diretório específico, como `~/esp`.
-    \begin{lstlisting}[language=bash]
+          \begin{lstlisting}[language=bash]
 git clone --recursive https://github.com/espressif/esp-idf.git
     \end{lstlisting}
-    
+
     \item \textbf{Instalar as Ferramentas:} Dentro do diretório clonado, há um script que instala a cadeia de compilação (compilador, depurador, etc.).
-    \begin{lstlisting}[language=bash]
+          \begin{lstlisting}[language=bash]
 cd ~/esp/esp-idf
 ./install.sh
     \end{lstlisting}
-    
+
     \item \textbf{Ativar o Ambiente:} Após a instalação, para usar as ferramentas, é preciso exportar suas variáveis de ambiente. Isso é feito com o script `export.sh`.
-    \begin{lstlisting}[language=bash]
+          \begin{lstlisting}[language=bash]
 . $HOME/esp/esp-idf/export.sh
     \end{lstlisting}
-    Para evitar ter que executar este comando a cada nova sessão do terminal, é uma prática comum adicioná-lo ao final do arquivo de configuração do seu shell (e.g., `~/.bashrc` ou `~/.zshrc`).
+          Para evitar ter que executar este comando a cada nova sessão do terminal, é uma prática comum adicioná-lo ao final do arquivo de configuração do seu shell (e.g., `~/.bashrc` ou `~/.zshrc`).
 \end{enumerate}
 
 \subsection{Estrutura de um Projeto ESP-IDF}
@@ -1524,7 +1286,7 @@ O hardware consiste em um sensor LDR e um resistor de 10k$\Omega$ montados em um
 \begin{figure}[h!]
     \centering
     % Lembre-se de fazer o upload desta imagem para o seu projeto Overleaf
-    \includegraphics[width=0.9\textwidth]{circuito_ldr.png} 
+    \includegraphics[width=0.9\textwidth]{circuito_ldr.png}
     \caption{Diagrama do circuito para leitura do LDR e acionamento do LED (mesmo utilizado anteriormente \cite{sketch_ino}).}
     \label{fig:circuito_ldr}
 \end{figure}
@@ -1582,20 +1344,20 @@ Para implementar a lógica de leitura e controle, utilizamos funções específi
 As principais funções utilizadas neste projeto são:
 \begin{itemize}
     \item \textbf{Controle de GPIO (biblioteca \texttt{driver/gpio.h}):}
-    \begin{itemize}
-        \item \texttt{gpio\_set\_direction(gpio\_num\_t pino, gpio\_mode\_t modo)}: Configura um pino específico como entrada ou saída.
-        \item \texttt{gpio\_set\_level(gpio\_num\_t pino, uint32\_t nivel)}: Define o nível lógico de um pino de saída (0 para LOW, 1 para HIGH).
-    \end{itemize}
+          \begin{itemize}
+              \item \texttt{gpio\_set\_direction(gpio\_num\_t pino, gpio\_mode\_t modo)}: Configura um pino específico como entrada ou saída.
+              \item \texttt{gpio\_set\_level(gpio\_num\_t pino, uint32\_t nivel)}: Define o nível lógico de um pino de saída (0 para LOW, 1 para HIGH).
+          \end{itemize}
     \item \textbf{Controle do ADC (biblioteca \texttt{driver/adc.h}):}
-    \begin{itemize}
-        \item \texttt{adc1\_config\_width(adc\_bits\_width\_t bits)}: Define a resolução da conversão. Utilizamos 12 bits (\texttt{ADC\_WIDTH\_BIT\_12}), o que nos dá uma faixa de leitura de 0 a 4095.
-        \item \texttt{adc1\_config\_channel\_atten(adc1\_channel\_t canal, adc\_atten\_t atten)}: Configura um canal específico. A atenuação (\textit{attenuation}) ajusta a faixa de tensão de entrada. Usamos \texttt{ADC\_ATTEN\_DB\_11} para permitir a leitura da faixa completa de 0 a 3.3V.
-        \item \texttt{adc1\_get\_raw(adc1\_channel\_t canal)}: Realiza a leitura do valor analógico no canal especificado e retorna o valor digital "cru" (0-4095).
-    \end{itemize}
+          \begin{itemize}
+              \item \texttt{adc1\_config\_width(adc\_bits\_width\_t bits)}: Define a resolução da conversão. Utilizamos 12 bits (\texttt{ADC\_WIDTH\_BIT\_12}), o que nos dá uma faixa de leitura de 0 a 4095.
+              \item \texttt{adc1\_config\_channel\_atten(adc1\_channel\_t canal, adc\_atten\_t atten)}: Configura um canal específico. A atenuação (\textit{attenuation}) ajusta a faixa de tensão de entrada. Usamos \texttt{ADC\_ATTEN\_DB\_11} para permitir a leitura da faixa completa de 0 a 3.3V.
+              \item \texttt{adc1\_get\_raw(adc1\_channel\_t canal)}: Realiza a leitura do valor analógico no canal especificado e retorna o valor digital "cru" (0-4095).
+          \end{itemize}
     \item \textbf{Controle de Tarefas (biblioteca \texttt{freertos/task.h}):}
-    \begin{itemize}
-        \item \texttt{vTaskDelay(ticks)}: Pausa a tarefa atual por um número específico de "ticks" do sistema operacional. A macro \texttt{portTICK\_PERIOD\_MS} é usada para converter milissegundos em ticks de forma portável, garantindo que o delay seja consistente.
-    \end{itemize}
+          \begin{itemize}
+              \item \texttt{vTaskDelay(ticks)}: Pausa a tarefa atual por um número específico de "ticks" do sistema operacional. A macro \texttt{portTICK\_PERIOD\_MS} é usada para converter milissegundos em ticks de forma portável, garantindo que o delay seja consistente.
+          \end{itemize}
 \end{itemize}
 
 \subsubsection{Mapeamento de Pinos ADC1 do ESP32}
@@ -1609,14 +1371,14 @@ Para projetos futuros, ter uma referência rápida de quais pinos GPIO podem ser
     \begin{tabular}{|c|c|}
         \hline
         \textbf{Pino Físico (GPIO)} & \textbf{Canal ADC1 no ESP-IDF} \\ \hline
-        GPIO36 & \texttt{ADC1\_CHANNEL\_0} \\
-        GPIO37 & \texttt{ADC1\_CHANNEL\_1} \\
-        GPIO38 & \texttt{ADC1\_CHANNEL\_2} \\
-        GPIO39 & \texttt{ADC1\_CHANNEL\_3} \\
-        GPIO32 & \texttt{ADC1\_CHANNEL\_4} \\
-        GPIO33 & \texttt{ADC1\_CHANNEL\_5} \\
-        \textbf{GPIO34} & \texttt{ADC1\_CHANNEL\_6} \\
-        \textbf{GPIO35} & \texttt{ADC1\_CHANNEL\_7} \\ \hline
+        GPIO36                      & \texttt{ADC1\_CHANNEL\_0}      \\
+        GPIO37                      & \texttt{ADC1\_CHANNEL\_1}      \\
+        GPIO38                      & \texttt{ADC1\_CHANNEL\_2}      \\
+        GPIO39                      & \texttt{ADC1\_CHANNEL\_3}      \\
+        GPIO32                      & \texttt{ADC1\_CHANNEL\_4}      \\
+        GPIO33                      & \texttt{ADC1\_CHANNEL\_5}      \\
+        \textbf{GPIO34}             & \texttt{ADC1\_CHANNEL\_6}      \\
+        \textbf{GPIO35}             & \texttt{ADC1\_CHANNEL\_7}      \\ \hline
     \end{tabular}
 \end{table}
 \textit{Nota: É recomendado dar preferência aos pinos do ADC1, pois os pinos do ADC2 podem ser utilizados internamente pelo driver do Wi-Fi, o que pode causar conflitos e leituras imprecisas caso o Wi-Fi esteja ativo.}
@@ -1914,40 +1676,40 @@ Dominar a API I²C do ESP-IDF é um passo crucial para sair do mundo da prototip
 \section{Apêndice: Da Interrupção no ESP32 ao Coração do Linux}
 
 Ao longo desta apostila, exploramos o uso de \textbf{interrupções de hardware} em sistemas embarcados,
-um dos conceitos mais poderosos e fundamentais da computação. 
+um dos conceitos mais poderosos e fundamentais da computação.
 Embora muitas vezes apresentadas em disciplinas de eletrônica digital como
-um recurso para evitar o ineficiente \textit{polling}, as interrupções são na verdade 
+um recurso para evitar o ineficiente \textit{polling}, as interrupções são na verdade
 o alicerce sobre o qual sistemas operacionais complexos como o Linux são construídos
-\cite{ostep, patterson_riscv, sweetman_mips}. 
+\cite{ostep, patterson_riscv, sweetman_mips}.
 
-Neste apêndice, propomos uma ponte conceitual entre o ESP32 — típico representante de sistemas embarcados modernos — 
-e sistemas operacionais de propósito geral como o Linux, mostrando como a mesma ideia escala de um botão físico 
+Neste apêndice, propomos uma ponte conceitual entre o ESP32 — típico representante de sistemas embarcados modernos —
+e sistemas operacionais de propósito geral como o Linux, mostrando como a mesma ideia escala de um botão físico
 até a multitarefa em computadores multiprocessados.
 
 \subsection{A Grande Ideia: Eficiência pela Assincronia}
 
-O valor central da interrupção é a \textbf{eficiência}. 
+O valor central da interrupção é a \textbf{eficiência}.
 Em vez de desperdiçar ciclos de CPU perguntando continuamente “já aconteceu algo?”,
-a CPU foca em suas tarefas principais e só é interrompida quando há um evento relevante 
-(vinda de um pino, de um periférico ou até de uma instrução especial). 
+a CPU foca em suas tarefas principais e só é interrompida quando há um evento relevante
+(vinda de um pino, de um periférico ou até de uma instrução especial).
 Esse princípio está presente tanto em microcontroladores quanto em arquiteturas complexas
 como MIPS, RISC-V e x86 \cite{patterson_riscv, sweetman_mips}.
 
-No ESP32, isso significa não verificar continuamente o estado de um botão (\textit{polling}), 
-mas reagir apenas quando o hardware sinaliza uma borda de subida ou descida no GPIO \cite{esp32tutorial}. 
+No ESP32, isso significa não verificar continuamente o estado de um botão (\textit{polling}),
+mas reagir apenas quando o hardware sinaliza uma borda de subida ou descida no GPIO \cite{esp32tutorial}.
 No Linux, isso significa que a CPU só interrompe a execução de um processo
-quando há uma solicitação explícita (como uma \textit{syscall}), 
+quando há uma solicitação explícita (como uma \textit{syscall}),
 um \textit{tick} de temporizador ou um dispositivo de I/O completando uma operação.
 
 \subsection{Interrupções de Software: As \textit{Syscalls}}
 
 Nos sistemas embarcados, uma ISR trata eventos externos (GPIOs, UARTs, timers).
-Já em sistemas operacionais, encontramos uma analogia direta: 
-as \textbf{chamadas de sistema} (\textit{syscalls}). 
+Já em sistemas operacionais, encontramos uma analogia direta:
+as \textbf{chamadas de sistema} (\textit{syscalls}).
 Um processo em modo usuário não pode acessar diretamente o hardware
-(por exemplo, o disco ou a rede). 
-Assim, quando precisa, ele executa uma instrução especial (\texttt{ecall} em RISC-V, \texttt{syscall} em x86, \texttt{syscall/sysenter} em MIPS), 
-que gera uma interrupção de software e transfere o controle para o Kernel \cite{ostep}.  
+(por exemplo, o disco ou a rede).
+Assim, quando precisa, ele executa uma instrução especial (\texttt{ecall} em RISC-V, \texttt{syscall} em x86, \texttt{syscall/sysenter} em MIPS),
+que gera uma interrupção de software e transfere o controle para o Kernel \cite{ostep}.
 
 O fluxo é análogo ao botão do ESP32:
 \begin{itemize}
@@ -1959,8 +1721,8 @@ Essa correspondência evidencia como a abstração de interrupção conecta o ha
 
 \subsection{Interrupção de Timer: O Motor da Multitarefa}
 
-Um dos usos mais sofisticados das interrupções em sistemas operacionais é o \textbf{timer}.  
-No Linux (e também em RTOS como o FreeRTOS \cite{freertos}), 
+Um dos usos mais sofisticados das interrupções em sistemas operacionais é o \textbf{timer}.
+No Linux (e também em RTOS como o FreeRTOS \cite{freertos}),
 um temporizador de hardware dispara periodicamente interrupções (por exemplo, a cada 1 ms).
 A ISR correspondente executa o \textit{scheduler}, responsável por alternar entre processos.
 
@@ -1972,16 +1734,16 @@ Cada “\textit{tick}” do temporizador:
     \item Retorna ao espaço de usuário com um processo diferente.
 \end{enumerate}
 
-Esse mecanismo de \textbf{preempção}, descrito em OSTEP \cite{ostep}, 
-é o que permite a multitarefa. 
-Para o usuário, parece que navegador, player de música e editor de texto 
+Esse mecanismo de \textbf{preempção}, descrito em OSTEP \cite{ostep},
+é o que permite a multitarefa.
+Para o usuário, parece que navegador, player de música e editor de texto
 rodam “ao mesmo tempo” — mas é apenas o temporizador interrompendo e alternando milhares de vezes por segundo.
 
 \subsection{I/O e o Fim da Espera Ativa}
 
-A ineficiência do polling fica ainda mais clara em operações de I/O. 
-Um disco rígido pode levar milhões de ciclos de CPU para retornar dados. 
-Se o processador esperasse ativamente, todo o sistema “congelaria”.  
+A ineficiência do polling fica ainda mais clara em operações de I/O.
+Um disco rígido pode levar milhões de ciclos de CPU para retornar dados.
+Se o processador esperasse ativamente, todo o sistema “congelaria”.
 
 O mecanismo de interrupção resolve isso:
 \begin{enumerate}
@@ -1992,19 +1754,19 @@ O mecanismo de interrupção resolve isso:
     \item A ISR de disco do Kernel copia os dados e desperta o processo original.
 \end{enumerate}
 
-Esse mesmo modelo vale para teclados, placas de rede e praticamente todo periférico.  
+Esse mesmo modelo vale para teclados, placas de rede e praticamente todo periférico.
 Cada tecla pressionada ou pacote de rede é, essencialmente, uma interrupção sinalizando ao Kernel que há trabalho a fazer.
 
 \subsection{Conclusão: Do Botão ao Multiprocessador}
 
-O simples código de ISR que escrevemos para contar pressões de botão no ESP32 
+O simples código de ISR que escrevemos para contar pressões de botão no ESP32
 já contém, em essência, os mesmos conceitos que permitem ao Linux suportar multitarefa,
 multiprocessamento e interação com centenas de dispositivos heterogêneos.
-De sistemas embarcados minimalistas até clusters de servidores, a 
-\textbf{interrupção} permanece como mecanismo universal de comunicação assíncrona 
+De sistemas embarcados minimalistas até clusters de servidores, a
+\textbf{interrupção} permanece como mecanismo universal de comunicação assíncrona
 entre CPU e eventos externos.
 
-Entender sua aplicação no microcontrolador é, portanto, a chave para compreender 
+Entender sua aplicação no microcontrolador é, portanto, a chave para compreender
 como sistemas complexos são construídos, revelando uma continuidade entre
 o mundo dos sistemas embarcados e o dos sistemas operacionais.
 
@@ -2016,7 +1778,7 @@ o mundo dos sistemas embarcados e o dos sistemas operacionais.
 % -----------------------------------------------------------------------------
 % Define o estilo da bibliografia. 'plain' é um estilo numérico padrão.
 % Outros estilos comuns são 'alpha', 'unsrt', ou específicos como 'abnt-alf'.
-\bibliographystyle{plain} 
+\bibliographystyle{plain}
 
 % Aponta para o seu arquivo .bib (sem a extensão)
 \bibliography{./referencias.bib}
