@@ -9,7 +9,7 @@
 
 set -euo pipefail
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 AUX_PATTERNS=(
     "*.aux" "*.log" "*.out" "*.toc" "*.bbl" "*.blg"
@@ -22,7 +22,7 @@ limpar_temporarios() {
     local dir="$1"
     echo "[limpeza] Removendo arquivos temporários LaTeX em: $dir"
     for pat in "${AUX_PATTERNS[@]}"; do
-        find "$dir" -maxdepth 3 -type f -name "$pat" ! -path "*/.git/*" -delete
+        find "$dir" -maxdepth 4 -type f -name "$pat" ! -path "*/.git/*" -delete
     done
     rm -f "$ROOT_DIR/indent.log"
 }
@@ -33,7 +33,7 @@ if [[ "${1:-}" == "--clean-only" ]]; then
     exit 0
 fi
 
-TARGET_TEX="${1:-new_main.tex}"
+TARGET_TEX="${1:-${ROOT_DIR}/apostila/main.tex}"
 if [[ ! -f "$TARGET_TEX" ]]; then
     echo "[erro] Arquivo não encontrado: $TARGET_TEX" >&2
     exit 1
