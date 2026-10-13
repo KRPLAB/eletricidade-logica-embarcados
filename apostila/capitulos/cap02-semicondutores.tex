@@ -1,25 +1,1314 @@
-% apostila/cap02-semicondutores.tex
-% Capítulo 2: Semicondutores e Transistores
+% apostila/capitulos/cap02-semicondutores.tex
+% Capítulo 2: Semicondutores, Componentes Práticos e Tecnologia CMOS
 
-\chapter{Semicondutores e Transistores}
+\chapter[Semicondutores e Tecnologia CMOS]{Semicondutores, Componentes Práticos e Tecnologia CMOS}
 \label{cap:semicondutores}
 
-\section{Estrutura de Semicondutores}
+\section[Da Eletricidade à Bancada Experimental]{Da Eletricidade à Bancada Experimental: O Espírito das Revistas de Eletrônica}
+\label{sec:intro-cap2}
+
+\begin{quote}
+	\small\itshape
+	``Everything should be made as simple as possible, but no simpler.''
+	\begin{flushright}
+		--- Albert Einstein (epígrafe adotada em \cite{hexsel_sistemas_digitais})
+	\end{flushright}
+\end{quote}
+
+No Capítulo~\ref{cap:eletricidade}, construímos os alicerces físicos da eletricidade e chegamos a um impasse prático revelador: um pino GPIO de um microcontrolador moderno como o ESP32 ($3{,}3\,\mathrm{V}$ e limite de $40\,\mathrm{mA}$) não consegue acionar diretamente um motor de $500\,\mathrm{mA}$, e o desligamento abrupto de uma bobina gera picos indutivos capazes de destruir o silício. Com apenas resistores, capacitores e indutores --- os chamados \textbf{componentes passivos} --- conseguimos limitar correntes, dividir tensões e armazenar energia, mas não conseguimos \textit{amplificar} sinais fracos nem construir \textit{chaves eletrônicas rápidas} controladas por tensão ou corrente.
+
+Para dar esse salto, precisamos dos \textbf{componentes ativos} baseados em \textbf{semicondutores}: diodos, transistores bipolares (BJT), transistores de efeito de campo (MOSFET) e circuitos integrados CMOS. Mais do que estudar equações no papel, este capítulo adota deliberadamente uma abordagem \textbf{experimental e de bancada}, inspirada nas clássicas revistas brasileiras de eletrônica das décadas de 1970, 1980 e 1990 --- como \textit{Nova Eletrônica} \cite{novaeletronica1977} e as publicações do Instituto Newton C.~Braga \cite{braga_newton_projetos}. Naquelas edições, estudantes e entusiastas encontravam novidades tecnológicas, explicações acessíveis de física aplicada e projetos completos para montar em casa, acompanhados de lista de componentes, análise de funcionamento, esquemático e desenho do chapeado para recortar e transferir para a placa de fenolite.
+
+Ao longo deste capítulo, percorreremos a trilha completa: começaremos pelos segredos práticos da bancada e dos componentes discretos; aprofundaremos a física dos semicondutores, diodos, BJTs e da tecnologia CMOS; e, por fim, colocaremos a mão na massa em um \textbf{Caderno de Projetos Experimentais} com seis montagens progressivas (mais um experimento extra de memória de 1 bit) que vão de um amplificador de áudio montado com sucata de fonte ATX até um inversor CMOS real --- abrindo caminho direto para a Álgebra Booleana e os circuitos combinacionais do Capítulo~\ref{cap:logica}.
+
+\begin{novidade}[title={\faNewspaper\ \ Caderno de Novidades --- Dos Rádios em Fenolite aos Chips de 2\,nm}]
+	Quando o primeiro número da revista \textit{Nova Eletrônica} chegou às bancas em fevereiro de 1977 \cite{novaeletronica1977}, um microprocessador de ponta como o Intel~8080 reunia cerca de $6\,000$ transistores fabricados em tecnologia de $6\,\mu\mathrm{m}$ ($6\,000\,\mathrm{nm}$), e montar um amplificador ou um pisca-pisca com transistores discretos sobre uma placa de fenolite era a porta de entrada natural para a engenharia eletrônica.
+
+	Quase cinco décadas depois, um único processador moderno integra dezenas de bilhões de transistores em processos abaixo de $3\,\mathrm{nm}$ (utilizando estruturas tridimensionais como \textit{FinFET} e \textit{Gate-All-Around}, GAAFET), enquanto a eletrônica de potência vive uma revolução silenciosa com semicondutores de banda larga como o \textbf{nitreto de gálio (GaN)} e o \textbf{carbeto de silício (SiC)}, capazes de chavear fontes compactas com eficiência superior a 95\%. Ainda assim, o princípio que governa um transistor discreto de $\mathrm{R\$}\,0{,}50$ na sua bancada é o mesmo que governa os milhões de transistores dentro do ESP32: dominar a bancada discreta é dominar o coração físico da computação.
+\end{novidade}
+
+% ==============================================================================
+\section[Componentes e Técnicas de Bancada]{Guia Prático de Componentes e Técnicas de Bancada}
+\label{sec:bancada-componentes}
+% ==============================================================================
+
+Antes de soldarmos o primeiro componente, vale complementar a teoria do Capítulo~\ref{cap:eletricidade} com conhecimentos eminentemente práticos de bancada, fundamentais para evitar componentes queimados, medições incorretas e acidentes \cite{fonteatx_curso_eletronica,boysen2012complete}.
+
+\subsection{Potência de Resistores, Resistores Variáveis e Proteção}
+
+No Capítulo~\ref{cap:eletricidade}, aprendemos a ler o valor ôhmico de um resistor pelo código de cores. Na prática, porém, o valor em ohms é apenas metade da especificação: todo resistor possui uma \textbf{potência máxima de dissipação} (em watts), diretamente ligada às suas dimensões físicas e à área de contato com o ar \cite{fonteatx_curso_eletronica}. Um resistor de $1\,\Omega$ comum de $1/4\,\mathrm{W}$ submetido a uma corrente contínua de $1\,\mathrm{A}$ dissipa $P = I^2 R = 1^2 \times 1 = 1\,\mathrm{W}$ --- quatro vezes acima do seu limite ---, superaquecendo e rompendo em segundos.
+
+Quando um projeto exige um resistor de maior potência que não está disponível na bancada, é possível associar $N$ resistores iguais em paralelo: a resistência equivalente divide-se por $N$ ($R_{\text{eq}} = R/N$), enquanto a capacidade total de dissipação \textbf{multiplica-se por $N$} ($P_{\text{total}} = N \cdot P_{\text{ind}}$). A Tabela~\ref{tab:potencia-resistores} ilustra essa técnica de bancada para obter $1\,\Omega$ de alta dissipação.
+
+\begin{table}[ht]
+	\centering
+	\small
+	\caption{Alternativas práticas para obter um resistor de $1\,\Omega$ com maior capacidade de dissipação térmica.}
+	\label{tab:potencia-resistores}
+	\begin{tabular}{llcc}
+		\toprule
+		\textbf{Configuração}                                & \textbf{Tipo de componente}  & \textbf{$R_{\text{eq}}$} & \textbf{$P_{\text{máx}}$} \\
+		\midrule
+		$1 \times 1\,\Omega$ comum                           & Filme de carbono ($1/4\,\mathrm{W}$) & $1{,}0\,\Omega$          & $0{,}25\,\mathrm{W}$      \\
+		$2 \times 2\,\Omega$ em paralelo                     & Filme de carbono ($1/4\,\mathrm{W}$) & $1{,}0\,\Omega$          & $0{,}50\,\mathrm{W}$      \\
+		$4 \times 4\,\Omega$ em paralelo                     & Filme de carbono ($1/4\,\mathrm{W}$) & $1{,}0\,\Omega$          & $1{,}00\,\mathrm{W}$      \\
+		$10 \times 10\,\Omega$ em paralelo                   & Filme de carbono ($1/4\,\mathrm{W}$) & $1{,}0\,\Omega$          & $2{,}50\,\mathrm{W}$      \\
+		$1 \times 1\,\Omega$ cerâmico de fio                 & Fio enrolado ($5\,\mathrm{W}$)       & $1{,}0\,\Omega$          & $5{,}00\,\mathrm{W}$      \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+Além dos resistores fixos, três componentes eletromecânicos aparecem com frequência em montagens experimentais \cite{fonteatx_curso_eletronica}:
+\begin{itemize}
+	\item \textbf{Potenciômetros e Trimpots:} resistores variáveis de três terminais com um cursor móvel interno. Conectando os dois terminais extremos entre $V_{\text{in}}$ e GND, o terminal central (cursor) fornece um divisor de tensão ajustável. Os potenciômetros \textbf{lineares (tipo B)} variam a resistência proporcionalmente ao ângulo de rotação; os \textbf{logarítmicos (tipo A)} acompanham a resposta logarítmica do ouvido humano, sendo preferidos para controle de volume em amplificadores de áudio. Quando se utilizam apenas dois terminais (um extremo e o cursor) para limitar corrente em série, o dispositivo opera como \textbf{reostato}.
+	\item \textbf{Fusíveis:} elementos de proteção com filamento calibrado que se funde quando a corrente ultrapassa um limiar especificado, abrindo o circuito antes que trilhas, fontes ou transformadores entrem em curto-circuito.
+	\item \textbf{Dissipadores térmicos e isolantes de mica:} transistores de potência (como os encapsulamentos TO-220 encontrados em fontes ATX) costumam ter sua aba metálica conectada eletricamente ao \textbf{coletor}. Ao fixar dois transistores no mesmo dissipador de alumínio, é indispensável interpor uma lâmina isolante de \textbf{mica} (ou silicone térmico) e uma bucha isolante no parafuso, garantindo boa transferência de calor sem provocar curto-circuito entre coletores.
+\end{itemize}
+
+\subsection{Capacitores na Prática: Polaridade, Tensão de Trabalho e Descarga Segura}
+
+Na prática da bancada, dois grandes grupos de capacitores dominam os projetos \cite{fonteatx_curso_eletronica,boysen2012complete}:
+\begin{itemize}
+	\item \textbf{Não polarizados (cerâmicos e poliéster):} valores típicos de picofarads ($\mathrm{pF}$) a centenas de nanofarads ($\mathrm{nF}$), como o clássico $100\,\mathrm{nF}$ (código \texttt{104}). Podem ser ligados em qualquer sentido e são ideais para \textbf{desacoplamento} de ruídos de alta frequência próximo aos pinos de alimentação de circuitos integrados.
+	\item \textbf{Polarizados (eletrolíticos de alumínio e tântalo):} valores elevados, de $1\,\mu\mathrm{F}$ a milhares de microfarads ($\mu\mathrm{F}$), usados em filtragem de fontes e acoplamento de áudio. Possuem terminal negativo claramente marcado por uma faixa lateral (e terminal mais curto quando novos). Inverter sua polaridade ou exceder sua tensão nominal pode provocar aquecimento interno, vazamento de eletrólito e até explosão do invólucro.
+\end{itemize}
+
+\begin{tcolorbox}[
+		arc=3pt,
+		boxrule=0.8pt,
+		colback=orange!6!white,
+		colframe=orange!75!black,
+		title=Regra de Ouro da Bancada: Tensão de Trabalho e Descarga Segura,
+		fonttitle=\bfseries
+	]
+	\begin{enumerate}
+		\item \textbf{Margem de tensão:} um capacitor com tensão nominal \textit{maior} que a especificada no projeto sempre pode ser utilizado (ex.: usar $470\,\mu\mathrm{F}/16\,\mathrm{V}$ no lugar de $470\,\mu\mathrm{F}/10\,\mathrm{V}$ aumenta a segurança). Já um capacitor com tensão \textit{menor} que a alimentação (ex.: $2200\,\mu\mathrm{F}/10\,\mathrm{V}$ em um circuito de $12\,\mathrm{V}$) nunca deve ser usado; adote sempre pelo menos $16\,\mathrm{V}$ ou $25\,\mathrm{V}$ em barramentos de $12\,\mathrm{V}$.
+		\item \textbf{Descarga segura:} jamais descarregue capacitores grandes fechando curto com uma chave de fenda (o pico de corrente produz faíscas e danifica as placas internas). Encoste um \textbf{resistor de descarga} ($1\,\mathrm{k}\Omega / 1\,\mathrm{W}$ para tensões até $50\,\mathrm{V}$; ou $10\,\mathrm{k}\Omega / 5\,\mathrm{W}$ para capacitores de alta tensão de fontes chaveadas) nos terminais por $5$ a $10\,\mathrm{s}$ e confirme com o multímetro em escala DC que a tensão caiu abaixo de $1\,\mathrm{V}$.
+		\item \textbf{Teste com multímetro:} na escala de capacitância ($\mu\mathrm{F}$), verifique se o valor está dentro de $\pm 20\%$. Sem escala dedicada, use a escala de resistência ($\Omega$): ao encostar as pontas no capacitor eletrolítico descarregado, a leitura deve começar baixa e subir progressivamente até \texttt{OL} (indicando o carregamento interno pela bateria do multímetro). Leitura fixa em $0\,\Omega$ indica curto; \texttt{OL} imediato indica capacitor aberto.
+	\end{enumerate}
+\end{tcolorbox}
+
+\subsection{Protoboard, Placa de Fenolite e Técnicas de Soldagem}
+
+O fluxo clássico de prototipagem eletrônica envolve duas etapas complementares \cite{fonteatx_curso_eletronica}:
+\begin{enumerate}
+	\item \textbf{Matriz de contatos (\textit{protoboard}):} permite montar e testar circuitos sem solda, inserindo terminais em furos interligados internamente por lâminas metálicas (colunas de 5 furos no miolo e barramentos horizontais de alimentação nas bordas). É excelente para experimentos rápidos, mas sujeita a maus contatos e capacitâncias parasitas em altas frequências ou correntes acima de $1\,\mathrm{A}$.
+	\item \textbf{Placa de fenolite (prototipagem definitiva):} substrato isolante de resina fenólica (mais econômico que a fibra de vidro FR4), disponível em duas versões populares na bancada:
+	\begin{itemize}
+		\item \textbf{Placa perfurada universal (padrão $2{,}54\,\mathrm{mm}$):} já vem furada com ilhas cobreadas individuais; os componentes são soldados diretamente e as conexões são feitas ponto a ponto dobrando terminais ou com fios rígidos (\textit{jumpers}).
+		\item \textbf{Placa cobreada virgem (corrosão caseira):} o desenho das trilhas (o \textit{chapeado} encontrado nas revistas) é recortado e transferido para o cobre (por caneta permanente para PCI ou transferência térmica de impressão a laser) e o excesso de cobre é corroído em solução de percloreto de ferro ($\mathrm{FeCl_3}$), seguido de furação com broca fina ($0{,}8$ a $1{,}0\,\mathrm{mm}$).
+	\end{itemize}
+\end{enumerate}
+
+Para uma boa soldagem com ferro de $30\text{--}40\,\mathrm{W}$ (ou estação controlada entre $320\,^\circ\mathrm{C}$ e $350\,^\circ\mathrm{C}$), aqueça simultaneamente a ilha de cobre e o terminal do componente por cerca de $2$ a $3$ segundos, encoste o fio de estanho ($60/40$ ou $63/37$ com fluxo interno) na junção --- nunca apenas na ponta do ferro ---, retire o estanho e depois o ferro. Uma solda bem executada tem aspecto cônico, liso e brilhante; uma solda opaca, porosa ou arredondada (\textit{solda fria}) gera resistência elevada e falhas intermitentes \cite{fonteatx_curso_eletronica}.
+
+% ==============================================================================
+\section{Física dos Semicondutores e a Junção PN}
 \label{sec:estrutura-semi}
+% ==============================================================================
 
-Conteúdo a ser desenvolvido...
+Diferentemente dos metais (em que os elétrons da camada de valência movem-se livremente) e dos isolantes (em que permanecem fortemente presos aos átomos), os \textbf{materiais semicondutores} apresentam uma propriedade extraordinária: sua condutividade pode ser controlada com precisão por processos químicos e por campos elétricos, permitindo que funcionem ora como isolantes, ora como condutores \cite{hexsel_sistemas_digitais}.
 
-\section{Diodos}
+\subsection{Silício Monocristalino e Processo de Dopagem}
+
+O elemento protagonista da microeletrônica é o \textbf{silício (Si)}, que possui exatamente \textbf{4 elétrons na camada de valência}. Em um monocristal de silício ultrapuro (denominado semicondutor \textit{intrínseco}), cada átomo forma quatro ligações covalentes com seus vizinhos, mantendo a rede cristalina eletricamente neutra e com pouquíssimos portadores livres à temperatura ambiente \cite{hexsel_sistemas_digitais,sedra2015microeletronica}.
+
+Na fabricação de circuitos integrados, bastões cilíndricos de silício monocristalino (com $20$ a $30\,\mathrm{cm}$ de diâmetro) são fatiados em discos finíssimos chamados \textit{wafers} (com $0{,}3$ a $1\,\mathrm{mm}$ de espessura) e polidos até apresentarem menos de um defeito cristalino por centímetro quadrado \cite{hexsel_sistemas_digitais}. Em seguida, utiliza-se fotolitografia com máscaras e fornos entre $800\,^\circ\mathrm{C}$ e $1000\,^\circ\mathrm{C}$ (ou implantação iônica) para introduzir impurezas controladas --- cerca de $1$ átomo dopante para cada $10^7$ átomos de silício --- num processo chamado \textbf{dopagem}:
+
+\begin{itemize}
+	\item \textbf{Semicondutor Tipo N (doador):} adicionam-se átomos pentavalentes (5 elétrons de valência), como \textbf{fósforo (P)} ou \textbf{arsênio (As)}. Quatro elétrons completam as ligações covalentes com o silício e o quinto elétron fica fracamente ligado, tornando-se um portador de carga negativa livre.
+	\item \textbf{Semicondutor Tipo P (receptor):} adicionam-se átomos trivalentes (3 elétrons de valência), como \textbf{boro (B)}. Uma das quatro ligações fica incompleta, criando uma \textbf{lacuna} (ou \textit{buraco}) que se comporta como um portador de carga positiva móvel à medida que elétrons vizinhos saltam para preenchê-la \cite{hexsel_sistemas_digitais}.
+\end{itemize}
+
+Um detalhe físico importante na microeletrônica é que a mobilidade dos elétrons livres no silício é aproximadamente \textbf{três vezes maior} do que a mobilidade das lacunas --- fato que influencia diretamente o dimensionamento dos transistores PMOS em relação aos NMOS na tecnologia CMOS \cite{hexsel_sistemas_digitais}. A Figura~\ref{fig:dopagem_si} esquematiza a estrutura cristalina dos semicondutores tipo N e tipo P.
+
+\begin{figure}[ht]
+	\centering
+	\begin{tikzpicture}[scale=0.85, every node/.style={font=\footnotesize}]
+		% ---- Tipo N ----
+		\node[font=\small\bfseries, blue!70!black] at (1.5, 3.6) {(a) Semicondutor Tipo N (Fósforo)};
+		% Linhas de ligacao Tipo N
+		\draw[gray!60, thick] (0,0) grid[step=1.5] (3,3);
+		\foreach \x/\y in {0/0, 1.5/0, 3/0, 0/1.5, 3/1.5, 0/3, 1.5/3, 3/3} {
+			\node[circle, draw=gray!80, fill=gray!12, minimum size=0.65cm] at (\x,\y) {Si};
+		}
+		\node[circle, draw=blue!80!black, fill=blue!20, minimum size=0.68cm, font=\footnotesize\bfseries] at (1.5,1.5) {P};
+		% Eletron livre
+		\fill[blue!80] (2.15, 2.15) circle (0.13);
+		\node[white, font=\tiny\bfseries] at (2.15, 2.15) {$-$};
+		\draw[->, blue!80, thick] (2.28, 2.28) -- (2.75, 2.65);
+		\node[blue!80!black, align=center] at (1.5, -0.75) {Elétron excedente livre\\(portador negativo)};
+
+		% ---- Tipo P ----
+		\begin{scope}[xshift=6.5cm]
+			\node[font=\small\bfseries, red!70!black] at (1.5, 3.6) {(b) Semicondutor Tipo P (Boro)};
+			\draw[gray!60, thick] (0,0) grid[step=1.5] (3,3);
+			\foreach \x/\y in {0/0, 1.5/0, 3/0, 0/1.5, 3/1.5, 0/3, 1.5/3, 3/3} {
+				\node[circle, draw=gray!80, fill=gray!12, minimum size=0.65cm] at (\x,\y) {Si};
+			}
+			\node[circle, draw=red!80!black, fill=red!20, minimum size=0.68cm, font=\footnotesize\bfseries] at (1.5,1.5) {B};
+			% Lacuna
+			\draw[red!80!black, thick, dashed, fill=white] (2.15, 2.15) circle (0.14);
+			\node[red!80!black, font=\tiny\bfseries] at (2.15, 2.15) {$+$};
+			\node[red!80!black, align=center] at (1.5, -0.75) {Lacuna / buraco móvel\\(portador positivo)};
+		\end{scope}
+	\end{tikzpicture}
+	\caption{Representação bidimensional da dopagem do silício: \textbf{(a)} átomo de fósforo (5 elétrons de valência) libera um elétron livre no tipo N; \textbf{(b)} átomo de boro (3 elétrons de valência) origina uma lacuna móvel no tipo P.}
+	\label{fig:dopagem_si}
+\end{figure}
+
+\subsection{A Junção PN e a Barreira de Potencial}
+
+Quando uma região tipo P e uma região tipo N são formadas em contato íntimo no mesmo cristal de silício, cria-se uma \textbf{junção PN} (Figura~\ref{fig:juncao_pn}). Imediatamente após a formação, elétrons livres próximos à fronteira difundem-se do lado N para o lado P e recombinam-se com lacunas. Essa migração deixa íons positivos fixos no lado N e íons negativos fixos no lado P, criando uma zona sem portadores móveis chamada \textbf{região de depleção}.
+
+Esses íons fixos estabelecem um campo elétrico interno que se opõe à difusão adicional, formando uma \textbf{barreira de potencial} ($V_\gamma$) de aproximadamente $0{,}7\,\mathrm{V}$ no silício (e cerca de $0{,}3\,\mathrm{V}$ no germânio) \cite{malvino2016eletronica,sedra2015microeletronica}:
+\begin{itemize}
+	\item \textbf{Polarização Direta:} aplicando potencial positivo no lado P (\textit{ânodo}) e negativo no lado N (\textit{cátodo}), a tensão externa empurra lacunas e elétrons contra a junção, estreitando a região de depleção. Ultrapassada a barreira de $\approx 0{,}7\,\mathrm{V}$, a junção conduz corrente intensamente.
+	\item \textbf{Polarização Reversa:} invertendo a polaridade (positivo no N, negativo no P), os portadores são afastados da junção, alargando a região de depleção. A junção bloqueia a corrente, restando apenas uma minúscula corrente de fuga (na ordem de nanoampères), até que se atinja uma tensão reversa crítica de \textbf{ruptura}.
+\end{itemize}
+
+\begin{figure}[ht]
+	\centering
+	\begin{tikzpicture}[scale=0.95, >=Stealth, every node/.style={font=\footnotesize}]
+		% Bloco P
+		\fill[red!12, draw=red!70!black, thick] (-4,0) rectangle (-0.8,2.2);
+		\node[red!70!black, font=\bfseries] at (-2.4, 2.55) {Região P (Ânodo)};
+		% Bloco Deplecao
+		\fill[gray!18, draw=gray!80, thick, dashed] (-0.8,0) rectangle (0.8,2.2);
+		\node[gray!40!black, align=center] at (0, -0.55) {Região de depleção\\($V_\gamma \approx 0{,}7\,\mathrm{V}$ no Si)};
+		% Bloco N
+		\fill[blue!12, draw=blue!70!black, thick] (0.8,0) rectangle (4,2.2);
+		\node[blue!70!black, font=\bfseries] at (2.4, 2.55) {Região N (Cátodo)};
+
+		% Lacunas no lado P
+		\foreach \x in {-3.4, -2.5, -1.6} {
+			\foreach \y in {0.5, 1.1, 1.7} {
+				\node[red!75!black, circle, draw=red!75!black, inner sep=0.8pt, font=\tiny\bfseries] at (\x,\y) {$+$};
+			}
+		}
+		% Eletrons no lado N
+		\foreach \x in {1.6, 2.5, 3.4} {
+			\foreach \y in {0.5, 1.1, 1.7} {
+				\node[white, circle, fill=blue!75, inner sep=0.8pt, font=\tiny\bfseries] at (\x,\y) {$-$};
+			}
+		}
+		% Ions fixos na deplecao
+		\foreach \y in {0.5, 1.1, 1.7} {
+			\node[red!50!black, draw=gray, fill=white, inner sep=1pt, font=\tiny] at (-0.4,\y) {$-$};
+			\node[blue!50!black, draw=gray, fill=white, inner sep=1pt, font=\tiny] at (0.4,\y) {$+$};
+		}
+		% Campo interno
+		\draw[->, thick, black] (0.55, 2.45) -- (-0.55, 2.45) node[midway, above] {$\vec{E}_{\text{int}}$};
+		% Terminais
+		\draw[thick] (-4.7, 1.1) -- (-4, 1.1);
+		\draw[thick] (4, 1.1) -- (4.7, 1.1);
+		\node[left] at (-4.7, 1.1) {A};
+		\node[right] at (4.7, 1.1) {K};
+	\end{tikzpicture}
+	\caption{Estrutura da junção PN em equilíbrio térmico: a difusão inicial de portadores forma a região de depleção com íons fixos e campo elétrico interno $\vec{E}_{\text{int}}$.}
+	\label{fig:juncao_pn}
+\end{figure}
+
+% ==============================================================================
+\section{Diodos: Da Retificação à Regulação e Proteção}
 \label{sec:diodos}
+% ==============================================================================
 
-Conteúdo a ser desenvolvido...
+O \textbf{diodo semicondutor} é a materialização direta de uma única junção PN com dois terminais: \textbf{ânodo (A)} e \textbf{cátodo (K)}, este último identificado fisicamente por uma faixa prateada ou preta no encapsulamento. Ele atua como uma válvula de retenção eletrônica, permitindo corrente num único sentido \cite{malvino2016eletronica}. Na eletrônica prática, quatro famílias de diodos merecem destaque:
 
-\section{Transistores PMOS e NMOS}
+\begin{itemize}
+	\item \textbf{Diodos retificadores (ex.: família 1N4001--1N4007):} suportam correntes de $1\,\mathrm{A}$ e tensões reversas de $50\,\mathrm{V}$ até $1000\,\mathrm{V}$; convertem corrente alternada em corrente contínua pulsante em fontes de alimentação e protegem circuitos contra inversão de polaridade.
+	\item \textbf{Diodos de sinal rápido (ex.: 1N4148):} encapsulamento pequeno de vidro, chaveamento na casa de poucos nanossegundos; muito utilizados em lógica discreta, grampeamento de sinais e polarização térmica de amplificadores (como no Projeto~2.1).
+	\item \textbf{LED (\textit{Light Emitting Diode}):} fabricado com semicondutores compostos (como $\mathrm{GaAsP}$ ou $\mathrm{InGaN}$), emite fótons quando elétrons se recombinam com lacunas sob polarização direta. Sua queda de tensão direta varia conforme a cor: cerca de $1{,}8\text{--}2{,}0\,\mathrm{V}$ (vermelho/amarelo), $2{,}1\text{--}2{,}4\,\mathrm{V}$ (verde) e $3{,}0\text{--}3{,}3\,\mathrm{V}$ (azul/branco). Exige sempre um resistor limitador em série.
+	\item \textbf{Diodo Zener:} projetado especificamente para operar de forma segura e reversível na \textbf{região de ruptura reversa}, mantendo uma tensão praticamente constante ($V_Z$, como $3{,}3\,\mathrm{V}$, $5{,}1\,\mathrm{V}$ ou $9{,}1\,\mathrm{V}$) mesmo quando a corrente através dele varia. É o componente fundamental de reguladores lineares de tensão.
+	\item \textbf{Diodo de roda livre (\textit{Flyback}):} qualquer diodo rápido ou retificador ligado em \textit{antiparalelo} (polarizado reversamente em operação normal) aos terminais de uma carga indutiva (bobina de relé ou motor CC). Quando o transistor desliga a bobina, o pico de tensão reversa gerado por $V_L = L\frac{dI}{dt}$ polariza o diodo diretamente, oferecendo um caminho seguro para a energia magnética circular e dissipar-se sem destruir o transistor ou o microcontrolador.
+\end{itemize}
+
+A Figura~\ref{fig:curva_diodo} resume a curva característica $I \times V$ de um diodo de silício (incluindo a região Zener em polarização reversa).
+
+\begin{figure}[ht]
+	\centering
+	\begin{tikzpicture}
+		\begin{axis}[
+			width=0.78\textwidth,
+			height=5.8cm,
+			axis lines=middle,
+			xlabel={$V\ (\mathrm{V})$},
+			ylabel={$I\ (\mathrm{mA})$},
+			xmin=-6.2, xmax=1.4,
+			ymin=-32, ymax=42,
+			xtick={-5.1, 0.7},
+			xticklabels={$-V_Z$, $0{,}7\,\mathrm{V}$},
+			ytick=\empty,
+			clip=false,
+			every axis x label/.style={at={(ticklabel* cs:1.01)}, anchor=west},
+			every axis y label/.style={at={(ticklabel* cs:1.02)}, anchor=south},
+		]
+			% Conducao direta (exponencial suave)
+			\addplot[domain=0:0.95, samples=80, very thick, blue!75!black] {0.015*(exp(8.2*x)-1)};
+			% Regiao reversa ate Zener
+			\addplot[domain=-5.0:0, samples=40, very thick, blue!75!black] {-0.3};
+			% Joelho Zener
+			\addplot[domain=-5.35:-5.0, samples=40, very thick, red!75!black] {-0.3 - 0.08*(exp(17*(-5.0-x))-1)};
+
+			% Linhas guia e anotacoes
+			\draw[dashed, gray] (axis cs:0.7,0) -- (axis cs:0.7,4.6);
+			\draw[dashed, gray] (axis cs:-5.1,0) -- (axis cs:-5.1,-10);
+			\node[blue!75!black, align=left, font=\footnotesize] at (axis cs:0.85, 31) {Polarização\\direta};
+			\node[gray!40!black, align=center, font=\footnotesize] at (axis cs:-2.5, 6) {Região de bloqueio\\(fuga $\approx 0$)};
+			\node[red!75!black, align=left, font=\footnotesize] at (axis cs:-3.7, -21) {Ruptura Zener\\($V \approx -V_Z$ constante)};
+		\end{axis}
+	\end{tikzpicture}
+	\caption{Curva característica $I \times V$ típica de um diodo de silício/Zener: condução abrupta acima de $0{,}7\,\mathrm{V}$ no sentido direto e estabilização de tensão em $-V_Z$ na polarização reversa.}
+	\label{fig:curva_diodo}
+\end{figure}
+
+\begin{exemplo}
+	\textbf{Dimensionamento de um regulador simples com Diodo Zener.} Deseja-se obter $5{,}1\,\mathrm{V}$ estabilizados a partir de uma fonte de $V_{\text{in}} = 12\,\mathrm{V}$ utilizando um diodo Zener $V_Z = 5{,}1\,\mathrm{V}$ ($P_{Z,\max} = 500\,\mathrm{mW}$) para alimentar um circuito de referência que consome $I_L = 10\,\mathrm{mA}$. Adotando uma corrente de polarização segura para o Zener de $I_Z = 15\,\mathrm{mA}$, determine o resistor série $R_S$ e a potência dissipada nele e no Zener (inclusive sem carga).
+
+	\solucao
+	A corrente total que deve atravessar $R_S$ é $I_S = I_Z + I_L = 15 + 10 = 25\,\mathrm{mA} = 0{,}025\,\mathrm{A}$. A queda de tensão sobre $R_S$ vale:
+	\[
+		V_{R_S} = V_{\text{in}} - V_Z = 12 - 5{,}1 = 6{,}9\,\mathrm{V}.
+	\]
+	Logo:
+	\[
+		R_S = \frac{V_{R_S}}{I_S} = \frac{6{,}9}{0{,}025} = 276\,\Omega \implies \text{valor comercial } 270\,\Omega.
+	\]
+	Com $R_S = 270\,\Omega$, temos $I_S = 6{,}9 / 270 \approx 25{,}6\,\mathrm{mA}$ e a potência no resistor é:
+	\[
+		P_{R_S} = V_{R_S} \cdot I_S = 6{,}9 \times 0{,}0256 \approx 0{,}177\,\mathrm{W} \quad (\text{resistor de } 1/2\,\mathrm{W}\text{ recomendado}).
+	\]
+	No pior caso (carga desconectada, $I_L = 0$), toda a corrente $I_S = 25{,}6\,\mathrm{mA}$ passa pelo Zener:
+	\[
+		P_{Z,\text{pior}} = V_Z \cdot I_S = 5{,}1 \times 0{,}0256 \approx 0{,}130\,\mathrm{W} < 0{,}500\,\mathrm{W}.
+	\]
+	O Zener opera com folga térmica. Para alimentar cargas maiores (centenas de miliampères), associamos o Zener a um transistor de passagem --- exatamente o que faremos no Projeto~2.2!
+\end{exemplo}
+
+% ==============================================================================
+\section[Transistores Bipolares (BJT)]{Transistores Bipolares de Junção (BJT): Amplificação e Chaveamento}
+\label{sec:bjt}
+% ==============================================================================
+
+A passagem do diodo para o \textbf{transistor} marca o nascimento da eletrônica moderna. Enquanto o diodo possui duas regiões (uma junção PN) e apenas permite ou bloqueia corrente em um sentido, o \textbf{Transistor Bipolar de Junção (BJT)} adiciona uma terceira camada e um terceiro terminal, formando duas junções PN adjacentes em estrutura \textbf{NPN} ou \textbf{PNP} \cite{malvino2016eletronica,sedra2015microeletronica}. Seus três terminais são: \textbf{Base (B)}, \textbf{Coletor (C)} e \textbf{Emissor (E)}.
+
+A genialidade do dispositivo reside na camada central (a \textbf{base}), fabricada extremamente fina e levemente dopada. Ao injetar uma pequena corrente de base $I_B$ (polarizando diretamente a junção base-emissor, $V_{BE} \approx 0{,}7\,\mathrm{V}$ no silício), controla-se uma corrente muito maior $I_C$ fluindo entre coletor e emissor:
+
+\begin{equation}
+	I_C = \beta \cdot I_B \qquad \text{e} \qquad I_E = I_C + I_B
+\end{equation}
+
+onde $\beta$ (ou $h_{FE}$ nos \textit{datasheets}) é o ganho de corrente contínua, tipicamente entre $100$ e $400$ para transistores de pequeno sinal (como BC548, 2N3904 ou 2SC945) e entre $15$ e $60$ para transistores de potência (como MJE13007 ou TIP41C). Conforme o nível de polarização da base, o BJT atua em três regiões fundamentais:
+
+\begin{enumerate}
+	\item \textbf{Região de Corte ($I_B = 0$):} a junção base-emissor não está polarizada ($V_{BE} < 0{,}6\,\mathrm{V}$), logo $I_C \approx 0$ e o transistor se comporta como uma \textbf{chave aberta} entre coletor e emissor.
+	\item \textbf{Região Ativa ($I_C = \beta I_B$):} a corrente de coletor é proporcional à corrente de base; pequenas variações de um sinal de áudio ou sensor na base produzem réplicas amplificadas no coletor. É o modo usado em \textbf{amplificadores analógicos} (Projeto~2.1).
+	\item \textbf{Região de Saturação:} aplica-se corrente de base suficientemente alta ($I_B > I_{C,\text{sat}} / \beta$) para que a tensão coletor-emissor $V_{CE(\text{sat})}$ caia ao mínimo físico (entre $0{,}1\,\mathrm{V}$ e $0{,}3\,\mathrm{V}$). O transistor comporta-se como uma \textbf{chave fechada}, base dos circuitos de chaveamento de cargas, osciladores e portas lógicas discretas (Projetos~2.3 a~2.5).
+\end{enumerate}
+
+\begin{adendo}[title={\faWrench\ \ Dica de Bancada --- Testando Transistores BJT de Sucata com Multímetro}]
+	Antes de reutilizar um transistor retirado de uma fonte ATX (como o MJE13007 ou o 2SC945), teste-o na escala de \textbf{diodo} do multímetro:
+	\begin{itemize}
+		\item \textbf{Para um NPN saudável:} encoste a ponta \textbf{vermelha (+)} na \textbf{Base}. Ao tocar a ponta \textbf{preta (--)} no Coletor e depois no Emissor, o visor exibirá quedas típicas de diodo ($\approx 0{,}55\text{--}0{,}75\,\mathrm{V}$), sendo $V_{BE}$ ligeiramente maior que $V_{BC}$. Invertendo as pontas (preta na Base) ou medindo entre Coletor e Emissor em qualquer sentido, o visor deve indicar circuito aberto (\texttt{OL}).
+		\item \textbf{Para um PNP saudável:} repete-se o mesmo raciocínio com a ponta \textbf{preta (--)} fixa na Base.
+		\item \textbf{Sinal de defeito:} apito de continuidade ($0\,\mathrm{V}$) entre quaisquer dois terminais indica junção em curto; \texttt{OL} nos dois sentidos indica junção aberta. Descarte o componente!
+	\end{itemize}
+\end{adendo}
+
+\begin{exemplo}
+	\textbf{Concretizando o desafio do Capítulo~\ref{cap:eletricidade}: acionando um motor de $500\,\mathrm{mA}$ via GPIO do ESP32.} Projete o resistor de base $R_B$ para que um pino GPIO ($V_{\text{GPIO}} = 3{,}3\,\mathrm{V}$) sature um transistor NPN de média potência (como BD139 ou TIP41C, com ganho mínimo $\beta_{\min} = 40$) acionando um motor de $500\,\mathrm{mA}$ em uma fonte externa de $5\,\mathrm{V}$ (protegido por diodo \textit{flyback} 1N4007).
+
+	\solucao
+	Para garantir saturação firme (fator de sobressaturação $2\times$), a corrente de base necessária é:
+	\[
+		I_{B,\text{sat}} = 2 \cdot \frac{I_C}{\beta_{\min}} = 2 \cdot \frac{500\,\mathrm{mA}}{40} = 25\,\mathrm{mA} = 0{,}025\,\mathrm{A}.
+	\]
+	Note que $25\,\mathrm{mA}$ está abaixo do limite máximo de $40\,\mathrm{mA}$ do GPIO (e com um MOSFET de porta lógica ou par Darlington cairia para menos de $1\,\mathrm{mA}$!). Considerando $V_{BE} \approx 0{,}7\,\mathrm{V}$:
+	\[
+		R_B = \frac{V_{\text{GPIO}} - V_{BE}}{I_{B,\text{sat}}}
+		= \frac{3{,}3 - 0{,}7}{0{,}025} = 104\,\Omega \implies \text{valor comercial } 100\,\Omega.
+	\]
+	Dessa forma, o GPIO fornece apenas $\approx 26\,\mathrm{mA}$ de controle, enquanto o transistor conduz os $500\,\mathrm{mA}$ diretamente da fonte externa de $5\,\mathrm{V}$ para o motor, preservando o ESP32!
+\end{exemplo}
+
+% ==============================================================================
+\section{Transistores MOSFET e a Tecnologia CMOS}
+\label{sec:cmos}
+% ==============================================================================
+
+Embora os transistores bipolares sejam excelentes para amplificadores analógicos e projetos discretos na bancada, eles possuem uma limitação séria para a computação em larga escala: exigem corrente contínua na base para permanecerem ligados, o que gera alto consumo estático e calor quando integramos milhões de chaves em um único chip. A solução que viabilizou os microprocessadores modernos, o ESP32 e a arquitetura RISC-V foi o transistor \textbf{MOSFET} (\textit{Metal-Oxide-Semiconductor Field-Effect Transistor}) combinado na tecnologia \textbf{CMOS} (\textit{Complementary MOS}) \cite{hexsel_sistemas_digitais}.
+
+\subsection{Estrutura e Operação dos Transistores NMOS e PMOS}
 \label{sec:transistores}
 
-Conteúdo a ser desenvolvido...
+O MOSFET é um transistor controlado por \textbf{campo elétrico} (tensão), e não por corrente de base. Seus três terminais principais são \textbf{Porta (\textit{Gate}, G)}, \textbf{Dreno (\textit{Drain}, D)} e \textbf{Fonte (\textit{Source}, S)}. A Figura~\ref{fig:mosfet_corte} mostra o corte transversal de um transistor \textbf{NMOS} (canal tipo N): sobre um substrato tipo P, são difundidos dois poços fortemente dopados tipo N ($N^+$), ligados ao \textit{Source} e ao \textit{Drain}. Acima da região entre eles, deposita-se uma camada ultrafiníssima de óxido de silício ($\mathrm{SiO_2}$, excelente isolante, com espessura de poucos átomos) sobre a qual repousa o eletrodo de \textit{Gate} (metal ou polissilício) \cite{hexsel_sistemas_digitais}.
 
-\section{Tecnologia CMOS}
-\label{sec:cmos}
+\begin{figure}[ht]
+	\centering
+	\begin{tikzpicture}[scale=0.95, every node/.style={font=\footnotesize}]
+		% Substrato P
+		\fill[red!10, draw=red!60!black, thick] (0,0) rectangle (8,2.2);
+		\node[red!60!black, font=\small\bfseries] at (4,0.5) {Substrato tipo P};
 
-Conteúdo a ser desenvolvido...
+		% Pocos N+ (Source e Drain)
+		\fill[blue!22, draw=blue!75!black, thick] (0.7,1.2) rectangle (2.5,2.2);
+		\node[blue!80!black, font=\bfseries] at (1.6,1.7) {$N^+$};
+		\fill[blue!22, draw=blue!75!black, thick] (5.5,1.2) rectangle (7.3,2.2);
+		\node[blue!80!black, font=\bfseries] at (6.4,1.7) {$N^+$};
+
+		% Canal induzido (tracejado)
+		\fill[cyan!25] (2.5,1.88) rectangle (5.5,2.2);
+		\draw[cyan!70!black, dashed, thick] (2.5,1.88) -- (5.5,1.88);
+		\node[cyan!60!black, font=\scriptsize] at (4,1.58) {Canal de elétrons induzido ($V_{GS} > V_{th}$)};
+
+		% Oxido de Silicio SiO2
+		\fill[yellow!30, draw=orange!70!black, thick] (2.3,2.2) rectangle (5.7,2.55);
+		\node[orange!70!black, font=\scriptsize] at (4,2.37) {Isolante $\mathrm{SiO_2}$};
+
+		% Gate
+		\fill[gray!45, draw=black, thick] (2.5,2.55) rectangle (5.5,2.95);
+		\node[font=\bfseries] at (4,2.75) {Gate (Polissilício / Metal)};
+
+		% Contatos Source, Gate, Drain
+		\draw[thick] (1.6,2.2) -- (1.6,3.55) node[above, font=\bfseries] {Source (S)};
+		\draw[thick] (4.0,2.95) -- (4.0,3.55) node[above, font=\bfseries] {Gate (G)};
+		\draw[thick] (6.4,2.2) -- (6.4,3.55) node[above, font=\bfseries] {Drain (D)};
+	\end{tikzpicture}
+	\caption{Corte transversal simplificado de um transistor MOSFET canal N (NMOS). A tensão positiva no \textit{Gate} cria um campo elétrico através do isolante $\mathrm{SiO_2}$, atraindo elétrons e formando o canal condutor entre \textit{Source} e \textit{Drain}. Baseado em \cite{hexsel_sistemas_digitais}.}
+	\label{fig:mosfet_corte}
+\end{figure}
+
+Como o \textit{Gate} está eletricamente isolado pelo óxido $\mathrm{SiO_2}$, praticamente \textbf{nenhuma corrente contínua entra pelo Gate} (impedância de entrada gigantesca!). Seu funcionamento como chave digital segue uma simetria complementar elegante \cite{hexsel_sistemas_digitais}:
+\begin{itemize}
+	\item \textbf{Transistor NMOS:} quando a tensão no \textit{Gate} é \textbf{ALTA} ($V_{GS} > V_{th}$, nível lógico \texttt{1}), o campo elétrico atrai elétrons sob o óxido, formando um canal condutor que \textbf{fecha a chave} entre Dreno e Fonte. Quando o \textit{Gate} está em \textbf{BAIXO} (\texttt{0}), o canal desaparece e a chave abre. O NMOS é excelente para puxar a saída para o potencial de terra (\textbf{GND}).
+	\item \textbf{Transistor PMOS:} construído com substrato tipo N e poços $P^+$, opera de modo inverso: quando o \textit{Gate} está em nível \textbf{BAIXO} (\texttt{0}), atrai lacunas e \textbf{fecha a chave}; quando está em \textbf{ALTO} (\texttt{1}), a chave abre. O PMOS é excelente para puxar a saída para a alimentação positiva ($\mathbf{V_{DD}}$).
+\end{itemize}
+
+\subsection{Portas Lógicas CMOS: Inversor, NAND, NOR e Lógica Restauradora}
+
+A tecnologia \textbf{CMOS} combina redes complementares de transistores PMOS no ramo superior (\textbf{rede \textit{pull-up}}, ligada a $V_{DD}$) e transistores NMOS no ramo inferior (\textbf{rede \textit{pull-down}}, ligada a GND) \cite{hexsel_sistemas_digitais}. Em qualquer estado lógico estável, \textit{uma rede está fechada e a outra está aberta}: nunca existe um caminho direto permanente de $V_{DD}$ para GND, garantindo \textbf{consumo estático próximo de zero}!
+
+\begin{itemize}
+	\item \textbf{Inversor CMOS (NOT):} um único PMOS no \textit{pull-up} e um único NMOS no \textit{pull-down} com os \textit{Gates} unidos na entrada $A$ (Figura~\ref{fig:cmos_portas}a). Se $A = \texttt{0}$, o PMOS conduz e o NMOS corta $\Rightarrow Y = V_{DD}$ (\texttt{1}); se $A = \texttt{1}$, o PMOS corta e o NMOS conduz $\Rightarrow Y = \text{GND}$ (\texttt{0}).
+	\item \textbf{Porta NAND CMOS:} dois PMOS em \textbf{paralelo} no \textit{pull-up} e dois NMOS em \textbf{série} no \textit{pull-down} (Figura~\ref{fig:cmos_portas}b). A saída só vai para \texttt{0} quando \textit{ambos} $A$ e $B$ são \texttt{1} (fechando o caminho série até GND).
+	\item \textbf{Porta NOR CMOS:} dual exata da NAND --- dois PMOS em \textbf{série} no \textit{pull-up} e dois NMOS em \textbf{paralelo} no \textit{pull-down}. A saída só vai para \texttt{1} quando \textit{ambos} $A$ e $B$ são \texttt{0}.
+\end{itemize}
+
+\begin{figure}[ht]
+	\centering
+	\begin{subfigure}[b]{0.44\textwidth}
+		\centering
+		\begin{circuitikz}[scale=0.85, transform shape]
+			\draw (2,4.4) node[vcc]{$V_{DD}$} -- (2,3.9)
+			node[pmos, anchor=source](P1){};
+			\draw (P1.drain) -- (2,1.9)
+			node[nmos, anchor=drain](N1){};
+			\draw (N1.source) -- (2,0) node[ground]{};
+			\draw (P1.gate) -- (0.3,3.15) -- (0.3,1.15) -- (N1.gate);
+			\draw (0.3,2.15) to[short, *-o] (-0.4,2.15) node[left]{$A$};
+			\draw (2,2.15) to[short, *-o] (3.1,2.15) node[right]{$Y = \overline{A}$};
+		\end{circuitikz}
+		\caption{Inversor CMOS (NOT).}
+		\label{fig:cmos_not}
+	\end{subfigure}
+	\hfill
+	\begin{subfigure}[b]{0.52\textwidth}
+		\centering
+		\begin{circuitikz}[scale=0.78, transform shape]
+			% VDD bar
+			\draw (1.5,5.6) -- (4.5,5.6);
+			\draw (3.0,5.6) node[vcc]{$V_{DD}$};
+			% Two PMOS in parallel
+			\draw (1.5,5.6) -- (1.5,5.2) node[pmos, anchor=source](PA){};
+			\draw (4.5,5.6) -- (4.5,5.2) node[pmos, anchor=source](PB){};
+			\draw (PA.drain) -- (1.5,3.5) -- (4.5,3.5) -- (PB.drain);
+			% Two NMOS in series
+			\draw (3.0,3.5) -- (3.0,3.1) node[nmos, anchor=drain](NA){};
+			\draw (NA.source) -- (3.0,1.6) node[nmos, anchor=drain](NB){};
+			\draw (NB.source) -- (3.0,0) node[ground]{};
+			% Output
+			\draw (3.0,3.5) to[short, *-o] (5.6,3.5) node[right]{$Y = \overline{A \cdot B}$};
+			% Input labels
+			\draw (PA.gate) -- ++(-0.4,0) node[left]{$A$};
+			\draw (PB.gate) -- ++(-0.4,0) node[left]{$B$};
+			\draw (NA.gate) -- ++(-0.8,0) node[left]{$A$};
+			\draw (NB.gate) -- ++(-0.8,0) node[left]{$B$};
+		\end{circuitikz}
+		\caption{Porta NAND CMOS de 2 entradas.}
+		\label{fig:cmos_nand}
+	\end{subfigure}
+	\caption{Implementação de portas lógicas fundamentais em tecnologia CMOS: rede \textit{pull-up} com PMOS e rede \textit{pull-down} complementar com NMOS.}
+	\label{fig:cmos_portas}
+\end{figure}
+
+Além do baixo consumo em repouso, circuitos CMOS possuem quatro características arquiteturais cruciais em sistemas embarcados \cite{hexsel_sistemas_digitais}:
+\begin{itemize}
+	\item \textbf{Lógica restauradora:} mesmo que o sinal de entrada esteja degradado por ruído elétrico (desde que fora da zona proibida), a saída é reconectada firmemente a $V_{DD}$ ou GND, regenerando níveis lógicos limpos a cada estágio.
+	\item \textbf{Células padrão (\textit{Standard Cells}):} no projeto de chips VLSI modernos, engenheiros não desenham transistor por transistor, mas combinam blocos pré-caracterizados (portas complexas, multiplexadores, somadores) sintetizados a partir de linguagens de descrição de hardware.
+	\item \textbf{Terceiro Estado (\textit{Tri-State} / Alta Impedância \texttt{High-Z}):} além de \texttt{0} e \texttt{1}, um estágio de saída pode desligar \textit{ambos} o PMOS e o NMOS simultaneamente, comportando-se como um circuito aberto. Isso permite que vários periféricos compartilhem um mesmo barramento de dados sem causar curto-circuito.
+	\item \textbf{Portas de transmissão:} um NMOS e um PMOS ligados em paralelo com sinais de controle complementares atuam como uma chave eletrônica bilateral capaz de conduzir tanto sinais digitais quanto analógicos com baixa resistência.
+\end{itemize}
+
+\subsection{Comportamento Dinâmico, Atrasos e Memórias no Silício}
+
+Na simulação ideal, transições de \texttt{0} para \texttt{1} parecem instantâneas. Na realidade física do silício, porém, o \textit{Gate} de cada MOSFET forma um pequeno capacitor (eletrodo separado do canal pelo dielétrico $\mathrm{SiO_2}$). Para chavear uma porta lógica, o estágio anterior precisa carregar ou descarregar essa \textbf{capacitância de carga} $C_L$ através da resistência finita dos transistores \cite{hexsel_sistemas_digitais}. Isso impõe duas consequências fundamentais para quem projeta ou programa sistemas embarcados:
+
+\begin{enumerate}
+	\item \textbf{Consumo de potência dinâmico:} embora o CMOS quase não consuma em estado estático, cada comutação transfere energia para carregar e descarregar $C_L$, gerando uma potência dinâmica proporcional à frequência de \textit{clock} $f$ e ao \textbf{quadrado da tensão de alimentação}:
+	\begin{equation}
+		P_{\text{din}} = \alpha \cdot C_L \cdot V_{DD}^2 \cdot f
+	\end{equation}
+	onde $\alpha$ é o fator de atividade de chaveamento. É por essa equação que dobrar o \textit{clock} do ESP32 (de $80\,\mathrm{MHz}$ para $160\,\mathrm{MHz}$ ou $240\,\mathrm{MHz}$) eleva diretamente o consumo e a temperatura do chip --- e por que a indústria reduziu as tensões lógicas de $5\,\mathrm{V}$ (anos 1980) para $3{,}3\,\mathrm{V}$, $1{,}8\,\mathrm{V}$ e hoje abaixo de $1\,\mathrm{V}$ em CPUs!
+	\item \textbf{Modelo de Temporização:} nenhuma porta lógica responde em tempo zero. Definimos dois parâmetros críticos para barramentos síncronos (como SPI, I$^2$C e barramentos de CPU) \cite{hexsel_sistemas_digitais}:
+	\begin{itemize}
+		\item \textbf{Tempo de Propagação ($t_p$):} tempo \textit{máximo} que a saída leva para estabilizar no novo valor lógico após a mudança na entrada. Determina a frequência máxima de \textit{clock} do sistema.
+		\item \textbf{Tempo de Contaminação ($t_c$):} tempo \textit{mínimo} durante o qual a saída ainda mantém o valor antigo antes de começar a mudar.
+	\end{itemize}
+\end{enumerate}
+
+Os mesmos blocos de transistores e capacitores permitem também construir as memórias encontradas no interior de microcontroladores e computadores \cite{hexsel_sistemas_digitais}:
+\begin{itemize}
+	\item \textbf{ROM (\textit{Read-Only Memory}):} matriz de linhas e colunas ativada por um decodificador de linha; a presença ou ausência de um transistor (ou carga aprisionada em porta flutuante, na memória \textit{Flash}) em cada interseção grava permanentemente um \texttt{0} ou \texttt{1}.
+	\item \textbf{SRAM (\textit{Static RAM}):} utiliza dois inversores CMOS realimentados (tipicamente 6 transistores por bit) formando um \textit{latch} biestável. É extremamente rápida e não precisa de recarga periódica, sendo usada nos registradores e memórias \textit{cache} de CPUs e na RAM interna do ESP32.
+	\item \textbf{DRAM (\textit{Dynamic RAM}):} armazena cada bit como carga elétrica em um minúsculo capacitor controlado por 1 único transistor MOSFET. Permite altíssima densidade a baixo custo (memória principal de computadores), mas como a carga vaza gradualmente, exige ciclos contínuos de \textit{refresh}.
+\end{itemize}
+
+\begin{novidade}[title={\faNewspaper\ \ Caderno de Novidades --- A Barreira Quântica Abaixo de 10\,nm}]
+	À medida que a camada isolante de $\mathrm{SiO_2}$ no \textit{Gate} dos MOSFETs foi reduzida à espessura de poucos átomos, surgiu um inimigo previsto pela Mecânica Quântica: o \textbf{tunelamento quântico}, no qual elétrons conseguem ``atravessar'' a barreira isolante mesmo sem energia clássica suficiente, elevando a corrente de fuga estática. Para contornar esse limite, a indústria substituiu o $\mathrm{SiO_2}$ por dielétricos de alta constante dielétrica (\textit{high-$\kappa$}, como o óxido de háfnio $\mathrm{HfO_2}$, conectando diretamente com a Seção~\ref{sec:capacitancia}!) e migrou dos transistores planares para arquiteturas 3D onde o \textit{Gate} envolve o canal por três lados (\textit{FinFET}) ou por todos os lados (\textit{GAAFET}).
+\end{novidade}
+
+% ==============================================================================
+\section[Caderno de Projetos Experimentais]{Caderno de Projetos Experimentais: Da Sucata ATX ao Inversor CMOS}
+\label{sec:projetos-cap2}
+% ==============================================================================
+
+Chegou o momento de transformar a teoria em circuitos reais na bancada. Seguindo o formato clássico das revistas técnicas de eletrônica dos anos 1970 e 1980 \cite{novaeletronica1977,braga_newton_projetos}, organizamos uma trilha progressiva de \textbf{seis projetos experimentais} (além de uma modificação extra que constrói uma célula de memória de 1 bit), sumarizada na Tabela~\ref{tab:trilha-projetos}. Cada montagem traz sua fundamentação teórica, lista de componentes (destacando peças facilmente reaproveitáveis de sucata de fontes ATX), diagrama esquemático, \textbf{chapeado/gabarito recortável para placa de fenolite} e roteiro de testes com multímetro.
+
+\begin{table}[ht]
+	\centering
+	\footnotesize
+	\renewcommand{\arraystretch}{1.25}
+	\caption{Trilha progressiva dos projetos experimentais do Capítulo~\ref{cap:semicondutores}.}
+	\label{tab:trilha-projetos}
+	\begin{tabularx}{\textwidth}{cl>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
+		\toprule
+		\textbf{\#} & \textbf{Projeto}                    & \textbf{Conceito central}                     & \textbf{Ponte no compêndio}              \\
+		\midrule
+		2.1         & Amplificador Classe A (Fonte ATX)   & BJT na região ativa, fonte de corrente, $P=I^2R$ & Sinais analógicos e acoplamento CA       \\
+		2.2         & Fonte Regulada com Zener e BJT      & Ruptura Zener e transistor de passagem        & Alimentação $5\,\mathrm{V}$ para lógica e ESP32 \\
+		2.3         & Interruptor por Som (\textit{Clap Switch}) & BJT amplificador + BJT chave + diodo \textit{flyback} & Sensores e atuadores (Cap.~\ref{cap:esp32}) \\
+		2.4         & Multivibrador Astável (+ 2.4B Flip-Flop) & Oscilação RC (\textit{clock}) e memória 1 bit & Temporização e lógica sequencial         \\
+		2.5         & Portas Lógicas Discretas (NOR/NAND) & Álgebra booleana física, $V_{CE(\text{sat})}$ & Portas lógicas (Cap.~\ref{cap:logica})   \\
+		2.6         & Inversor CMOS com CI CD4007         & Par complementar NMOS/PMOS, curva VTC         & Eletrônica digital moderna e RISC-V      \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+% ------------------------------------------------------------------------------
+\subsection{Projeto 2.1: Amplificador Mono de Áudio Classe A com Sucata de Fonte ATX}
+\label{subsec:proj-amplificador}
+% ------------------------------------------------------------------------------
+
+\begin{fichaProjeto}[title={\faTools\ \ Projeto 2.1 --- Amplificador de Áudio Classe A (Sucata ATX)}]
+	\textbf{Nível:} Intermediário \quad|\quad
+	\textbf{Alimentação:} $12\,\mathrm{V}$ CC (fonte chaveada $12\,\mathrm{V}/5\,\mathrm{A}$ ou bateria) \quad|\quad
+	\textbf{Carga:} Alto-falante $4\,\Omega$ ou $8\,\Omega$ \\
+	\textbf{Objetivo didático:} Explorar o transistor bipolar na \textbf{região ativa}, a operação de uma \textbf{fonte de corrente constante} como carga ativa, o bloqueio de componente CC por capacitor eletrolítico e o dimensionamento térmico de resistores de potência.
+\end{fichaProjeto}
+
+\paragraph{Fundamentação do circuito.}
+Este projeto reaproveita componentes clássicos encontrados em quase qualquer fonte ATX descartada de computador: dois transistores NPN de potência \textbf{MJE13007} (ou equivalentes D13007 / 13009) e um NPN de pequeno sinal \textbf{2SC945} (ou BC547 / 2N3904). O circuito opera em topologia \textbf{Classe A} em dois blocos integrados:
+\begin{enumerate}
+	\item \textbf{Estágio amplificador composto ($Q_1$ e $Q_2$):} o sinal de áudio entra pelo plugue P2, passa pelo potenciômetro de volume ($10\,\mathrm{k}\Omega$) e pelo capacitor de acoplamento $C_1$ ($470\,\mu\mathrm{F}$), que bloqueia qualquer tensão contínua vinda do celular/computador. O transistor $Q_1$ (2SC945) e o primeiro $Q_2$ (MJE13007) formam um par composto de alto ganho (arranjo tipo Darlington: emissor de $Q_1$ na base de $Q_2$, coletores unidos), polarizado por $R_1$ ($24\,\mathrm{k}\Omega$).
+	\item \textbf{Fonte de corrente constante ativa ($Q_3$, $D_1$, $D_2$, $R_3$, $R_4$):} em vez de usar um enorme resistor de carga no emissor de $Q_2$, utiliza-se o segundo MJE13007 ($Q_3$) configurado como fonte de corrente constante. Os dois diodos 1N4148 em série ($D_1, D_2$), polarizados por $R_2$ ($510\,\Omega$), fixam aproximadamente $1{,}4\,\mathrm{V}$ na base de $Q_3$. Descontando $V_{BE} \approx 0{,}7\,\mathrm{V}$, restam cerca de $0{,}7\,\mathrm{V}$ estáveis sobre o conjunto paralelo $R_3 \parallel R_4$ ($1\,\Omega \parallel 1\,\Omega = 0{,}5\,\Omega$), mantendo uma corrente de repouso constante na casa de $1\,\mathrm{A}$. O capacitor $C_2$ ($1000\,\mu\mathrm{F}$) desvia sinais alternados para o terra, e o resistor de potência $R_5$ ($1\,\Omega / 5\,\mathrm{W}$) estabiliza termicamente a corrente entre os estágios.
+	\item \textbf{Proteção do alto-falante ($C_3$):} o capacitor de saída $C_3$ ($2200\,\mu\mathrm{F}/16\,\mathrm{V}$ ou $25\,\mathrm{V}$) bloqueia a tensão CC de polarização ($\approx 6\,\mathrm{V}$ no ponto médio), deixando passar apenas a variação alternada do áudio para a bobina do alto-falante --- impedindo que corrente contínua queime o falante!
+\end{enumerate}
+
+\begin{table}[ht]
+	\centering
+	\footnotesize
+	\caption{Lista de componentes (BOM) do Projeto 2.1 --- Amplificador Classe A com sucata ATX.}
+	\label{tab:bom-amplificador}
+	\begin{tabularx}{\textwidth}{lcXl}
+		\toprule
+		\textbf{Componente}           & \textbf{Qtd.} & \textbf{Especificação / Alternativas}                            & \textbf{Origem} \\
+		\midrule
+		$Q_2, Q_3$                    & 2             & MJE13007 / D13007 (NPN, $8\,\mathrm{A}$, $400\,\mathrm{V}$) ou 13009 & Sucata ATX      \\
+		$Q_1$                         & 1             & 2SC945 (NPN uso geral; alt.: BC547, 2N3904)                      & Sucata ATX      \\
+		$D_1, D_2$                    & 2             & Diodo 1N4148 (ligados em série)                                  & Sucata ATX      \\
+		$R_1$                         & 1             & $24\,\mathrm{k}\Omega$ ($1/4\,\mathrm{W}$; faixa $24\text{--}33\,\mathrm{k}\Omega$) & Sucata ATX \\
+		$R_2$                         & 1             & $510\,\Omega$ ($1/4\,\mathrm{W}$; alt.: $2 \times 1\,\mathrm{k}\Omega$ em paralelo) & Sucata ATX \\
+		$R_3, R_4$                    & 2             & $1\,\Omega$ ($1/2\,\mathrm{W}$ em paralelo $\Rightarrow 0{,}5\,\Omega$) & Sucata ATX \\
+		$R_5$                         & 1             & $1\,\Omega$ / $\mathbf{5\,\mathrm{W}}$ (ou $4 \times 4\,\Omega$ em paralelo, ver Tabela~\ref{tab:potencia-resistores}) & Loja / Bancada \\
+		$RV_1$                        & 1             & Potenciômetro $10\,\mathrm{k}\Omega$ (controle de volume)        & Loja            \\
+		$C_1$                         & 1             & Eletrolítico $470\,\mu\mathrm{F} / 16\,\mathrm{V}$ (ou $10\,\mathrm{V}$) & Sucata ATX \\
+		$C_2$                         & 1             & Eletrolítico $1000\,\mu\mathrm{F} / 10\,\mathrm{V}$ (ou $16\,\mathrm{V}$) & Sucata ATX \\
+		$C_3$                         & 1             & Eletrolítico $2200\,\mu\mathrm{F} / 16\,\mathrm{V}$ ou $25\,\mathrm{V}$ (não usar $10\,\mathrm{V}$!) & Sucata ATX \\
+		Diversos                      & ---           & Dissipador ATX, 2 kits isolantes de mica, plugue P2, falante $4\text{--}8\,\Omega$ & ATX / Loja \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+\begin{figure}[ht]
+	\centering
+	\resizebox{0.96\textwidth}{!}{%
+		\begin{circuitikz}[scale=0.82, transform shape]
+			% Alimentacao +12V e GND
+			\draw (0,7.0) -- (14.2,7.0);
+			\draw (7.1,7.0) node[vcc]{$+12\,\mathrm{V}$};
+			\draw (0,0) -- (14.2,0);
+			\draw (7.1,0) node[ground]{};
+
+			% Entrada P2 + Potenciometro 10k
+			\draw (0,3.8) node[left]{Áudio (P2)} to[short, o-] (0.7,3.8) -- (0.7,3.2)
+			to[pR, l_=$RV_1\ 10\,\mathrm{k}\Omega$, name=POT] (0.7,0);
+			% C1 470uF
+			\draw (POT.wiper) -- ++(0.3,0) to[eC, l=$C_1\ 470\,\mu\mathrm{F}$, invert] (3.3,2.4);
+
+			% Q1 (2SC945) e R1 (24k)
+			\draw (4.4,3.6) node[npn](Q1){$Q_1$};
+			\draw (3.3,2.4) |- (Q1.base);
+			\draw (3.3,3.6) to[short, *-] (3.3,4.2) to[R, l=$R_1\ 24\,\mathrm{k}\Omega$] (3.3,7.0);
+			\draw (Q1.collector) -- (4.4,7.0);
+
+			% Rede de polarizacao da fonte de corrente (R2 510R + D1, D2 1N4148)
+			\draw (6.0,7.0) to[R, l=$R_2\ 510\,\Omega$] (6.0,3.6)
+			to[D, l_=$D_1$] (6.0,2.4)
+			to[D, l_=$D_2$] (6.0,1.2) -- (6.0,0);
+
+			% Q2 (13007 superior)
+			\draw (8.6,5.2) node[npn](Q2){$Q_2$};
+			\draw (Q1.emitter) -- (4.4,2.6) -- (5.1,2.6) |- (Q2.base);
+			\draw (Q2.collector) -- (8.6,7.0);
+
+			% R5 (1 ohm 5W) entre emissor de Q2 e coletor de Q3
+			\draw (Q2.emitter) to[R, l=$R_5\ 1\,\Omega/5\,\mathrm{W}$] (8.6,2.7);
+
+			% Q3 (13007 inferior - fonte de corrente)
+			\draw (8.6,1.7) node[npn](Q3){$Q_3$};
+			\draw (8.6,2.7) -- (Q3.collector);
+			\draw (6.0,1.7) to[short, *-] (Q3.base);
+			% Paralelo R3||R4||C2 no emissor de Q3
+			\draw (Q3.emitter) -- (8.6,0.95) -- (7.3,0.95) to[R, l_=$0{,}5\,\Omega$] (7.3,0);
+			\draw (8.6,0.95) -- (10.0,0.95) to[eC, l=$C_2\ 1000\,\mu\mathrm{F}$] (10.0,0);
+
+			% Saida CA via C3 2200uF para alto-falante
+			\draw (8.6,2.7) to[short, *-] (10.9,2.7)
+			to[eC, l=$C_3\ 2200\,\mu\mathrm{F}$] (13.3,2.7)
+			to[R, l=$R_{\text{SPK}}\ 4\text{--}8\,\Omega$] (13.3,0);
+		\end{circuitikz}%
+	}
+	\caption{Esquemático completo do Projeto~2.1: amplificador mono Classe~A utilizando transistores MJE13007 e 2SC945 reaproveitados de fonte ATX.}
+	\label{fig:esq-amplificador}
+\end{figure}
+
+\begin{figure}[ht]
+	\centering
+	\begin{tikzpicture}[scale=0.82, every node/.style={font=\scriptsize}]
+		% Moldura recortavel estilo revista
+		\draw[dashed, thick, gray!75] (-0.6,-0.7) rectangle (11.8,5.5);
+		\node[fill=white, text=gray!50!black, font=\scriptsize\itshape] at (5.6,5.5) {--- Recorte aqui: gabarito ilustrativo para placa de fenolite ($90 \times 50\,\mathrm{mm}$) ---};
+
+		% Placa de fenolite (fundo ambar claro)
+		\fill[orange!12, draw=brown!70!black, very thick, rounded corners=2pt] (0,0) rectangle (11.2,4.8);
+		% Grade de furos (fenolite perfurada)
+		\foreach \x in {0.4,0.8,...,10.8} {
+			\foreach \y in {0.4,0.8,...,4.4} {
+				\fill[brown!40] (\x,\y) circle (0.04);
+			}
+		}
+
+		% Barramentos principais (trilhas cobreadas simuladas)
+		\draw[brown!70!black, line width=2.2pt] (0.4,4.4) -- (10.8,4.4);
+		\node[right, font=\tiny\bfseries, red!70!black] at (10.0,4.55) {$+12\,\mathrm{V}$};
+		\draw[brown!70!black, line width=2.2pt] (0.4,0.4) -- (10.8,0.4);
+		\node[right, font=\tiny\bfseries, blue!70!black] at (10.1,0.22) {GND};
+
+		% Dissipador de aluminio no topo com Q2 e Q3 isolados por mica
+		\fill[gray!35, draw=gray!70!black, thick] (4.3,3.55) rectangle (9.2,4.15);
+		\node[font=\tiny\bfseries] at (6.75,3.85) {Dissipador ATX (isolar com mica!)};
+		\fill[black!80] (5.0,3.25) rectangle (6.0,3.55); \node[white, font=\tiny] at (5.5,3.4) {$Q_2$};
+		\fill[black!80] (7.2,3.25) rectangle (8.2,3.55); \node[white, font=\tiny] at (7.7,3.4) {$Q_3$};
+
+		% Trilhas principais (desenhadas por baixo dos componentes)
+		\draw[NavyBlue, thick] (1.6,2.3) -- (1.98,2.3);
+		\draw[NavyBlue, thick] (2.82,2.3) -- (3.4,2.3);
+		\draw[NavyBlue, thick] (3.65,2.6) -- (3.65,2.95) -| (5.2,3.25);
+		\draw[NavyBlue, thick] (5.65,3.25) |- (6.0,2.3);
+		\draw[NavyBlue, thick] (7.2,2.3) -- (7.7,2.3) -- (7.7,3.25);
+		\draw[NavyBlue, thick] (7.7,2.3) -- (9.12,2.35);
+		\draw[NavyBlue, thick] (10.28,2.35) |- (10.7,1.12);
+
+		% Blocos de componentes (vista superior)
+		\draw[fill=blue!15, draw=blue!70!black] (0.5,1.6) rectangle (1.6,3.0);
+		\node[align=center, font=\tiny] at (1.05,2.3) {P2 /\\$RV_1$};
+
+		\draw[fill=cyan!20, draw=black] (2.4,2.3) circle (0.42);
+		\node[font=\tiny] at (2.4,2.3) {$C_1$};
+		\node[font=\tiny, red!70!black] at (2.7,2.6) {$+$};
+
+		\draw[fill=black!75] (3.4,2.0) rectangle (3.9,2.6);
+		\node[white, font=\tiny] at (3.65,2.3) {$Q_1$};
+
+		\draw[fill=yellow!30, draw=black] (2.7,3.25) rectangle (3.4,3.95);
+		\node[font=\tiny] at (3.05,3.6) {$R_1$};
+
+		\draw[fill=white, draw=black, thick] (6.0,1.9) rectangle (7.2,2.65);
+		\node[align=center, font=\tiny\bfseries] at (6.6,2.27) {$R_5$\\$1\,\Omega/5\,\mathrm{W}$};
+
+		\draw[fill=orange!30, draw=black] (4.4,1.05) rectangle (5.5,1.55);
+		\node[font=\tiny] at (4.95,1.3) {$D_1,D_2$};
+		\draw[fill=yellow!30, draw=black] (4.5,2.05) rectangle (5.3,2.5);
+		\node[font=\tiny] at (4.9,2.27) {$R_2$};
+
+		\draw[fill=cyan!20, draw=black] (8.1,1.35) circle (0.48);
+		\node[font=\tiny] at (8.1,1.35) {$C_2$};
+		\draw[fill=yellow!30, draw=black] (6.3,0.85) rectangle (7.3,1.3);
+		\node[font=\tiny] at (6.8,1.07) {$R_3\!\parallel\!R_4$};
+
+		\draw[fill=cyan!25, draw=black] (9.7,2.35) circle (0.58);
+		\node[font=\tiny\bfseries] at (9.7,2.35) {$C_3$};
+		\node[font=\tiny, red!70!black] at (9.25,2.8) {$+$};
+		\draw[fill=green!20, draw=green!50!black] (9.1,0.8) rectangle (10.7,1.45);
+		\node[font=\tiny\bfseries] at (9.9,1.12) {Saída SPK};
+	\end{tikzpicture}
+	\caption{Chapeado ilustrativo (vista pelo lado dos componentes) para montagem em placa de fenolite perfurada do Projeto~2.1. Atenção à polaridade dos eletrolíticos e ao isolamento com mica de $Q_2$ e $Q_3$ no dissipador.}
+	\label{fig:fenolite-amplificador}
+\end{figure}
+
+\paragraph{Passo a passo de montagem e verificação.}
+\begin{enumerate}
+	\item \textbf{Triagem dos transistores:} teste os dois MJE13007 (pinagem frontal da esquerda para a direita: \texttt{1-B, 2-C, 3-E}) e o 2SC945 (\texttt{1-E, 2-C, 3-B}) na escala de diodo do multímetro antes de soldar.
+	\item \textbf{Montagem térmica:} parafuse $Q_2$ e $Q_3$ no dissipador de alumínio com isolante de mica e bucha isolante; confirme com o multímetro (escala continuidade) que nenhum coletor encosta eletricamente no alumínio.
+	\item \textbf{Soldagem em fenolite:} monte primeiro as linhas de $+12\,\mathrm{V}$ e GND, depois os transistores, diodos $D_1, D_2$, resistores (em especial $R_5$ de $1\,\Omega/5\,\mathrm{W}$ afastado da placa para ventilação) e, por último, os eletrolíticos observando a faixa negativa.
+	\item \textbf{Teste a frio e energização:} sem conectar o áudio, ligue $12\,\mathrm{V}$ e meça a tensão CC diretamente sobre os terminais do alto-falante (escala $20\,\mathrm{V}$ DC). A leitura deve ser \textbf{próxima de $0\,\mathrm{V}$}, comprovando que $C_3$ bloqueou a tensão contínua. Em seguida, conecte o P2 com o volume no mínimo e aumente gradualmente. Caso a fonte chaveada introduza chiado agudo, adicione um capacitor de $1000\,\mu\mathrm{F}/25\,\mathrm{V}$ em paralelo com $100\,\mathrm{nF}$ bem na entrada de alimentação da placa.
+\end{enumerate}
+
+% ------------------------------------------------------------------------------
+\subsection{Projeto 2.2: Fonte de Alimentação Regulada com Diodo Zener e Transistor}
+\label{subsec:proj-fonte-zener}
+% ------------------------------------------------------------------------------
+
+\begin{fichaProjeto}[title={\faTools\ \ Projeto 2.2 --- Fonte Regulada $12\,\mathrm{V} \to 5\,\mathrm{V}$ com Zener e BJT}]
+	\textbf{Nível:} Intermediário \quad|\quad
+	\textbf{Entrada:} $12\,\mathrm{V}$ CC \quad|\quad
+	\textbf{Saída:} $5\,\mathrm{V}$ estabilizados (até $300\,\mathrm{mA}$) \\
+	\textbf{Inspiração:} Circuito clássico ``Fonte Transistorizada Regulada por Zener'' (MIN874 \cite{braga_newton_projetos}). \\
+	\textbf{Objetivo didático:} Empregar o diodo Zener como referência de tensão e o transistor BJT em configuração \textbf{seguidor de emissor} como elemento de passagem, gerando uma linha de $5\,\mathrm{V}$ para alimentar os Projetos~2.4 e~2.5.
+\end{fichaProjeto}
+
+\paragraph{Fundamentação do circuito.}
+No exemplo da Seção~\ref{sec:diodos}, vimos que um diodo Zener sozinho só alimenta pequenas correntes. Ao conectar a base de um transistor NPN de potência ($Q_1$) ao cátodo do Zener ($D_Z$), o transistor amplifica a capacidade de corrente pelo fator $\beta$, enquanto fixa a tensão de saída em:
+
+\begin{equation}
+	V_{\text{out}} = V_Z - V_{BE} \approx V_Z - 0{,}7\,\mathrm{V}
+\end{equation}
+
+Logo, utilizando um diodo Zener de $5{,}6\,\mathrm{V}$, obtemos uma saída prática de $\approx 4{,}9\text{--}5{,}0\,\mathrm{V}$ (ou, com um Zener de $9{,}1\,\mathrm{V}$, uma saída regulada de $\approx 8{,}4\,\mathrm{V}$). A potência dissipada em calor no transistor de passagem vale $P_Q = (V_{\text{in}} - V_{\text{out}}) \cdot I_{\text{carga}}$. Para $12\,\mathrm{V} \to 5\,\mathrm{V}$ com $I_{\text{carga}} = 250\,\mathrm{mA}$, temos $P_Q = 7 \times 0{,}25 = 1{,}75\,\mathrm{W}$, justificando o uso de um pequeno dissipador de alumínio!
+
+\begin{table}[ht]
+	\centering
+	\footnotesize
+	\caption{Lista de componentes (BOM) do Projeto 2.2 --- Fonte Regulada com Zener.}
+	\label{tab:bom-zener}
+	\begin{tabularx}{\textwidth}{lcXl}
+		\toprule
+		\textbf{Componente} & \textbf{Qtd.} & \textbf{Especificação}                                  & \textbf{Origem} \\
+		\midrule
+		$Q_1$               & 1             & Transistor NPN de potência (TIP41C, BD139 ou MJE13007)  & ATX / Loja      \\
+		$D_Z$               & 1             & Diodo Zener $5{,}6\,\mathrm{V} / 500\,\mathrm{mW}$ (para saída $5\,\mathrm{V}$) & Loja \\
+		$R_1$               & 1             & Resistor $470\,\Omega$ ($1/2\,\mathrm{W}$, polarização do Zener) & Sucata ATX \\
+		$C_1$               & 1             & Eletrolítico $1000\,\mu\mathrm{F} / 25\,\mathrm{V}$ (filtro de entrada) & Sucata ATX \\
+		$C_2$               & 1             & Cerâmico $100\,\mathrm{nF}$ (desacoplamento na saída)   & Sucata ATX      \\
+		$C_3$               & 1             & Eletrolítico $100\,\mu\mathrm{F} / 16\,\mathrm{V}$ (estabilidade na saída) & Sucata ATX \\
+		Dissipador          & 1             & Dissipador pequeno de alumínio para $Q_1$               & Sucata ATX      \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+\begin{figure}[ht]
+	\centering
+	\begin{subfigure}[b]{0.55\textwidth}
+		\centering
+		\resizebox{\linewidth}{!}{%
+			\begin{circuitikz}[scale=0.80, transform shape]
+				\draw (0,0) node[ground]{} -- (9.2,0);
+				\draw (0,3.6) node[left]{$+12\,\mathrm{V}$} to[short, o-] (1.2,3.6)
+				to[eC, l=$C_1\ 1000\,\mu\mathrm{F}$] (1.2,0);
+				\draw (1.2,3.6) -- (3.0,3.6) to[R, l_=$R_1\ 470\,\Omega$] (3.0,1.8)
+				to[zD, invert, l_=$D_Z\ 5{,}6\,\mathrm{V}$] (3.0,0);
+				\draw (3.0,3.6) -- (5.5,3.6) node[npn, rotate=-90, anchor=collector](Q1){};
+				\node[above] at (5.5,4.15) {$Q_1$ (TIP41C)};
+				\draw (3.0,1.8) to[short, *-] (5.5,1.8) -- (Q1.base);
+				\draw (Q1.emitter) -- (7.0,3.6) to[C, l=$C_2\ 100\,\mathrm{nF}$] (7.0,0);
+				\draw (7.0,3.6) -- (8.4,3.6) to[eC, l=$C_3\ 100\,\mu\mathrm{F}$] (8.4,0);
+				\draw (8.4,3.6) to[short, *-o] (9.3,3.6) node[right]{$+5\,\mathrm{V}$ reg.};
+			\end{circuitikz}%
+		}
+		\caption{Esquemático do regulador série com Zener.}
+	\end{subfigure}
+	\hfill
+	\begin{subfigure}[b]{0.41\textwidth}
+		\centering
+		\begin{tikzpicture}[scale=0.72, every node/.style={font=\tiny}]
+			\draw[dashed, gray!75] (-0.4,-0.5) rectangle (6.2,4.3);
+			\node[fill=white, text=gray!50!black, font=\tiny\itshape] at (2.9,4.3) {Recorte fenolite ($55 \times 35\,\mathrm{mm}$)};
+			\fill[orange!12, draw=brown!70!black, very thick] (0,0) rectangle (5.8,3.8);
+			\draw[brown!70!black, line width=2pt] (0.3,3.4) -- (5.5,3.4);
+			\draw[brown!70!black, line width=2pt] (0.3,0.4) -- (5.5,0.4);
+			\node[red!70!black] at (0.8,3.6) {$+12\,\mathrm{V}$};
+			\node[blue!70!black] at (0.7,0.2) {GND};
+			\node[green!50!black] at (5.0,3.6) {$+5\,\mathrm{V}$};
+			\draw[fill=cyan!20] (1.1,1.9) circle (0.48); \node at (1.1,1.9) {$C_1$};
+			\draw[fill=yellow!30] (2.1,2.3) rectangle (2.7,3.0); \node at (2.4,2.65) {$R_1$};
+			\draw[fill=red!20] (2.1,1.0) rectangle (2.7,1.8); \node at (2.4,1.4) {$D_Z$};
+			\draw[fill=black!80] (3.1,2.4) rectangle (4.1,3.1); \node[white] at (3.6,2.75) {$Q_1$};
+			\draw[fill=gray!30] (3.0,3.1) rectangle (4.2,3.45);
+			\draw[fill=orange!25] (4.5,1.8) rectangle (4.9,2.4); \node at (4.7,2.1) {$C_2$};
+			\draw[fill=cyan!20] (5.3,1.8) circle (0.35); \node at (5.3,1.8) {$C_3$};
+			\draw[NavyBlue, thick] (2.4,2.05) -| (3.6,2.4);
+		\end{tikzpicture}
+		\caption{Gabarito para placa de fenolite.}
+	\end{subfigure}
+	\caption{Projeto~2.2: \textbf{(a)} esquemático da fonte regulada por diodo Zener e transistor de passagem; \textbf{(b)} chapeado recortável para montagem em fenolite.}
+	\label{fig:proj-zener}
+\end{figure}
+
+\paragraph{Testes de bancada.}
+Atenção crítica: o diodo Zener $D_Z$ é ligado \textbf{polarizado reversamente} (faixa do cátodo voltada para o resistor $R_1$ e para a base de $Q_1$; ânodo no GND). Com $12\,\mathrm{V}$ na entrada, meça a saída sem carga ($\approx 5{,}0\,\mathrm{V}$) e depois conecte uma carga de teste (por exemplo, um resistor de $100\,\Omega / 1\,\mathrm{W}$, drenando $50\,\mathrm{mA}$) para confirmar que a tensão permanece estável.
+
+% ------------------------------------------------------------------------------
+\subsection{Projeto 2.3: Interruptor Acionado por Som (\textit{Clap Switch})}
+\label{subsec:proj-clap-switch}
+% ------------------------------------------------------------------------------
+
+\begin{fichaProjeto}[title={\faTools\ \ Projeto 2.3 --- Interruptor Acionado por Som (\textit{Clap Switch})}]
+	\textbf{Nível:} Intermediário \quad|\quad
+	\textbf{Alimentação:} $5\,\mathrm{V}$ ou $12\,\mathrm{V}$ CC (compatível com a bobina do relé) \\
+	\textbf{Objetivo didático:} Integrar no mesmo circuito um transistor como \textbf{amplificador linear} (sinal fraco do microfone de eletreto) e outro como \textbf{chave saturada} acionando um relé com proteção por \textbf{diodo \textit{flyback}}.
+\end{fichaProjeto}
+
+\paragraph{Fundamentação do circuito.}
+Um microfone de eletreto gera variações elétricas minúsculas (da ordem de dezenas de milivolts) quando capta uma palma. O resistor $R_1$ ($10\,\mathrm{k}\Omega$) polariza o JFET interno do eletreto, e $C_1$ ($100\,\mathrm{nF}$) acopla apenas o pulso sonoro à base de $Q_1$ (BC547/2N3904), polarizado em emissor comum por $R_2$ ($1\,\mathrm{M}\Omega$) e $R_3$ ($10\,\mathrm{k}\Omega$). O pulso amplificado atravessa $C_2$ ($10\,\mu\mathrm{F}$) e satura $Q_2$ (ou um estágio de temporização $R_4 C_3$), energizando a bobina do relé e acendendo o LED indicador por alguns segundos (ou enviando um pulso limpo para um estágio biestável como o Experimento~2.4B para manter a carga travada ligada/desligada!). O diodo $D_1$ (1N4007) em antiparalelo na bobina absorve o pico indutivo $V_L = L\frac{dI}{dt}$ no desligamento.
+
+\begin{table}[ht]
+	\centering
+	\footnotesize
+	\caption{Lista de componentes (BOM) do Projeto 2.3 --- \textit{Clap Switch}.}
+	\label{tab:bom-clap}
+	\begin{tabularx}{\textwidth}{lcXl}
+		\toprule
+		\textbf{Componente} & \textbf{Qtd.} & \textbf{Especificação}                                      & \textbf{Origem} \\
+		\midrule
+		MIC                 & 1             & Microfone de eletreto de 2 terminais                        & Loja            \\
+		$Q_1, Q_2$          & 2             & Transistores NPN (BC547, 2N3904 ou 2SC945)                  & Sucata ATX      \\
+		$RL_1$              & 1             & Relé $12\,\mathrm{V}$ (ou $5\,\mathrm{V}$) com contato NA   & Loja            \\
+		$D_1$               & 1             & Diodo 1N4007 ou 1N4148 (\textit{flyback} do relé)           & Sucata ATX      \\
+		$R_1, R_3$          & 2             & Resistores $10\,\mathrm{k}\Omega$ ($1/4\,\mathrm{W}$)       & Sucata ATX      \\
+		$R_2$               & 1             & Resistor $1\,\mathrm{M}\Omega$ ($1/4\,\mathrm{W}$, polarização $Q_1$) & Sucata ATX \\
+		$R_4, R_5$          & 2             & Resistores $1\,\mathrm{k}\Omega$ ($1/4\,\mathrm{W}$, base $Q_2$ e LED) & Sucata ATX \\
+		$C_1$               & 1             & Capacitor cerâmico $100\,\mathrm{nF}$                       & Sucata ATX      \\
+		$C_2$               & 1             & Capacitor eletrolítico $10\,\mu\mathrm{F} / 16\,\mathrm{V}$ & Sucata ATX      \\
+		$LD_1$              & 1             & LED vermelho ou verde $5\,\mathrm{mm}$ (indicador)          & Loja            \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+\begin{figure}[ht]
+	\centering
+	\begin{subfigure}[b]{0.58\textwidth}
+		\centering
+		\resizebox{\linewidth}{!}{%
+			\begin{circuitikz}[scale=0.72, transform shape]
+				\draw (0,0) node[ground]{} -- (10.8,0);
+				\draw (0,4.8) -- (10.8,4.8);
+				\draw (5.4,4.8) node[vcc]{$+V_{CC}$ ($5\text{--}12\,\mathrm{V}$)};
+
+				% Microfone + R1
+				\draw (0.6,4.8) to[R, l_=$R_1\ 10\,\mathrm{k}\Omega$] (0.6,2.2)
+				to[V, l_=\text{MIC}] (0.6,0);
+				% C1 acoplamento
+				\draw (0.6,2.2) to[short, *-] (1.2,2.2) to[C, l=$C_1\ 100\,\mathrm{nF}$] (2.8,2.2);
+				% Q1 pre-amplificador
+				\draw (4.2,2.2) node[npn](Q1){$Q_1$};
+				\draw (2.8,2.2) -- (Q1.base);
+				\draw (3.1,2.2) to[R, *-, l=$R_2\ 1\,\mathrm{M}\Omega$] (3.1,4.8);
+				\draw (4.2,4.8) to[R, l=$R_3\ 10\,\mathrm{k}\Omega$] (Q1.collector);
+				\draw (Q1.emitter) -- (4.2,0);
+
+				% Estagio de acoplamento C2 + R4 -> Q2
+				\draw (Q1.collector) to[short, *-] (5.2,3.0)
+				to[eC, l=$C_2\ 10\,\mu\mathrm{F}$] (6.8,3.0)
+				to[R, l=$R_4\ 1\,\mathrm{k}\Omega$] (8.0,2.2);
+				\draw (8.8,2.2) node[npn](Q2){$Q_2$};
+				\draw (8.0,2.2) -- (Q2.base);
+				\draw (Q2.emitter) -- (8.8,0);
+
+				% Rele (bobina) + Diodo Flyback + LED
+				\draw (8.8,4.8) to[L, l_=$RL_1$] (Q2.collector);
+				\draw (8.8,4.8) -- (10.0,4.8) to[D, invert, l=$D_1$] (10.0,3.0) -- (Q2.collector);
+				\draw (10.8,4.8) to[R, l=$R_5$] (10.8,3.4) to[leD, l=$LD_1$] (10.8,2.0) -- (Q2.collector);
+			\end{circuitikz}%
+		}
+		\caption{Esquemático do \textit{Clap Switch} com proteção \textit{flyback}.}
+	\end{subfigure}
+	\hfill
+	\begin{subfigure}[b]{0.38\textwidth}
+		\centering
+		\begin{tikzpicture}[scale=0.68, every node/.style={font=\tiny}]
+			\draw[dashed, gray!75] (-0.4,-0.5) rectangle (6.2,4.5);
+			\node[fill=white, text=gray!50!black, font=\tiny\itshape] at (2.9,4.5) {Recorte fenolite ($60 \times 40\,\mathrm{mm}$)};
+			\fill[orange!12, draw=brown!70!black, very thick] (0,0) rectangle (5.8,4.0);
+			\draw[brown!70!black, line width=2pt] (0.3,3.6) -- (5.5,3.6);
+			\draw[brown!70!black, line width=2pt] (0.3,0.4) -- (5.5,0.4);
+			\draw[fill=gray!25] (0.7,1.6) circle (0.42); \node at (0.7,1.6) {MIC};
+			\draw[fill=yellow!30] (0.5,2.5) rectangle (1.0,3.1); \node at (0.75,2.8) {$R_1$};
+			\draw[fill=orange!25] (1.3,1.5) rectangle (1.7,2.1); \node at (1.5,1.8) {$C_1$};
+			\draw[fill=black!80] (2.1,1.6) rectangle (2.6,2.2); \node[white] at (2.35,1.9) {$Q_1$};
+			\draw[fill=yellow!30] (2.0,2.6) rectangle (2.7,3.1); \node at (2.35,2.85) {$R_2,R_3$};
+			\draw[fill=cyan!20] (3.1,2.0) circle (0.32); \node at (3.1,2.0) {$C_2$};
+			\draw[fill=black!80] (3.7,1.6) rectangle (4.2,2.2); \node[white] at (3.95,1.9) {$Q_2$};
+			\draw[fill=blue!20, draw=blue!70!black] (4.5,1.5) rectangle (5.5,3.2);
+			\node[align=center] at (5.0,2.35) {Relé\\$RL_1$};
+			\draw[fill=red!25] (4.5,0.85) rectangle (5.4,1.25); \node at (4.95,1.05) {$D_1 / LD_1$};
+		\end{tikzpicture}
+		\caption{Gabarito para placa de fenolite.}
+	\end{subfigure}
+	\caption{Projeto~2.3: \textbf{(a)} esquemático do interruptor acionado por som; \textbf{(b)} disposição sugerida em placa de fenolite.}
+	\label{fig:proj-clap}
+\end{figure}
+
+\paragraph{Calibração na bancada.}
+Atente à polaridade do microfone de eletreto: o terminal conectado à carcaça metálica vai sempre ao GND. Para ajustar a sensibilidade ao som ambiente, substitua $R_2$ por um potenciômetro de $1\,\mathrm{M}\Omega$ em série com $100\,\mathrm{k}\Omega$. Bata uma palma a cerca de $30\,\mathrm{cm}$ do microfone e observe o clique característico do relé e o pulso no LED $LD_1$.
+
+% ------------------------------------------------------------------------------
+\subsection{Projeto 2.4: Multivibrador Astável (Gerador de Clock) e Experimento 2.4B: Flip-Flop Biestável}
+\label{subsec:proj-multivibrador}
+% ------------------------------------------------------------------------------
+
+\begin{fichaProjeto}[title={\faTools\ \ Projeto 2.4 --- Multivibrador Astável e Flip-Flop Biestável (Memória de 1 Bit)}]
+	\textbf{Nível:} Iniciante / Intermediário \quad|\quad
+	\textbf{Alimentação:} $5\,\mathrm{V}$ (use a fonte do Projeto~2.2!) ou $12\,\mathrm{V}$ \\
+	\textbf{Inspiração:} Clássico ``pisca-pisca'' das revistas dos anos 70/80 e análise passo a passo em \cite{eletronica_brothers_multivibrador}. \\
+	\textbf{Objetivo didático:} Compreender como dois transistores e dois capacitores criam um \textbf{oscilador de onda quadrada (\textit{clock})} e como trocar os capacitores por resistores de realimentação direta transforma o circuito em um \textbf{Flip-Flop Biestável}, a célula física elementar da memória digital!
+\end{fichaProjeto}
+
+\paragraph{Parte A --- Análise experimental do Multivibrador Astável.}
+Para enxergar o circuito com total clareza didática \cite{eletronica_brothers_multivibrador}, monte-o em \textbf{duas etapas}:
+\begin{enumerate}
+	\item \textbf{Etapa 1 (sem os capacitores $C_1$ e $C_2$):} conecte os dois transistores $Q_1, Q_2$ (BC548/2N3904) com seus resistores de coletor ($R_{C1} = R_{C2} = 470\,\Omega$ em série com os LEDs) e de base ($R_{B1} = R_{B2} = 47\,\mathrm{k}\Omega$). Ao ligar $5\,\mathrm{V}$, ambos os transistores recebem corrente de base e \textbf{ambos os LEDs permanecem acesos continuamente}.
+	\item \textbf{Etapa 2 (inserindo o acoplamento cruzado $C_1$ e $C_2$):} adicione dois capacitores eletrolíticos de $10\,\mu\mathrm{F}$ ligando o coletor de $Q_1$ à base de $Q_2$ e o coletor de $Q_2$ à base de $Q_1$. Como dois transistores reais nunca têm ganhos $\beta$ idênticos, um deles (digamos $Q_1$) satura ligeiramente antes: a tensão em seu coletor cai bruscamente de $\approx 5\,\mathrm{V}$ para $\approx 0{,}2\,\mathrm{V}$. Essa queda instantânea é transferida através de $C_1$ para a base de $Q_2$, empurrando-a momentaneamente para tensão negativa e \textbf{cortando $Q_2$} (apagando $LD_2$). Em seguida, $C_1$ recarrega-se através de $R_{B2}$ até atingir $\approx 0{,}7\,\mathrm{V}$, momento em que $Q_2$ satura, derruba a base de $Q_1$ via $C_2$ e inverte os papéis indefinidamente!
+\end{enumerate}
+
+O período total de oscilação (e a frequência do sinal retangular gerado nos coletores) é regido pelas constantes de tempo $RC$:
+\begin{equation}
+	T \approx 0{,}693\,(R_{B1} C_1 + R_{B2} C_2)
+	\qquad \text{e} \qquad
+	f = \frac{1}{T}
+\end{equation}
+Para $R_{B1} = R_{B2} = 47\,\mathrm{k}\Omega$ e $C_1 = C_2 = 10\,\mu\mathrm{F}$, temos $T \approx 0{,}693 \times (0{,}47 + 0{,}47) \approx 0{,}65\,\mathrm{s}$ ($f \approx 1{,}5\,\mathrm{Hz}$), uma cadência perfeita para observar os LEDs alternando a olho nu. Reduzindo os capacitores para $100\,\mathrm{nF}$, o mesmo circuito oscila a $\approx 150\,\mathrm{Hz}$ --- nascendo um autêntico gerador de \textit{clock} discreto!
+
+\paragraph{Parte B (Experimento Extra 2.4B) --- De Astável para Biestável: construindo 1 Bit de Memória!}
+Embora muitos chamem o pisca-pisca de ``flip-flop'', ele é na verdade um \textbf{multivibrador astável}: não possui \textit{nenhum estado estável} (oscila livremente). Para transformá-lo em um \textbf{multivibrador biestável (Flip-Flop RS)} --- que possui \textbf{dois estados estáveis} (\texttt{Q = 1} ou \texttt{Q = 0}) e \textit{lembra} o último comando recebido ---, basta remover $C_1$ e $C_2$, substituí-los por resistores de realimentação direta ($R_{F1} = R_{F2} = 10\,\mathrm{k}\Omega$) e adicionar dois botões \textit{push-button} (\textbf{SET} e \textbf{RESET}) ligando cada base ao GND (Figura~\ref{fig:proj-multivibrador}b). Pressionar SET aterra a base de $Q_2$, cortando-o e travando $Q_1$ aceso mesmo após soltar o botão; pressionar RESET inverte e trava o estado oposto! A Tabela~\ref{tab:astavel-biestavel} resume essa distinção fundamental.
+
+\begin{table}[ht]
+	\centering
+	\footnotesize
+	\caption{Comparação entre Multivibrador Astável (oscilador) e Biestável (Flip-Flop / memória).}
+	\label{tab:astavel-biestavel}
+	\begin{tabularx}{\textwidth}{l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
+		\toprule
+		\textbf{Característica}  & \textbf{Multivibrador Astável (Proj. 2.4A)} & \textbf{Multivibrador Biestável / Flip-Flop (Proj. 2.4B)} \\
+		\midrule
+		Estados estáveis         & Nenhum (alterna continuamente)              & Dois estados estáveis (\texttt{0} e \texttt{1})           \\
+		Acoplamento cruzado      & Capacitivo ($C_1, C_2$ de $10\,\mu\mathrm{F}$) & Resistivo direto ($R_{F1}, R_{F2}$ de $10\,\mathrm{k}\Omega$) \\
+		Entradas de controle     & Não possui (oscilação livre)                & Botões \textit{Set} e \textit{Reset}                      \\
+		Papel em computadores    & Gerador de \textit{clock} / temporizador    & Registradores e células SRAM (memória)                    \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+\begin{table}[ht]
+	\centering
+	\footnotesize
+	\caption{Lista de componentes (BOM) dos Projetos 2.4A (Astável) e 2.4B (Biestável).}
+	\label{tab:bom-multivibrador}
+	\begin{tabularx}{\textwidth}{lcXl}
+		\toprule
+		\textbf{Componente} & \textbf{Qtd.} & \textbf{Especificação}                                         & \textbf{Uso}     \\
+		\midrule
+		$Q_1, Q_2$          & 2             & Transistores NPN (BC548, 2N3904 ou 2SC945)                     & 2.4A e 2.4B      \\
+		$LD_1, LD_2$        & 2             & LEDs $5\,\mathrm{mm}$ (ex.: vermelho e verde)                  & 2.4A e 2.4B      \\
+		$R_{C1}, R_{C2}$    & 2             & Resistores $470\,\Omega$ ($1/4\,\mathrm{W}$, coletores/LEDs)   & 2.4A e 2.4B      \\
+		$R_{B1}, R_{B2}$    & 2             & Resistores $47\,\mathrm{k}\Omega$ (ou $10\,\mathrm{k}\Omega$, bases) & 2.4A       \\
+		$C_1, C_2$          & 2             & Capacitores eletrolíticos $10\,\mu\mathrm{F} / 16\,\mathrm{V}$ & Apenas 2.4A      \\
+		$R_{F1}, R_{F2}$    & 2             & Resistores $10\,\mathrm{k}\Omega$ (realimentação cruzada)      & Apenas 2.4B      \\
+		$S_1, S_2$          & 2             & Botões táteis \textit{push-button} NA (SET / RESET)            & Apenas 2.4B      \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+\begin{figure}[ht]
+	\centering
+	\begin{subfigure}[b]{0.49\textwidth}
+		\centering
+		\begin{circuitikz}[scale=0.66, transform shape]
+			\draw (0,5.2) -- (7.6,5.2);
+			\draw (3.8,5.2) node[vcc]{$+5\,\mathrm{V}$};
+			\draw (0,0) -- (7.6,0);
+			\draw (3.8,0) node[ground]{};
+
+			% Ramo esquerdo Q1
+			\draw (0.8,5.2) to[leD, l_=$LD_1$] (0.8,3.9) to[R, l_=$R_{C1}$] (0.8,2.5);
+			\draw (0.8,1.2) node[npn, xscale=-1](Q1){};
+			\node[left] at (0.3,1.2) {$Q_1$};
+			\draw (0.8,2.5) -- (Q1.collector);
+			\draw (Q1.emitter) -- (0.8,0);
+
+			% Resistores de base
+			\draw (2.6,5.2) to[R, l_=$R_{B1}$] (2.6,2.5);
+			\draw (5.0,5.2) to[R, l=$R_{B2}$] (5.0,2.5);
+
+			% Ramo direito Q2
+			\draw (6.8,5.2) to[leD, l=$LD_2$] (6.8,3.9) to[R, l=$R_{C2}$] (6.8,2.5);
+			\draw (6.8,1.2) node[npn](Q2){};
+			\node[right] at (7.3,1.2) {$Q_2$};
+			\draw (6.8,2.5) -- (Q2.collector);
+			\draw (Q2.emitter) -- (6.8,0);
+
+			% Capacitores C1 e C2 cruzados
+			\draw (0.8,2.5) to[eC, l=$C_1$] (2.6,2.5);
+			\draw (6.8,2.5) to[eC, l_=$C_2$] (5.0,2.5);
+			\draw (2.6,2.5) -- (5.3,1.2) -- (Q2.base);
+			\draw (5.0,2.5) -- (2.3,1.2) -- (Q1.base);
+		\end{circuitikz}
+		\caption{Projeto 2.4A: Multivibrador Astável.}
+	\end{subfigure}
+	\hfill
+	\begin{subfigure}[b]{0.49\textwidth}
+		\centering
+		\begin{circuitikz}[scale=0.66, transform shape]
+			\draw (0,5.2) -- (7.6,5.2);
+			\draw (3.8,5.2) node[vcc]{$+5\,\mathrm{V}$};
+			\draw (0,0) -- (7.6,0);
+			\draw (3.8,0) node[ground]{};
+
+			% Q1
+			\draw (0.8,5.2) to[leD, l_=$LD_1$] (0.8,3.9) to[R, l_=$R_{C1}$] (0.8,2.5);
+			\draw (0.8,1.4) node[npn, xscale=-1](Q1){};
+			\node[left] at (0.3,1.4) {$Q_1$};
+			\draw (0.8,2.5) -- (Q1.collector);
+			\draw (Q1.emitter) -- (0.8,0);
+
+			% Q2
+			\draw (6.8,5.2) to[leD, l=$LD_2$] (6.8,3.9) to[R, l=$R_{C2}$] (6.8,2.5);
+			\draw (6.8,1.4) node[npn](Q2){};
+			\node[right] at (7.3,1.4) {$Q_2$};
+			\draw (6.8,2.5) -- (Q2.collector);
+			\draw (Q2.emitter) -- (6.8,0);
+
+			% Realimentacao cruzada resistiva RF1, RF2
+			\draw (0.8,2.5) to[short, *-] (1.0,2.5) to[R, l=$R_{F1}$] (2.9,2.5) -- (5.4,1.4) -- (Q2.base);
+			\draw (6.8,2.5) to[short, *-] (6.6,2.5) to[R, l_=$R_{F2}$] (4.7,2.5) -- (2.2,1.4) -- (Q1.base);
+
+			% Botoes RESET e SET
+			\draw (2.2,1.4) to[short, *-] (2.2,1.0) to[nos, l_=\text{RST}] (2.2,0);
+			\draw (5.4,1.4) to[short, *-] (5.4,1.0) to[nos, l=\text{SET}] (5.4,0);
+		\end{circuitikz}
+		\caption{Experimento 2.4B: Flip-Flop Biestável (1 bit).}
+	\end{subfigure}
+	\caption{Família dos multivibradores com dois transistores: \textbf{(a)} acoplamento capacitivo gera oscilação contínua; \textbf{(b)} acoplamento resistivo direto com botões SET/RESET memoriza 1 bit.}
+	\label{fig:proj-multivibrador}
+\end{figure}
+
+\begin{figure}[ht]
+	\centering
+	\begin{tikzpicture}[scale=0.80, every node/.style={font=\tiny}]
+		\draw[dashed, thick, gray!75] (-0.5,-0.55) rectangle (8.9,4.35);
+		\node[fill=white, text=gray!50!black, font=\scriptsize\itshape] at (4.2,4.35) {--- Recorte aqui: gabarito para placa de fenolite ($70 \times 35\,\mathrm{mm}$) ---};
+		\fill[orange!12, draw=brown!70!black, very thick, rounded corners=2pt] (0,0) rectangle (8.4,3.8);
+		\foreach \x in {0.4,0.8,...,8.0} {
+			\foreach \y in {0.4,0.8,...,3.4} {
+				\fill[brown!38] (\x,\y) circle (0.035);
+			}
+		}
+		\draw[brown!70!black, line width=2pt] (0.4,3.4) -- (8.0,3.4);
+		\node[red!70!black, font=\tiny\bfseries] at (4.2,3.6) {$+5\,\mathrm{V}$};
+		\draw[brown!70!black, line width=2pt] (0.4,0.4) -- (8.0,0.4);
+		\node[blue!70!black, font=\tiny\bfseries] at (4.2,0.2) {GND};
+
+		% Componentes simetricos
+		\draw[fill=red!35] (1.1,2.7) circle (0.28); \node at (1.1,2.7) {$LD_1$};
+		\draw[fill=yellow!30] (0.85,1.8) rectangle (1.35,2.3); \node at (1.1,2.05) {$R_{C1}$};
+		\draw[fill=black!80] (0.85,0.8) rectangle (1.35,1.4); \node[white] at (1.1,1.1) {$Q_1$};
+
+		\draw[fill=yellow!30] (2.4,2.4) rectangle (3.0,3.0); \node at (2.7,2.7) {$R_{B1}$};
+		\draw[fill=cyan!22] (2.7,1.45) circle (0.42); \node at (2.7,1.45) {$C_1$};
+
+		\draw[fill=yellow!30] (5.4,2.4) rectangle (6.0,3.0); \node at (5.7,2.7) {$R_{B2}$};
+		\draw[fill=cyan!22] (5.7,1.45) circle (0.42); \node at (5.7,1.45) {$C_2$};
+
+		\draw[fill=green!35] (7.3,2.7) circle (0.28); \node at (7.3,2.7) {$LD_2$};
+		\draw[fill=yellow!30] (7.05,1.8) rectangle (7.55,2.3); \node at (7.3,2.05) {$R_{C2}$};
+		\draw[fill=black!80] (7.05,0.8) rectangle (7.55,1.4); \node[white] at (7.3,1.1) {$Q_2$};
+
+		% Jumpers cruzados (em destaque)
+		\draw[NavyBlue, thick] (3.12,1.45) -- (7.05,1.1);
+		\draw[red!70!black, thick, dashed] (5.28,1.45) -- (1.35,1.1);
+		\node[font=\tiny\itshape, gray!40!black] at (4.2,0.85) {Jumpers cruzados ($C_1\!\to\!B_2$, $C_2\!\to\!B_1$)};
+	\end{tikzpicture}
+	\caption{Chapeado simétrico para fenolite do Multivibrador Astável (Projeto~2.4A). Para converter na versão Biestável (2.4B), substitua $C_1$ e $C_2$ por $R_{F1}, R_{F2}$ ($10\,\mathrm{k}\Omega$) e ligue os botões SET/RESET das bases ao barramento GND.}
+	\label{fig:fenolite-multivibrador}
+\end{figure}
+
+% ------------------------------------------------------------------------------
+\subsection{Projeto 2.5: Portas Lógicas Discretas com Transistores (NOR e NAND)}
+\label{subsec:proj-portas-discretas}
+% ------------------------------------------------------------------------------
+
+\begin{fichaProjeto}[title={\faTools\ \ Projeto 2.5 --- Portas Lógicas Discretas NOR e NAND (RTL)}]
+	\textbf{Nível:} Intermediário \quad|\quad
+	\textbf{Alimentação:} $5\,\mathrm{V}$ CC (fonte do Projeto~2.2) \\
+	\textbf{Inspiração:} Projetos ``Porta NOR com Transistores'' (NE396) e ``Porta E com Transistores'' (NE338 \cite{braga_newton_projetos}). \\
+	\textbf{Objetivo didático:} Construir portas lógicas reais apenas com transistores NPN e resistores, verificando na bancada a correspondência física entre \textbf{tensão elétrica} e \textbf{tabela-verdade booleana}.
+\end{fichaProjeto}
+
+\paragraph{Fundamentação do circuito.}
+Na família histórica \textbf{RTL} (\textit{Resistor-Transistor Logic}), a lógica nasce diretamente da geometria de ligação entre duas chaves transistorizadas (Figura~\ref{fig:proj-portas-discretas}):
+\begin{itemize}
+	\item \textbf{Porta NOR (transistores em paralelo):} um resistor \textit{pull-up} $R_C$ ($1\,\mathrm{k}\Omega$) mantém a saída $Y$ em nível ALTO ($\approx 5\,\mathrm{V}$, acendendo o LED) quando \textit{ambas} as entradas $A$ e $B$ estão soltas (nível \texttt{0}). Pressionando $A$ \textbf{ou} $B$ (nível \texttt{1}), o respectivo transistor satura e drena a saída para GND ($V_{OL} \approx V_{CE(\text{sat})} \approx 0{,}2\,\mathrm{V}$), apagando o LED. Logo: $Y = \overline{A + B}$.
+	\item \textbf{Porta NAND (transistores em série):} o caminho para o terra só se fecha quando \textit{ambos} $Q_1$ \textbf{e} $Q_2$ saturam simultaneamente ($A = \texttt{1}$ e $B = \texttt{1}$), derrubando a saída para $V_{OL} \approx 2\,V_{CE(\text{sat})} \approx 0{,}4\,\mathrm{V}$. Em todas as demais combinações, $Y = \texttt{1}$. Logo: $Y = \overline{A \cdot B}$.
+\end{itemize}
+
+Essa montagem evidencia também duas limitações reais da eletrônica discreta: (i) a queda residual $V_{CE(\text{sat})}$ acumula-se em transistores em série (degradando o nível lógico BAIXO); e (ii) cada porta de saída só consegue alimentar um número limitado de entradas seguintes --- parâmetro chamado \textbf{\textit{fan-out}}. Como variação opcional, substituir os resistores de entrada por diodos 1N4148 permite explorar a família clássica \textbf{DTL} (\textit{Diode-Transistor Logic})!
+
+\begin{table}[ht]
+	\centering
+	\footnotesize
+	\caption{Lista de componentes (BOM) e tabela-verdade esperada do Projeto 2.5 (Porta NOR / NAND).}
+	\label{tab:bom-portas}
+	\begin{tabular}{lc|cccc}
+		\toprule
+		\textbf{Componente}                  & \textbf{Qtd.} & \textbf{$A$} & \textbf{$B$} & \textbf{$Y_{\text{NOR}}$} & \textbf{$Y_{\text{NAND}}$} \\
+		\midrule
+		Transistor NPN (BC548 / 2N3904)      & 2             & 0 ($0\,\mathrm{V}$) & 0 ($0\,\mathrm{V}$) & \textbf{1} (aceso)  & \textbf{1} (aceso) \\
+		Resistor $1\,\mathrm{k}\Omega$ ($R_C$) & 1           & 0 ($0\,\mathrm{V}$) & 1 ($5\,\mathrm{V}$) & \textbf{0} (apag.)  & \textbf{1} (aceso) \\
+		Resistor $10\,\mathrm{k}\Omega$ ($R_{B1}, R_{B2}$) & 2 & 1 ($5\,\mathrm{V}$) & 0 ($0\,\mathrm{V}$) & \textbf{0} (apag.) & \textbf{1} (aceso) \\
+		Botão \textit{push-button} NA + LED + $330\,\Omega$ & 2 / 1 / 1 & 1 ($5\,\mathrm{V}$) & 1 ($5\,\mathrm{V}$) & \textbf{0} (apag.) & \textbf{0} (apag.) \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+	\centering
+	\begin{subfigure}[b]{0.47\textwidth}
+		\centering
+		\begin{circuitikz}[scale=0.72, transform shape]
+			\draw (0,4.6) -- (5.8,4.6);
+			\draw (2.9,4.6) node[vcc]{$+5\,\mathrm{V}$};
+			\draw (0,0) -- (5.8,0);
+			\draw (2.9,0) node[ground]{};
+
+			\draw (2.9,4.6) to[R, l_=$R_C\ 1\,\mathrm{k}\Omega$] (2.9,2.8);
+			\draw (1.6,2.8) -- (4.2,2.8);
+			\draw (1.6,1.4) node[npn](QA){$Q_1$};
+			\draw (4.2,1.4) node[npn](QB){$Q_2$};
+			\draw (1.6,2.8) -- (QA.collector); \draw (QA.emitter) -- (1.6,0);
+			\draw (4.2,2.8) -- (QB.collector); \draw (QB.emitter) -- (4.2,0);
+
+			\draw (QA.base) to[R, l_=$10\,\mathrm{k}\Omega$] (-0.4,1.4) node[left]{$A$};
+			\draw (QB.base) -- (3.3,1.4) to[R, l_=$10\,\mathrm{k}\Omega$] (3.3,0.4) -- (2.5,0.4) node[left]{$B$};
+			\draw (4.2,2.8) to[short, *-o] (5.5,2.8) node[right]{$Y_{\text{NOR}}$};
+		\end{circuitikz}
+		\caption{Porta NOR discreta (paralelo).}
+	\end{subfigure}
+	\hfill
+	\begin{subfigure}[b]{0.49\textwidth}
+		\centering
+		\begin{circuitikz}[scale=0.72, transform shape]
+			\draw (0,5.2) -- (5.8,5.2);
+			\draw (2.9,5.2) node[vcc]{$+5\,\mathrm{V}$};
+			\draw (0,0) -- (5.8,0);
+			\draw (2.9,0) node[ground]{};
+
+			\draw (2.9,5.2) to[R, l_=$R_C\ 1\,\mathrm{k}\Omega$] (2.9,3.7);
+			\draw (2.9,2.8) node[npn](QA){$Q_1$};
+			\draw (2.9,1.1) node[npn](QB){$Q_2$};
+			\draw (2.9,3.7) -- (QA.collector);
+			\draw (QA.emitter) -- (QB.collector);
+			\draw (QB.emitter) -- (2.9,0);
+
+			\draw (QA.base) to[R, l_=$10\,\mathrm{k}\Omega$] (0.5,2.8) node[left]{$A$};
+			\draw (QB.base) to[R, l_=$10\,\mathrm{k}\Omega$] (0.5,1.1) node[left]{$B$};
+
+			% Saida com LED indicador
+			\draw (2.9,3.7) to[short, *-] (4.8,3.7) to[R, l=$330\,\Omega$] (4.8,2.1)
+			to[leD, l=$LD_1$] (4.8,0.6) -- (4.8,0);
+			\draw (4.8,3.7) to[short, *-o] (5.7,3.7) node[right]{$Y_{\text{NAND}}$};
+		\end{circuitikz}
+		\caption{Porta NAND discreta (série) com LED.}
+	\end{subfigure}
+	\caption{Projeto~2.5: portas lógicas \textbf{(a)} NOR e \textbf{(b)} NAND construídas com dois transistores NPN discretos.}
+	\label{fig:proj-portas-discretas}
+\end{figure}
+
+% ------------------------------------------------------------------------------
+\subsection{Projeto 2.6: Inversor CMOS na Prática com o Circuito Integrado CD4007}
+\label{subsec:proj-cmos-cd4007}
+% ------------------------------------------------------------------------------
+
+\begin{fichaProjeto}[title={\faTools\ \ Projeto 2.6 --- Inversor CMOS e Curva de Transferência com CD4007}]
+	\textbf{Nível:} Intermediário / Avançado \quad|\quad
+	\textbf{Alimentação:} $5\,\mathrm{V}$ CC (suporta de $3\,\mathrm{V}$ a $15\,\mathrm{V}$) \\
+	\textbf{Inspiração:} Atividade de laboratório da Analog Devices com CD4007 \cite{analog_devices_cd4007} e Seção~5.2 de \cite{hexsel_sistemas_digitais}. \\
+	\textbf{Objetivo didático:} Montar um \textbf{inversor CMOS real}, comprovar na bancada a lógica restauradora, medir sua \textbf{curva de transferência $V_{\text{out}} \times V_{\text{in}}$} e verificar o consumo estático quase nulo.
+\end{fichaProjeto}
+
+\paragraph{Fundamentação e pinagem do CD4007.}
+O circuito integrado \textbf{CD4007UB} (encapsulamento DIP-14) é uma joia pedagógica: ele expõe três pares complementares de transistores MOSFET (PMOS + NMOS) com terminais acessíveis externamente \cite{ti_cd4007_datasheet}. Além de já possuir um inversor completo pronto entre os pinos \textbf{6} (entrada) e \textbf{12} (saída), podemos conectar o par acessível nos pinos \textbf{1--5} e \textbf{13--14} para montar explicitamente o circuito da Figura~\ref{fig:cmos_not}:
+\begin{itemize}
+	\item \textbf{Alimentação:} pino \textbf{14} em $V_{DD}$ ($+5\,\mathrm{V}$, substrato PMOS) e pino \textbf{7} em $V_{SS}$ (GND, substrato NMOS), com capacitor de desacoplamento de $100\,\mathrm{nF}$ colado entre os pinos 14 e 7.
+	\item \textbf{Par complementar utilizado:} pino \textbf{3} (Gate comum = entrada $A$), pino \textbf{2} ligado ao pino \textbf{14} (Source do PMOS em $V_{DD}$), pino \textbf{4} ligado ao pino \textbf{7} (Source do NMOS em GND), e pinos \textbf{1} e \textbf{5} interligados formando o nó de saída $Y = \overline{A}$!
+	\item \textbf{Cuidado ESD:} por possuir camada de óxido ultrafina no \textit{Gate}, \textbf{jamais deixe entradas CMOS flutuando} (desconectadas); ligue os pinos de entrada não utilizados (como o pino 6) ao GND ou a $V_{DD}$.
+\end{itemize}
+
+\begin{table}[ht]
+	\centering
+	\footnotesize
+	\caption{Lista de componentes (BOM) do Projeto 2.6 --- Inversor CMOS com CD4007.}
+	\label{tab:bom-cd4007}
+	\begin{tabularx}{\textwidth}{lcXl}
+		\toprule
+		\textbf{Componente} & \textbf{Qtd.} & \textbf{Especificação}                                          & \textbf{Função} \\
+		\midrule
+		$CI_1$              & 1             & Circuito integrado \textbf{CD4007UB} (DIP-14) + soquete 14 pinos & Pares NMOS/PMOS \\
+		$RV_1$              & 1             & Potenciômetro linear $10\,\mathrm{k}\Omega$                     & Variar $V_{\text{in}}$ ($0\text{--}5\,\mathrm{V}$) \\
+		$R_1$               & 1             & Resistor $1\,\mathrm{k}\Omega$ ($1/4\,\mathrm{W}$)              & Limitador do LED \\
+		$LD_1$              & 1             & LED $5\,\mathrm{mm}$                                            & Indicador de saída $Y$ \\
+		$C_1$               & 1             & Capacitor cerâmico $100\,\mathrm{nF}$                           & Desacoplamento $V_{DD}$--GND \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+\begin{figure}[ht]
+	\centering
+	\begin{subfigure}[b]{0.47\textwidth}
+		\centering
+		\begin{tikzpicture}[scale=0.76, every node/.style={font=\tiny}]
+			\draw[dashed, thick, gray!75] (-0.5,-0.55) rectangle (6.7,4.55);
+			\node[fill=white, text=gray!50!black, font=\tiny\itshape] at (3.1,4.55) {Recorte fenolite --- DIP-14 ($55 \times 38\,\mathrm{mm}$)};
+			\fill[orange!12, draw=brown!70!black, very thick, rounded corners=2pt] (0,0) rectangle (6.2,4.0);
+			\draw[brown!70!black, line width=2pt] (0.3,3.6) -- (5.9,3.6); \node[red!70!black] at (0.8,3.8) {$+5\,\mathrm{V}$};
+			\draw[brown!70!black, line width=2pt] (0.3,0.4) -- (5.9,0.4); \node[blue!70!black] at (0.7,0.2) {GND};
+
+			% CI CD4007 DIP-14 centralizado
+			\fill[black!85, draw=black] (1.6,1.2) rectangle (4.6,2.8);
+			\draw[white, thick] (1.6,1.75) arc (-90:90:0.25);
+			\node[white, font=\scriptsize\bfseries] at (3.1,2.0) {CD4007UB};
+			% Pinos superiores (14..8) e inferiores (1..7)
+			\foreach \i/\p in {1/14, 2/13, 3/12, 4/11, 5/10, 6/9, 7/8} {
+				\fill[gray!60] (1.45+\i*0.4, 2.8) rectangle (1.63+\i*0.4, 3.05);
+				\node[above, font=\tiny] at (1.54+\i*0.4, 3.02) {\p};
+			}
+			\foreach \i/\p in {1/1, 2/2, 3/3, 4/4, 5/5, 6/6, 7/7} {
+				\fill[gray!60] (1.45+\i*0.4, 0.95) rectangle (1.63+\i*0.4, 1.2);
+				\node[below, font=\tiny] at (1.54+\i*0.4, 0.98) {\p};
+			}
+			% Ligacoes principais
+			\draw[red!70!black, thick] (1.94,3.05) -- (1.94,3.6); % pino 14 -> VDD
+			\draw[blue!70!black, thick] (4.34,0.95) -- (4.34,0.4); % pino 7 -> GND
+			\draw[orange!80!black, thick] (0.7,2.0) node[draw, fill=blue!15, minimum size=0.6cm]{$RV_1$} -- (0.7,0.7) -| (2.74,0.95); % entrada pino 3
+			\draw[green!50!black, thick] (1.94,0.95) -- (1.94,0.6) -- (3.54,0.6) -- (3.54,0.95); % pinos 1 e 5 = saida Y
+			\draw[green!50!black, thick] (3.54,0.6) -- (5.4,0.6) -- (5.4,2.0) node[draw, circle, fill=red!30, inner sep=1.5pt]{$LD_1$};
+		\end{tikzpicture}
+		\caption{Gabarito de montagem DIP-14 em fenolite.}
+		\label{fig:fenolite-cd4007}
+	\end{subfigure}
+	\hfill
+	\begin{subfigure}[b]{0.50\textwidth}
+		\centering
+		\begin{tikzpicture}
+			\begin{axis}[
+				width=\linewidth,
+				height=4.8cm,
+				xlabel={$V_{\text{in}}\ (\mathrm{V})$},
+				ylabel={$V_{\text{out}}\ (\mathrm{V})$},
+				xmin=0, xmax=5.2,
+				ymin=-0.2, ymax=5.4,
+				xtick={0,1,2.5,4,5},
+				ytick={0,2.5,5},
+				grid=major,
+				grid style={dashed, gray!30},
+				tick label style={font=\scriptsize},
+				label style={font=\footnotesize},
+			]
+				% Curva VTC idealizada realista de um inversor CMOS 5V
+				\addplot[domain=0:5, samples=120, very thick, NavyBlue] {5/(1+exp(11*(x-2.5)))};
+				% Linha Vout = Vin
+				\addplot[domain=0:5, dashed, gray] {x};
+				\node[font=\scriptsize, red!75!black] at (axis cs:3.7, 3.6) {$V_{M} \approx V_{DD}/2$};
+				\draw[->, red!75!black] (axis cs:3.1, 3.3) -- (axis cs:2.55, 2.55);
+				\node[font=\scriptsize, NavyBlue] at (axis cs:1.1, 4.4) {Nível \texttt{1}};
+				\node[font=\scriptsize, NavyBlue] at (axis cs:4.1, 0.7) {Nível \texttt{0}};
+			\end{axis}
+		\end{tikzpicture}
+		\caption{Curva de transferência $V_{\text{out}} \times V_{\text{in}}$ (VTC).}
+		\label{fig:vtc-cmos}
+	\end{subfigure}
+	\caption{Projeto~2.6: \textbf{(a)} gabarito para placa de fenolite com o CI CD4007UB; \textbf{(b)} curva de transferência de tensão esperada ao variar $V_{\text{in}}$ de $0$ a $5\,\mathrm{V}$ com o potenciômetro $RV_1$.}
+	\label{fig:proj-cd4007}
+\end{figure}
+
+\paragraph{Experimento de medição na bancada.}
+Use um soquete de 14 pinos ao soldar na placa de fenolite (protegendo o CI do calor do ferro). Gire lentamente o potenciômetro $RV_1$ de $0\,\mathrm{V}$ até $5\,\mathrm{V}$ em passos de $0{,}5\,\mathrm{V}$ (refinando em passos de $0{,}1\,\mathrm{V}$ perto de $2{,}5\,\mathrm{V}$), anotando $V_{\text{in}}$ e $V_{\text{out}}$ (sem o LED conectado na saída para não carregar o nó). Ao traçar os pontos, você verá surgir na bancada a curva abrupta da Figura~\ref{fig:vtc-cmos}: enquanto $V_{\text{in}}$ fica abaixo de $\approx 1{,}8\,\mathrm{V}$, $V_{\text{out}}$ crava em $5{,}0\,\mathrm{V}$; perto de $V_{DD}/2 = 2{,}5\,\mathrm{V}$, ocorre uma queda vertiginosa até $0{,}0\,\mathrm{V}$ --- a prova experimental da \textbf{lógica restauradora} e das \textbf{faixas de tolerância a ruído} discutidas desde o Capítulo~\ref{cap:eletricidade}!
+
+% ==============================================================================
+\section{Síntese: Do Silício à Álgebra Booleana}
+\label{sec:ponte-cap3}
+% ==============================================================================
+
+Olhe para o caminho extraordinário que percorremos até aqui. No Capítulo~\ref{cap:eletricidade}, desvendamos as leis físicas que governam cargas, campos, tensões, correntes e energia. Neste Capítulo~\ref{cap:semicondutores}, aprendemos a controlar a condutividade do silício por dopagem, construímos diodos e transistores (BJT e MOSFET), enfrentamos a realidade da bancada com multímetro, dissipadores, capacitores e placas de fenolite e --- passo a passo --- construímos amplificadores, fontes reguladas, geradores de \textit{clock}, uma célula de memória de 1 bit e portas lógicas físicas (NOR, NAND e o inversor CMOS).
+
+Nesse processo, ficou evidente uma verdade central da Engenharia de Computação: projetar um circuito com 2 ou 4 transistores na mão é didático e divertido; projetar um decodificador de 7 segmentos, um somador de 32 bits ou uma CPU RISC-V com milhões de transistores desenhando cada BJT ou MOSFET individualmente seria impraticável. A partir deste ponto, conquistamos o direito de \textbf{elevar o nível de abstração}:
+
+\begin{itemize}
+	\item Em vez de calcular correntes de base $I_B$ ou tensões $V_{GS}$ a cada nó, passaremos a operar com \textbf{variáveis lógicas binárias} (\texttt{0} e \texttt{1}) manipuladas pela \textbf{Álgebra Booleana} \cite{capuano2015eletronica,hexsel_sistemas_digitais}.
+	\item Em vez de analisar transistores em série e paralelo a todo momento, combinaremos \textbf{portas lógicas padronizadas} (NOT, AND, OR, NAND, NOR, XOR), descrevendo seu comportamento por \textbf{tabelas-verdade}.
+	\item E, usando ferramentas sistemáticas de minimização como os \textbf{Mapas de Karnaugh}, reduziremos o número de portas --- e, consequentemente, de transistores físicos no silício --- para projetar \textbf{circuitos combinacionais} eficientes, culminando no projeto completo de um decodificador BCD para display de 7 segmentos no Capítulo~\ref{cap:logica}!
+\end{itemize}
+
+% ==============================================================================
+\section{Lista de Exercícios}
+\label{sec:exercicios-cap2}
+% ==============================================================================
+
+\subsection*{Bloco 1 --- Bancada, Semicondutores, Diodos e Transistores BJT}
+
+\begin{enumerate}
+	\item Explique por que um resistor de $1\,\Omega / \tfrac{1}{4}\,\mathrm{W}$ queima ao conduzir $1\,\mathrm{A}$ contínuos e mostre como associar resistores comerciais de $1/4\,\mathrm{W}$ para obter $1\,\Omega$ capaz de suportar pelo menos $1\,\mathrm{W}$.
+	\item Justifique por que é seguro substituir um capacitor de $470\,\mu\mathrm{F}/10\,\mathrm{V}$ por um de $470\,\mu\mathrm{F}/16\,\mathrm{V}$, mas perigoso substituir um de $2200\,\mu\mathrm{F}/16\,\mathrm{V}$ por um de $2200\,\mu\mathrm{F}/10\,\mathrm{V}$ em um amplificador alimentado por $12\,\mathrm{V}$. Descreva também o procedimento seguro para descarregar um capacitor eletrolítico antes de testá-lo.
+	\item Diferencie a dopagem do silício tipo N (com fósforo) da dopagem tipo P (com boro) e explique como surge a barreira de potencial de $\approx 0{,}7\,\mathrm{V}$ na junção PN.
+	\item Explique a função do diodo \textit{flyback} em paralelo com a bobina de um relé (Projeto~2.3) e qual seria a consequência de montá-lo invertido (polarizado diretamente em operação normal).
+	\item Um regulador com diodo Zener (Projeto~2.2) recebe $V_{\text{in}} = 12\,\mathrm{V}$, utiliza um Zener de $V_Z = 5{,}6\,\mathrm{V}$ e alimenta uma carga que consome $200\,\mathrm{mA}$. Estime a tensão de saída $V_{\text{out}}$ e a potência dissipada em calor no transistor de passagem $Q_1$.
+	\item Descreva como identificar se um transistor NPN retirado de sucata de fonte ATX está saudável utilizando a escala de diodo de um multímetro digital.
+\end{enumerate}
+
+\subsection*{Bloco 2 --- MOSFET, Tecnologia CMOS, Temporização e Memórias}
+
+\begin{enumerate}
+	\item Compare o princípio de controle de um transistor BJT (controlado por corrente de base) com o de um MOSFET (controlado por tensão de \textit{Gate}). Por que o MOSFET apresenta impedância de entrada extremamente elevada?
+	\item Desenhe a topologia CMOS (redes \textit{pull-up} PMOS e \textit{pull-down} NMOS) de uma porta \textbf{NOR} de 2 entradas e explique por que seu consumo de energia em estado estático é praticamente nulo.
+	\item Um microcontrolador CMOS consome $P_{\text{din}} = 80\,\mathrm{mW}$ operando a $V_{DD} = 3{,}3\,\mathrm{V}$ e frequência de $80\,\mathrm{MHz}$. Estime a nova potência dinâmica se o \textit{clock} for elevado para $240\,\mathrm{MHz}$ (mesma tensão) e compare com o efeito de reduzir $V_{DD}$ para $1{,}8\,\mathrm{V}$ mantendo $80\,\mathrm{MHz}$.
+	\item Defina \textbf{tempo de propagação ($t_p$)}, \textbf{tempo de contaminação ($t_c$)} e \textbf{terceiro estado (\textit{High-Z})}, explicando sua importância em barramentos digitais de microcontroladores.
+	\item Compare memórias \textbf{SRAM} e \textbf{DRAM} quanto à estrutura física por bit, velocidade, densidade e necessidade de \textit{refresh}.
+\end{enumerate}
+
+\subsection*{Bloco 3 --- Análise dos Projetos Experimentais e Ponte para Lógica Digital}
+
+\begin{enumerate}
+	\item No Amplificador Classe~A (Projeto~2.1), qual é a função do capacitor $C_3$ ($2200\,\mu\mathrm{F}$) na saída e por que o teste com multímetro em escala DC sobre o alto-falante deve indicar aproximadamente $0\,\mathrm{V}$?
+	\item No Multivibrador Astável (Projeto~2.4A), calcule o período $T$ e a frequência $f$ caso substituamos os resistores de base por $R_{B1} = R_{B2} = 10\,\mathrm{k}\Omega$ e os capacitores por $C_1 = C_2 = 47\,\mu\mathrm{F}$. Explique a diferença funcional entre o Astável (2.4A) e o Flip-Flop Biestável (2.4B).
+	\item Na porta NAND discreta (Projeto~2.5), construa a tabela-verdade relacionando o estado dos botões $A$ e $B$ (solto = \texttt{0}, pressionado = \texttt{1}) com o estado do LED de saída e explique por que empilhar muitos transistores BJT em série degrada a margem de ruído do nível lógico BAIXO.
+	\item Observando a curva de transferência $V_{\text{out}} \times V_{\text{in}}$ do inversor CMOS com CD4007 (Figura~\ref{fig:vtc-cmos}), explique como a região central de alta inclinação garante que um sinal ruidoso de entrada seja ``limpo'' (restaurado) na saída.
+\end{enumerate}
