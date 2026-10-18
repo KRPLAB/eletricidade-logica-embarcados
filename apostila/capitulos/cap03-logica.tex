@@ -1,25 +1,800 @@
-% apostila/cap03-logica.tex
-% Capítulo 3: Portas Lógicas e Circuitos Combinacionais
+% apostila/capitulos/cap03-logica.tex
+% Capítulo 3: Portas Lógicas, Álgebra Booleana e Circuitos Combinacionais
 
-\chapter{Portas Lógicas e Circuitos Combinacionais}
+\chapter[Lógica Digital e Circuitos Combinacionais]{Portas Lógicas, Álgebra Booleana e Circuitos Combinacionais}
 \label{cap:logica}
 
+% ==============================================================================
+\section[Representação de Informação e Bases]{Representação de Informação e Sistemas de Numeração}
+\label{sec:sistemas-numeracao}
+% ==============================================================================
+
+No final do Capítulo~\ref{cap:semicondutores}, vimos que um par complementar de transistores CMOS consegue manter a saída firme em $V_{DD}$ ou em GND, rejeitando pequenas variações de ruído na entrada. É essa propriedade que nos autoriza a abandonar, daqui para frente, as tensões contínuas e trabalhar apenas com dois símbolos: \texttt{0} e \texttt{1}, os \textbf{bits} (\textit{binary digits}).
+
+A escolha por apenas dois níveis não é capricho histórico. Em princípio, nada impediria um circuito de usar dez faixas de tensão distintas para representar diretamente os dígitos de $0$ a $9$. O problema aparece rápido no mundo físico: dividir $3{,}3\,\mathrm{V}$ em dez faixas deixaria menos de $0{,}3\,\mathrm{V}$ de margem para cada estado, tornando qualquer ruído térmico ou interferência eletromagnética fatal para a integridade dos dados. Com dois níveis bem afastados, cada transistor opera como chave aberta ou fechada, a margem de ruído é máxima e o hardware fica mais simples e barato \cite{hexsel_sistemas_digitais}.
+
+Para representar quantidades maiores do que $1$ com um alfabeto de apenas dois símbolos, recorremos à mesma ideia da aritmética decimal: a \textbf{representação posicional}. Em uma base $b$ qualquer, um número natural escrito com $k$ dígitos $d_{k-1} d_{k-2} \dots d_1 d_0$ tem valor dado por \cite{hexsel_sistemas_digitais}:
+
+\begin{equation}
+	N = \sum_{i=0}^{k-1} d_i \cdot b^i = d_{k-1} b^{k-1} + \dots + d_1 b^1 + d_0 b^0.
+	\label{eq:posicional}
+\end{equation}
+
+Na base decimal ($b = 10$), o alfabeto é $\{0, 1, \dots, 9\}$ e cada posição vale uma potência de dez. Na \textbf{base binária} ($b = 2$), o alfabeto é $\{0, 1\}$ e cada posição vale uma potência de dois ($1, 2, 4, 8, 16, \dots$). O bit mais à esquerda recebe o nome de \textbf{MSB} (\textit{Most Significant Bit}), por carregar o maior peso, enquanto o bit mais à direita é o \textbf{LSB} (\textit{Least Significant Bit}).
+
+Escrever sequências longas de zeros e uns cansa a vista e favorece erros de leitura. Por isso, na programação de sistemas embarcados e em \textit{datasheets}, costuma-se agrupar os bits de quatro em quatro, usando a \textbf{base hexadecimal} ($b = 16$). Como $16 = 2^4$, cada dígito hexadecimal corresponde exatamente a um bloco de 4 bits (um \textit{nibble}), usando os dígitos $0\text{--}9$ seguidos das letras $\mathrm{A}\text{--}\mathrm{F}$ para os valores de $10$ a $15$. A base octal ($b = 8$, grupos de 3 bits) foi comum até meados da década de 1980, mas perdeu espaço porque palavras de $8, 16, 32$ e $64$ bits dividem-se de maneira limpa em grupos de quatro, não de três \cite{hexsel_sistemas_digitais}.
+
+\subsection{Conversões e o Código BCD}
+
+Converter um número de binário ou hexadecimal para decimal consiste em aplicar diretamente a Equação~\eqref{eq:posicional}. Para o caminho inverso (decimal para binário), o método mais direto é o das divisões sucessivas por $2$: anota-se o resto de cada divisão inteira até o quociente zerar, e lê-se a sequência de restos do último para o primeiro.
+
+Há uma situação prática, porém, em que o binário puro dá trabalho extra: quando um circuito precisa exibir dígitos decimais em um visor numérico, como em relógios digitais, multímetros ou painéis de elevador. Nesse cenário, usa-se o código \textbf{BCD} (\textit{Binary-Coded Decimal}, padrão 8421), no qual \textbf{cada dígito decimal} (de $0$ a $9$) é codificado separadamente em 4 bits \cite{capuano2015eletronica}. A Tabela~\ref{tab:bases-bcd} compara decimal, binário, hexadecimal e BCD para os primeiros valores.
+
+\begin{table}[ht]
+	\centering
+	\small
+	\caption{Correspondência entre decimal, binário (4 bits), hexadecimal e código BCD 8421.}
+	\label{tab:bases-bcd}
+	\begin{tabular}{cccc|cccc}
+		\toprule
+		\textbf{Dec.} & \textbf{Binário} & \textbf{Hex.} & \textbf{BCD} & \textbf{Dec.} & \textbf{Binário} & \textbf{Hex.} & \textbf{BCD} \\
+		\midrule
+		0             & 0000             & 0             & 0000         & 8             & 1000             & 8             & 1000         \\
+		1             & 0001             & 1             & 0001         & 9             & 1001             & 9             & 1001         \\
+		2             & 0010             & 2             & 0010         & 10            & 1010             & A             & 0001 0000    \\
+		3             & 0011             & 3             & 0011         & 11            & 1011             & B             & 0001 0001    \\
+		4             & 0100             & 4             & 0100         & 12            & 1100             & C             & 0001 0010    \\
+		5             & 0101             & 5             & 0101         & 13            & 1101             & D             & 0001 0011    \\
+		6             & 0110             & 6             & 0110         & 14            & 1110             & E             & 0001 0100    \\
+		7             & 0111             & 7             & 0111         & 15            & 1111             & F             & 0001 0101    \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+Repare nas seis combinações de 4 bits que vão de \texttt{1010} a \texttt{1111}: elas são válidas em binário puro e em hexadecimal ($\mathrm{A}$ a $\mathrm{F}$), mas \textbf{não representam nenhum dígito válido em BCD}. Na Seção~\ref{sec:display-7seg}, vamos usar justamente essas seis combinações proibidas a nosso favor para encolher o circuito de um decodificador de display de 7 segmentos.
+
+\begin{exemplo}
+	Represente o número decimal $29_{10}$ em binário puro, em hexadecimal e em código BCD 8421.
+
+	\solucao
+	Pelas divisões sucessivas por $2$:
+	\begin{align*}
+		29 \div 2 &= 14\ (\text{resto } 1), &
+		14 \div 2 &= 7\ (\text{resto } 0), &
+		7 \div 2  &= 3\ (\text{resto } 1), \\
+		3 \div 2  &= 1\ (\text{resto } 1), &
+		1 \div 2  &= 0\ (\text{resto } 1).
+	\end{align*}
+	Lendo os restos de trás para frente, temos $29_{10} = 11101_2$ (ou $0001\,1101_2$ em 8 bits).
+	Agrupando de 4 em 4 bits para hexadecimal: $0001_2 = 1_{16}$ e $1101_2 = \mathrm{D}_{16}$, logo $29_{10} = \texttt{0x1D}$.
+
+	Em \textbf{BCD}, codificamos cada dígito decimal separadamente: $2 \to 0010$ e $9 \to 1001$, resultando em $0010\,1001_{\text{BCD}}$. Um deslize frequente é confundir BCD com binário puro: note que $0010\,1001_2$ valeria $41_{10}$ em binário comum, mas representa $29$ em BCD.
+\end{exemplo}
+
+% ==============================================================================
 \section{Álgebra Booleana}
 \label{sec:algebra-booleana}
+% ==============================================================================
 
-Conteúdo a ser desenvolvido...
+Formalizada por George Boole em meados do século XIX e aplicada a circuitos de chaveamento por Claude Shannon em 1938, a \textbf{Álgebra Booleana} é o sistema matemático que permite descrever, manipular e simplificar circuitos digitais antes de soldar um único fio \cite{hexsel_sistemas_digitais,capuano2015eletronica}.
 
-\section{Portas Lógicas Fundamentais}
+Uma variável booleana assume valores exclusivamente no conjunto $\mathbb{B} = \{0, 1\}$. Sobre esse conjunto definem-se três operações elementares:
+\begin{itemize}
+	\item \textbf{Complemento ou negação (NOT):} inverte o valor lógico. Escreve-se $\overline{A}$, $A'$ ou $\neg A$. Assim, $\overline{0} = 1$ e $\overline{1} = 0$.
+	\item \textbf{Produto lógico ou conjunção (AND):} denotado por $A \cdot B$, $AB$ ou $A \land B$. Resulta em $1$ somente quando todas as entradas valem $1$.
+	\item \textbf{Soma lógica ou disjunção (OR):} denotado por $A + B$ ou $A \lor B$. Resulta em $1$ sempre que pelo menos uma entrada vale $1$.
+\end{itemize}
+
+Na avaliação de expressões sem parênteses, a ordem de precedência é: primeiro NOT, depois AND e por último OR. Portanto, $\overline{A}B + C$ significa $((\overline{A}) \cdot B) + C$, e não $\overline{A \cdot (B + C)}$.
+
+\subsection{Postulados, Teoremas e Leis de De Morgan}
+
+A Tabela~\ref{tab:teoremas-boole} reúne as propriedades operacionais que fundamentam a manipulação algébrica de circuitos. Observe que cada linha traz duas colunas: a da direita é obtida a partir da esquerda trocando-se $+$ por $\cdot$ e $0$ por $1$ (e vice-versa). Essa simetria é o \textbf{Princípio da Dualidade}: se uma identidade booleana é verdadeira, sua dual também é \cite{hexsel_sistemas_digitais}.
+
+\begin{table}[ht]
+	\centering
+	\small
+	\renewcommand{\arraystretch}{1.18}
+	\caption{Principais postulados e teoremas da Álgebra Booleana (com suas formas duais).}
+	\label{tab:teoremas-boole}
+	\begin{tabular}{lll}
+		\toprule
+		\textbf{Propriedade} & \textbf{Forma 1}                         & \textbf{Forma Dual}                      \\
+		\midrule
+		Identidade           & $A + 0 = A$                              & $A \cdot 1 = A$                          \\
+		Elemento nulo        & $A + 1 = 1$                              & $A \cdot 0 = 0$                          \\
+		Idempotência         & $A + A = A$                              & $A \cdot A = A$                          \\
+		Complemento          & $A + \overline{A} = 1$                   & $A \cdot \overline{A} = 0$               \\
+		Involução            & $\overline{\overline{A}} = A$            & ---                                      \\
+		Comutatividade       & $A + B = B + A$                          & $A \cdot B = B \cdot A$                  \\
+		Associatividade      & $(A + B) + C = A + (B + C)$              & $(AB)C = A(BC)$                          \\
+		Distributividade     & $A(B + C) = AB + AC$                     & $A + BC = (A + B)(A + C)$                \\
+		Absorção             & $A + AB = A$                             & $A(A + B) = A$                           \\
+		Absorção estendida   & $A + \overline{A}B = A + B$              & $A(\overline{A} + B) = AB$               \\
+		\textbf{De Morgan}   & $\overline{A + B} = \overline{A}\cdot\overline{B}$ & $\overline{A \cdot B} = \overline{A} + \overline{B}$ \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+Duas identidades merecem atenção especial porque não existem na álgebra comum dos números reais. A primeira é a distributividade da soma sobre o produto: $A + BC = (A+B)(A+C)$. A segunda, e provavelmente a mais usada no dia a dia de projeto de hardware, são as \textbf{Leis de De Morgan}:
+
+\begin{equation}
+	\overline{A + B} = \overline{A} \cdot \overline{B}
+	\qquad \text{e} \qquad
+	\overline{A \cdot B} = \overline{A} + \overline{B}.
+	\label{eq:demorgan}
+\end{equation}
+
+Na prática, De Morgan diz que ``quebrar a barra de negação troca o operador'' (de OR para AND, ou de AND para OR). Como o número de combinações possíveis de duas variáveis é finito (apenas quatro linhas), podemos provar ambas as leis por exaustão em uma tabela-verdade, como feito na Tabela~\ref{tab:prova-demorgan}.
+
+\begin{table}[ht]
+	\centering
+	\small
+	\caption{Verificação das Leis de De Morgan por tabela-verdade.}
+	\label{tab:prova-demorgan}
+	\begin{tabular}{cc|cc|cc}
+		\toprule
+		$A$ & $B$ & $\overline{A + B}$ & $\overline{A}\cdot\overline{B}$ & $\overline{A \cdot B}$ & $\overline{A} + \overline{B}$ \\
+		\midrule
+		0   & 0   & 1                  & 1                               & 1                      & 1                             \\
+		0   & 1   & 0                  & 0                               & 1                      & 1                             \\
+		1   & 0   & 0                  & 0                               & 1                      & 1                             \\
+		1   & 1   & 0                  & 0                               & 0                      & 0                             \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+\subsection{Formas Canônicas: Mintermos (SoP) e Maxtermos (PoS)}
+
+Quando partimos de uma especificação verbal de um problema e montamos sua tabela-verdade, precisamos de um método mecânico para escrever a função booleana correspondente. Existem duas formas canônicas padrão \cite{hexsel_sistemas_digitais,capuano2015eletronica}:
+
+\begin{itemize}
+	\item \textbf{Soma de Produtos (SoP — \textit{Sum of Products}):} olhamos apenas para as linhas da tabela-verdade em que a saída vale \texttt{1}. Cada uma dessas linhas gera um \textbf{mintermo}, isto é, um produto contendo todas as variáveis da função (a variável aparece normal se vale \texttt{1} naquela linha, e negada se vale \texttt{0}). A expressão final é a soma lógica (OR) desses mintermos. Por exemplo, se uma função $F(A,B,C)$ vale \texttt{1} apenas nas linhas $011$ ($m_3$) e $101$ ($m_5$), escrevemos $F = \overline{A}BC + A\overline{B}C = \sum m(3, 5)$.
+	\item \textbf{Produto de Somas (PoS — \textit{Product of Sums}):} olhamos para as linhas em que a saída vale \texttt{0}. Cada linha gera um \textbf{maxtermo} (uma soma lógica com todas as variáveis, negando aquelas que valem \texttt{1} na linha), e a função é o produto (AND) desses maxtermos.
+\end{itemize}
+
+A forma canônica garante que \textit{toda} tabela-verdade tem pelo menos uma expressão booleana exata, mas raramente produz o circuito mais econômico. Em geral, ela é apenas o ponto de partida para a simplificação.
+
+\begin{exemplo}
+	Simplifique algebricamente a expressão $F = \overline{A}BC + AB\overline{C} + ABC + \overline{A}B\overline{C}$ e compare o número de termos antes e depois.
+
+	\solucao
+	Agrupando termos com fatores comuns:
+	\begin{align*}
+		F &= \overline{A}B(C + \overline{C}) + AB(\overline{C} + C) \\
+		  &= \overline{A}B(1) + AB(1) \qquad (\text{teorema do complemento}) \\
+		  &= (\overline{A} + A)B = 1 \cdot B = B.
+	\end{align*}
+	Uma expressão que inicialmente exigiria quatro portas AND de 3 entradas, dois inversores e uma porta OR de 4 entradas reduziu-se literalmente a um fio direto da entrada $B$ para a saída!
+\end{exemplo}
+
+% ==============================================================================
+\section{Portas Lógicas Fundamentais e Universalidade}
 \label{sec:portas-logicas}
+% ==============================================================================
 
-Conteúdo a ser desenvolvido...
+Cada operador booleano tem uma contraparte física padronizada: a \textbf{porta lógica}. A Figura~\ref{fig:portas-logicas} reúne os símbolos distintos (padrão IEEE/ANSI, amplamente usados na literatura de eletrônica digital) e as equações das sete portas básicas: NOT, AND, OR, NAND, NOR, XOR (OU-Exclusivo) e XNOR (Coincidência). A Tabela~\ref{tab:portas-resumo} consolida o comportamento de todas as portas de duas entradas em um único quadro de consulta.
 
-\section{Circuitos Combinacionais}
+\begin{figure}[ht]
+	\centering
+	\ctikzset{logic ports=ieee}
+	\resizebox{0.98\textwidth}{!}{%
+		\begin{circuitikz}[scale=0.82, transform shape]
+			% Linha 1: NOT, AND, OR, NAND
+			\node[not port] (gnot) at (0,3) {};
+			\draw (gnot.in) -- ++(-0.4,0) node[left]{$A$};
+			\draw (gnot.out) -- ++(0.4,0) node[right]{$\overline{A}$};
+			\node[below, font=\footnotesize\bfseries] at (0,2.15) {NOT};
+
+			\node[and port] (gand) at (4.6,3) {};
+			\draw (gand.in 1) -- ++(-0.4,0) node[left]{$A$};
+			\draw (gand.in 2) -- ++(-0.4,0) node[left]{$B$};
+			\draw (gand.out) -- ++(0.4,0) node[right]{$A\cdot B$};
+			\node[below, font=\footnotesize\bfseries] at (4.6,2.15) {AND};
+
+			\node[or port] (gor) at (9.8,3) {};
+			\draw (gor.in 1) -- ++(-0.4,0) node[left]{$A$};
+			\draw (gor.in 2) -- ++(-0.4,0) node[left]{$B$};
+			\draw (gor.out) -- ++(0.4,0) node[right]{$A+B$};
+			\node[below, font=\footnotesize\bfseries] at (9.8,2.15) {OR};
+
+			\node[nand port] (gnand) at (15.0,3) {};
+			\draw (gnand.in 1) -- ++(-0.4,0) node[left]{$A$};
+			\draw (gnand.in 2) -- ++(-0.4,0) node[left]{$B$};
+			\draw (gnand.out) -- ++(0.4,0) node[right]{$\overline{A\cdot B}$};
+			\node[below, font=\footnotesize\bfseries] at (15.0,2.15) {NAND};
+
+			% Linha 2: NOR, XOR, XNOR
+			\node[nor port] (gnor) at (2.2,0.3) {};
+			\draw (gnor.in 1) -- ++(-0.4,0) node[left]{$A$};
+			\draw (gnor.in 2) -- ++(-0.4,0) node[left]{$B$};
+			\draw (gnor.out) -- ++(0.4,0) node[right]{$\overline{A+B}$};
+			\node[below, font=\footnotesize\bfseries] at (2.2,-0.55) {NOR};
+
+			\node[xor port] (gxor) at (7.6,0.3) {};
+			\draw (gxor.in 1) -- ++(-0.4,0) node[left]{$A$};
+			\draw (gxor.in 2) -- ++(-0.4,0) node[left]{$B$};
+			\draw (gxor.out) -- ++(0.4,0) node[right]{$A \oplus B$};
+			\node[below, font=\footnotesize\bfseries] at (7.6,-0.55) {XOR};
+
+			\node[xnor port] (gxnor) at (13.0,0.3) {};
+			\draw (gxnor.in 1) -- ++(-0.4,0) node[left]{$A$};
+			\draw (gxnor.in 2) -- ++(-0.4,0) node[left]{$B$};
+			\draw (gxnor.out) -- ++(0.4,0) node[right]{$\overline{A \oplus B}$};
+			\node[below, font=\footnotesize\bfseries] at (13.0,-0.55) {XNOR};
+		\end{circuitikz}%
+	}
+	\caption{Simbologia padrão IEEE/ANSI e expressões das sete portas lógicas fundamentais.}
+	\label{fig:portas-logicas}
+\end{figure}
+
+\begin{table}[ht]
+	\centering
+	\footnotesize
+	\setlength{\tabcolsep}{5pt}
+	\caption{Tabela-verdade consolidada das portas lógicas de duas entradas.}
+	\label{tab:portas-resumo}
+	\begin{tabular}{cc|cccccc}
+		\toprule
+		$A$ & $B$ & \makecell{\textbf{AND}\\$AB$} & \makecell{\textbf{OR}\\$A+B$} & \makecell{\textbf{NAND}\\$\overline{AB}$} & \makecell{\textbf{NOR}\\$\overline{A+B}$} & \makecell{\textbf{XOR}\\$A\oplus B$} & \makecell{\textbf{XNOR}\\$\overline{A\oplus B}$} \\
+		\midrule
+		0   & 0   & 0          & 0          & 1                      & 1                      & 0                 & 1                             \\
+		0   & 1   & 0          & 1          & 1                      & 0                      & 1                 & 0                             \\
+		1   & 0   & 0          & 1          & 1                      & 0                      & 1                 & 0                             \\
+		1   & 1   & 1          & 1          & 0                      & 0                      & 0                 & 1                             \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+A porta \textbf{XOR} merece destaque à parte: ela devolve \texttt{1} quando as duas entradas são \textit{diferentes} ($A \oplus B = \overline{A}B + A\overline{B}$). Isso a torna o bloco natural de somadores binários, comparadores de bits e geradores de paridade. Sua complementar, a \textbf{XNOR}, devolve \texttt{1} quando as entradas são iguais, funcionando como detector de igualdade.
+
+\subsection{Universalidade das Portas NAND e NOR}
+
+Um resultado clássico da lógica digital, e com impacto direto no custo dos chips, é que não precisamos fabricar todos os tipos de porta separadamente para implementar qualquer função booleana. Tanto a porta \textbf{NAND} quanto a porta \textbf{NOR} são \textbf{funcionalmente completas} (ou \textit{portas universais}): usando apenas portas NAND (ou apenas NOR), conseguimos reproduzir NOT, AND, OR e, por consequência, qualquer circuito digital \cite{hexsel_sistemas_digitais}.
+
+Para ver isso com NAND, basta aplicar a idempotência e De Morgan:
+\begin{itemize}
+	\item \textbf{NOT:} unir as duas entradas da NAND dá $\overline{A \cdot A} = \overline{A}$.
+	\item \textbf{AND:} inverter a saída de uma NAND com outra NAND dá $\overline{\overline{A \cdot B}} = A \cdot B$.
+	\item \textbf{OR:} inverter cada entrada com uma NAND e alimentar uma terceira NAND dá $\overline{\overline{A} \cdot \overline{B}} = A + B$ (pela Lei de De Morgan).
+\end{itemize}
+
+A Figura~\ref{fig:nand-universal} mostra essas três equivalências. Lembre do Capítulo~\ref{cap:semicondutores}: em tecnologia CMOS, uma porta NAND ou NOR de duas entradas é inerentemente inversora e exige apenas \textbf{4 transistores} (dois PMOS e dois NMOS). Uma porta AND ou OR, por outro lado, precisa de \textbf{6 transistores} (uma NAND ou NOR seguida de um inversor na saída). Por esse motivo, tanto em projetos com circuitos integrados discretos (como o clássico CI \texttt{74HC00}, que traz quatro portas NAND em um encapsulamento DIP-14) quanto na síntese de chips modernos, prefere-se converter expressões para lógica NAND ou NOR sempre que possível.
+
+\begin{figure}[ht]
+	\centering
+	\ctikzset{logic ports=ieee}
+	\begin{circuitikz}[scale=0.76, transform shape]
+		% NOT com NAND
+		\node[nand port] (n1) at (0,0) {};
+		\draw (n1.in 1) -- ++(-0.3,0) |- (n1.in 2);
+		\draw (-1.4,0) node[left]{$A$} to[short, -*] (-1.06,0);
+		\draw (n1.out) -- ++(0.35,0) node[right]{$\overline{A}$};
+		\node[below, font=\footnotesize\bfseries] at (0,-0.95) {(a) NOT};
+
+		% AND com NAND
+		\node[nand port] (a1) at (4.2,0) {};
+		\node[nand port] (a2) at (6.7,0) {};
+		\draw (a1.in 1) -- ++(-0.35,0) node[left]{$A$};
+		\draw (a1.in 2) -- ++(-0.35,0) node[left]{$B$};
+		\draw (a1.out) -- ++(0.3,0) coordinate (am);
+		\draw (am) |- (a2.in 1);
+		\draw (am) |- (a2.in 2);
+		\draw (a2.out) -- ++(0.35,0) node[right]{$A\cdot B$};
+		\node[below, font=\footnotesize\bfseries] at (5.4,-0.95) {(b) AND};
+
+		% OR com NAND
+		\node[nand port] (o1) at (10.5,0.85) {};
+		\node[nand port] (o2) at (10.5,-0.85) {};
+		\node[nand port] (o3) at (13.1,0) {};
+		\draw (o1.in 1) -- ++(-0.25,0) |- (o1.in 2);
+		\draw (9.2,0.85) node[left]{$A$} to[short, -*] (9.48,0.85);
+		\draw (o2.in 1) -- ++(-0.25,0) |- (o2.in 2);
+		\draw (9.2,-0.85) node[left]{$B$} to[short, -*] (9.48,-0.85);
+		\draw (o1.out) -- ++(0.35,0) |- (o3.in 1);
+		\draw (o2.out) -- ++(0.35,0) |- (o3.in 2);
+		\draw (o3.out) -- ++(0.35,0) node[right]{$A+B$};
+		\node[below, font=\footnotesize\bfseries] at (11.8,-1.55) {(c) OR};
+	\end{circuitikz}
+	\caption{Construção das operações básicas NOT, AND e OR empregando exclusivamente portas NAND.}
+	\label{fig:nand-universal}
+\end{figure}
+
+% ==============================================================================
+\section{Minimização com Mapas de Karnaugh}
+\label{sec:karnaugh}
+% ==============================================================================
+
+Simplificar expressões booleanas na mão com os teoremas da Tabela~\ref{tab:teoremas-boole} funciona bem para duas ou três variáveis, mas fica rapidamente traiçoeiro a partir de quatro variáveis: é fácil deixar escapar uma absorção escondida ou gastar meia página de álgebra sem saber se a expressão já é mínima.
+
+O \textbf{Mapa de Karnaugh} (ou \textit{K-map}), proposto por Maurice Karnaugh em 1953, transforma a simplificação algébrica em um problema visual \cite{capuano2015eletronica,hexsel_sistemas_digitais}. O mapa nada mais é do que a tabela-verdade rearranjada em uma grade bidimensional, obedecendo a uma regra crítica: as etiquetas das linhas e colunas seguem o \textbf{Código de Gray} (\texttt{00, 01, 11, 10}), e \textbf{não} a contagem binária comum (\texttt{00, 01, 10, 11}).
+
+Por que essa troca entre \texttt{10} e \texttt{11} importa tanto? Porque no Código de Gray duas células vizinhas --- na horizontal, na vertical e também \textbf{entre bordas opostas} do mapa (como se o papel fosse dobrado em um cilindro ou toro) --- diferem em \textbf{exatamente uma variável}. Quando duas células vizinhas contêm \texttt{1}, essa única variável que muda de $0$ para $1$ é eliminada automaticamente pelo teorema $XY + X\overline{Y} = X$.
+
+\subsection{Regras Práticas de Agrupamento e Condições \textit{Don't Care}}
+
+Para obter uma expressão mínima na forma de Soma de Produtos (SoP) a partir de um mapa de Karnaugh de 3 ou 4 variáveis, siga este roteiro:
+\begin{enumerate}
+	\item Preencha o mapa transferindo os valores \texttt{1}, \texttt{0} e \texttt{X} (\textit{don't care}) diretamente da tabela-verdade. Confira duas vezes a ordem das colunas/linhas (\texttt{00, 01, 11, 10}) --- inverter as duas últimas colunas é o erro mais comum em provas e projetos!
+	\item Forme grupos retangulares contendo apenas células com \texttt{1} (ou \texttt{X}) cujo tamanho seja uma \textbf{potência de 2} ($1, 2, 4, 8$ ou $16$ células). Grupos de tamanho $3, 5, 6$ ou na diagonal não são válidos.
+	\item Faça cada grupo o \textbf{maior possível}: um grupo de $2$ células elimina $1$ variável; um grupo de $4$ elimina $2$; um grupo de $8$ elimina $3$.
+	\item Todos os \texttt{1}s do mapa devem estar cobertos por pelo menos um grupo, e uma mesma célula com \texttt{1} pode participar de mais de um grupo se isso permitir ampliar outro agrupamento. Evite grupos redundantes (aqueles cujos \texttt{1}s já estão todos cobertos por outros grupos).
+	\item Trate as condições \textbf{\textit{don't care} (\texttt{X})} com pragmatismo: são combinações de entrada que nunca ocorrem no circuito real (como os códigos 10 a 15 em BCD) ou cuja saída não importa. Inclua um \texttt{X} no grupo \textit{somente} quando ele ajudar a formar um bloco maior; se um \texttt{X} sobrar isolado, simplesmente ignore-o (ele equivale a \texttt{0}).
+	\item Para cada grupo formado, escreva o termo produto mantendo apenas as variáveis que \textbf{não mudam de valor} dentro daquele bloco; por fim, some (OR) todos os termos.
+\end{enumerate}
+
+\begin{exemplo}
+	Simplifique a função de 4 variáveis definida por
+	\[
+		F(D,C,B,A) = \sum m(0, 2, 5, 7, 8, 10) + \sum d(12, 13, 14, 15),
+	\]
+	onde $d(\dots)$ indica as condições \textit{don't care} (\texttt{X}).
+
+	\begin{center}
+		\captionsetup{hypcap=false}
+		\begin{tikzpicture}[scale=0.85, every node/.style={font=\small}]
+			% Grade 4x4
+			\draw[thick] (0,0) grid (4,4);
+			% Diagonal de rotulo
+			\draw[thick] (0,4) -- (-0.85,4.85);
+			\node[font=\footnotesize\bfseries] at (-0.65,4.15) {$DC$};
+			\node[font=\footnotesize\bfseries] at (-0.15,4.65) {$BA$};
+
+			% Rotulos colunas (BA: 00, 01, 11, 10)
+			\foreach \i/\lbl in {0/00, 1/01, 2/11, 3/10} {
+				\node[above] at (\i+0.5, 4.05) {\texttt{\lbl}};
+			}
+			% Rotulos linhas (DC: 00, 01, 11, 10 de cima para baixo)
+			\foreach \j/\lbl in {3/00, 2/01, 1/11, 0/10} {
+				\node[left] at (-0.08, \j+0.5) {\texttt{\lbl}};
+			}
+
+			% Valores (linha DC=00 -> y=3.5: m0=1, m1=0, m3=0, m2=1)
+			\node at (0.5,3.5) {1}; \node[gray] at (1.5,3.5) {0}; \node[gray] at (2.5,3.5) {0}; \node at (3.5,3.5) {1};
+			% DC=01 -> y=2.5: m4=0, m5=1, m7=1, m6=0
+			\node[gray] at (0.5,2.5) {0}; \node at (1.5,2.5) {1}; \node at (2.5,2.5) {1}; \node[gray] at (3.5,2.5) {0};
+			% DC=11 -> y=1.5: m12=X, m13=X, m15=X, m14=X
+			\node[red!75!black] at (0.5,1.5) {X}; \node[red!75!black] at (1.5,1.5) {X}; \node[red!75!black] at (2.5,1.5) {X}; \node[red!75!black] at (3.5,1.5) {X};
+			% DC=10 -> y=0.5: m8=1, m9=0, m11=0, m10=1
+			\node at (0.5,0.5) {1}; \node[gray] at (1.5,0.5) {0}; \node[gray] at (2.5,0.5) {0}; \node at (3.5,0.5) {1};
+
+			% Grupo 1 (azul): 4 cantos (m0, m2, m8, m10) -> C' A'
+			\draw[blue!75!black, very thick, rounded corners=4pt] (-0.1,3.12) -- (0.88,3.12) -- (0.88,4.1);
+			\draw[blue!75!black, very thick, rounded corners=4pt] (3.12,4.1) -- (3.12,3.12) -- (4.1,3.12);
+			\draw[blue!75!black, very thick, rounded corners=4pt] (-0.1,0.88) -- (0.88,0.88) -- (0.88,-0.1);
+			\draw[blue!75!black, very thick, rounded corners=4pt] (3.12,-0.1) -- (3.12,0.88) -- (4.1,0.88);
+
+			% Grupo 2 (verde): bloco 2x2 (m5, m7, m13, m15) -> C A
+			\draw[green!55!black, very thick, rounded corners=5pt] (1.12,1.12) rectangle (2.88,2.88);
+		\end{tikzpicture}
+		\captionof{figure}{Mapa de Karnaugh de 4 variáveis explorando agrupamento pelos quatro cantos (azul) e uso de \textit{don't care} (verde).}
+		\label{fig:kmap-exemplo}
+	\end{center}
+
+	\solucao
+	Na Figura~\ref{fig:kmap-exemplo}, identificamos dois grupos de $4$ células que cobrem todos os \texttt{1}s do mapa:
+	\begin{itemize}
+		\item \textbf{Grupo azul (quatro cantos: $m_0, m_2, m_8, m_{10}$):} como a borda superior encosta na inferior e a esquerda encosta na direita, os quatro cantos são mutuamente adjacentes. Neles, $D$ muda ($0 \to 1$) e $B$ muda ($0 \to 1$), enquanto $C = 0$ e $A = 0$ ficam constantes. Termo resultante: $\overline{C}\,\overline{A}$.
+		\item \textbf{Grupo verde ($m_5, m_7$ mais os \textit{don't care} $m_{13}, m_{15}$):} incluir os dois \texttt{X} da linha \texttt{11} dobra o grupo de 2 para 4 células, eliminando a variável $D$. Restam fixos $C = 1$ e $A = 1$. Termo resultante: $CA$.
+	\end{itemize}
+	Os outros dois \texttt{X} ($m_{12}, m_{14}$) não precisam ser cobertos. A expressão mínima final é $F = \overline{C}\,\overline{A} + CA$ (que equivale a $\overline{C \oplus A}$, uma única porta XNOR!).
+\end{exemplo}
+
+% ==============================================================================
+\section{Circuitos Combinacionais Clássicos}
 \label{sec:combinacionais}
+% ==============================================================================
 
-Conteúdo a ser desenvolvido...
+Um \textbf{circuito lógico combinacional} é qualquer rede de portas lógicas sem laços de realimentação: em regime permanente, o valor das saídas depende \textit{exclusivamente} dos níveis presentes nas entradas naquele instante \cite{hexsel_sistemas_digitais}. Diferentemente do flip-flop biestável que montamos no Experimento~2.4B, circuitos combinacionais não possuem memória.
 
-\section{Exemplo Prático: Decodificador BCD para Display de 7 Segmentos}
+Um cuidado herdado do Capítulo~\ref{cap:semicondutores}: embora a álgebra diga que a saída muda junto com a entrada, portas reais têm tempos de propagação $t_p$ diferentes conforme o número de estágios atravessados. Se dois caminhos de um mesmo sinal chegam a uma porta com atrasos distintos, podem surgir pulsos espúrios muito breves chamados \textit{hazards} (ou \textit{glitches}). Em sistemas digitais síncronos (controlados por \textit{clock}), esses transitórios são filtrados esperando-se o sinal estabilizar antes da borda de captura.
+
+A seguir, revisamos quatro blocos combinacionais que reaparecem em praticamente toda arquitetura de computador e microcontrolador.
+
+\subsection{Meio-Somador e Somador Completo}
+
+Somar dois bits isolados $A$ e $B$ produz dois resultados: o bit de soma $S$ e o ``vai-um'' (\textit{carry}) $C_{\text{out}}$. Basta olhar a tabela de adição binária ($0+0=00$, $0+1=01$, $1+0=01$, $1+1=10$) para reconhecer duas portas conhecidas:
+
+\begin{equation}
+	S = A \oplus B \qquad \text{e} \qquad C_{\text{out}} = A \cdot B.
+\end{equation}
+
+Esse circuito de duas portas é o \textbf{Meio-Somador} (\textit{Half Adder}, Figura~\ref{fig:half-adder}). Quando precisamos somar números com vários bits (como palavras de 32 bits no ESP32 ou em um processador RISC-V), cada coluna precisa aceitar também o vai-um vindo da coluna anterior ($C_{\text{in}}$). O circuito que soma três bits ($A$, $B$ e $C_{\text{in}}$) é o \textbf{Somador Completo} (\textit{Full Adder}):
+
+\begin{equation}
+	S = A \oplus B \oplus C_{\text{in}}
+	\qquad \text{e} \qquad
+	C_{\text{out}} = A B + C_{\text{in}}(A \oplus B).
+\end{equation}
+
+Encadeando $N$ somadores completos (ligando o $C_{\text{out}}$ de cada estágio ao $C_{\text{in}}$ do próximo), constrói-se um somador paralelo de $N$ bits --- o coração aritmético de uma Unidade Lógica e Aritmética (ULA).
+
+\begin{figure}[ht]
+	\centering
+	\ctikzset{logic ports=ieee}
+	\begin{circuitikz}[scale=0.82, transform shape]
+		\node[xor port] (gx) at (3.2,1.2) {};
+		\node[and port] (ga) at (3.2,-0.6) {};
+		\draw (0,1.48) node[left]{$A$} -- (gx.in 1);
+		\draw (0,-0.88) node[left]{$B$} -- (ga.in 2);
+		\draw (1.0,1.48) to[short, *-] (1.0,-0.32) -- (ga.in 1);
+		\draw (1.5,-0.88) to[short, *-] (1.5,0.92) -- (gx.in 2);
+		\draw (gx.out) -- ++(0.6,0) node[right]{$S = A \oplus B$};
+		\draw (ga.out) -- ++(0.6,0) node[right]{$C_{\text{out}} = A \cdot B$};
+	\end{circuitikz}
+	\caption{Meio-somador (\textit{Half Adder}): uma porta XOR gera o bit de soma e uma porta AND gera o \textit{carry}.}
+	\label{fig:half-adder}
+\end{figure}
+
+\subsection{Decodificadores}
+
+Um \textbf{decodificador} recebe um código binário de $n$ bits na entrada e ativa exatamente uma entre até $2^n$ saídas correspondentes \cite{hexsel_sistemas_digitais}. Em um decodificador 2 para 4, por exemplo, as entradas $(S_1, S_0)$ acionam individualmente as saídas $Y_0 = \overline{S_1}\,\overline{S_0}$, $Y_1 = \overline{S_1}\,S_0$, $Y_2 = S_1\,\overline{S_0}$ e $Y_3 = S_1\,S_0$.
+
+Dentro de um computador, decodificadores são usados o tempo todo para traduzir endereços binários na seleção de linhas de memória RAM/ROM ou na escolha de qual periférico vai responder no barramento. Outra aplicação clássica --- que projetaremos do zero na Seção~\ref{sec:display-7seg} --- é converter dígitos BCD em sinais de acionamento de displays numéricos.
+
+\subsection{Multiplexadores (MUX) e Demultiplexadores (DEMUX)}
+
+Um microcontrolador tem um número fixo e limitado de pinos. Em projetos embarcados reais, é comum ter mais sensores ou atuadores do que pinos disponíveis. Dois circuitos combinacionais resolvem esse gargalo \cite{hexsel_sistemas_digitais,almeida_embarcados}:
+
+\begin{itemize}
+	\item \textbf{Multiplexador (MUX — muitas entradas, uma saída):} funciona como uma chave seletora digital. Um MUX $2^n:1$ recebe $2^n$ linhas de entrada de dados, $n$ linhas de seleção e entrega na única saída o sinal da entrada escolhida. Imagine uma mesa de som com vários microfones ligados e apenas um canal de gravação: os botões de seleção definem qual microfone vai para o gravador naquele instante.
+
+	Na prática com o ESP32, um MUX analógico/digital de $8:1$ (como o CI \texttt{CD4051}) permite ler \textbf{8 sensores analógicos usando apenas 1 pino ADC} e 3 pinos digitais de seleção ($2^3 = 8$), economizando 7 pinos de entrada analógica. Para um MUX $4:1$ com entradas $D_0, D_1, D_2, D_3$ e seleção $(S_1, S_0)$ (Figura~\ref{fig:mux-demux}a), a equação booleana é:
+	\begin{equation}
+		Y = \overline{S_1}\,\overline{S_0}\,D_0 + \overline{S_1}\,S_0\,D_1 + S_1\,\overline{S_0}\,D_2 + S_1\,S_0\,D_3.
+	\end{equation}
+
+	\item \textbf{Demultiplexador (DEMUX — uma entrada, muitas saídas):} executa o papel inverso. Recebe um único sinal de entrada e o encaminha para uma dentre $2^n$ saídas conforme o código nas linhas de seleção (Figura~\ref{fig:mux-demux}b). A analogia é a esteira de triagem dos correios: uma única esteira traz todos os pacotes e o operador lê o CEP (linhas de seleção) para desviá-los à rampa de carga correta. Em sistemas embarcados, usa-se DEMUX para gerar sinais de habilitação (\textit{chip select}) ou para multiplexar múltiplos displays de 7 segmentos acendendo um dígito por vez rapidamente.
+\end{itemize}
+
+\begin{figure}[ht]
+	\centering
+	\begin{tikzpicture}[scale=0.88, every node/.style={font=\footnotesize}]
+		% ---- MUX 4:1 ----
+		\draw[thick, fill=blue!6] (0,0) -- (2.0,0.6) -- (2.0,2.8) -- (0,3.4) -- cycle;
+		\node[font=\small\bfseries, NavyBlue] at (1.0,1.7) {MUX};
+		\node[font=\scriptsize, NavyBlue] at (1.0,1.25) {$4:1$};
+		\foreach \i/\y in {0/2.8, 1/2.1, 2/1.4, 3/0.7} {
+			\draw[thick] (-0.9,\y) node[left]{$D_{\i}$} -- (0,\y);
+		}
+		\draw[thick] (2.0,1.7) -- (3.0,1.7) node[right]{$Y$};
+		\draw[thick] (0.7,-0.7) node[below]{$S_1$} -- (0.7,0.21);
+		\draw[thick] (1.3,-0.7) node[below]{$S_0$} -- (1.3,0.39);
+		\node[below, font=\footnotesize\bfseries] at (1.0,-1.3) {(a) Multiplexador $4:1$};
+
+		% ---- DEMUX 1:4 ----
+		\begin{scope}[xshift=7.0cm]
+			\draw[thick, fill=teal!6] (0,0.6) -- (2.0,0) -- (2.0,3.4) -- (0,2.8) -- cycle;
+			\node[font=\small\bfseries, teal!70!black] at (1.0,1.7) {DEMUX};
+			\node[font=\scriptsize, teal!70!black] at (1.0,1.25) {$1:4$};
+			\draw[thick] (-0.9,1.7) node[left]{$E$} -- (0,1.7);
+			\foreach \i/\y in {0/2.8, 1/2.1, 2/1.4, 3/0.7} {
+				\draw[thick] (2.0,\y) -- (2.9,\y) node[right]{$Y_{\i}$};
+			}
+			\draw[thick] (0.7,-0.7) node[below]{$S_1$} -- (0.7,0.39);
+			\draw[thick] (1.3,-0.7) node[below]{$S_0$} -- (1.3,0.21);
+			\node[below, font=\footnotesize\bfseries] at (1.0,-1.3) {(b) Demultiplexador $1:4$};
+		\end{scope}
+	\end{tikzpicture}
+	\caption{Diagramas em bloco de \textbf{(a)} um multiplexador $4:1$ e \textbf{(b)} um demultiplexador $1:4$.}
+	\label{fig:mux-demux}
+\end{figure}
+
+% ==============================================================================
+\section[Projeto: Decodificador BCD para 7 Segmentos]{Projeto Prático: Decodificador BCD para Display de 7 Segmentos}
 \label{sec:display-7seg}
+% ==============================================================================
 
-Conteúdo a ser desenvolvido...
+Para amarrar tudo o que vimos neste capítulo --- código BCD, tabela-verdade, condições \textit{don't care}, mapas de Karnaugh e implementação em portas lógicas --- vamos resolver o projeto clássico proposto na disciplina \cite{proposta_atividade_cpf,aula_senai_displays}: projetar um \textbf{decodificador BCD para display de 7 segmentos}.
+
+Um display de 7 segmentos é um encapsulamento com sete LEDs alongados dispostos em formato de ``8'' (rotulados de \textbf{a} a \textbf{g}, no sentido horário a partir do topo, com o segmento central sendo \textbf{g}), geralmente acompanhados de um oitavo LED para o ponto decimal (\texttt{dp}), como mostra a Figura~\ref{fig:display-7seg}. Na bancada, existem duas versões físicas importantes:
+\begin{itemize}
+	\item \textbf{Cátodo comum:} todos os cátodos dos LEDs são unidos internamente a um pino comum ligado ao GND. Para acender um segmento, aplica-se nível lógico \textbf{ALTO} (\texttt{1}) no seu ânodo (sempre com um resistor limitador de corrente em série, ex.: $220\,\Omega$ a $330\,\Omega$).
+	\item \textbf{Ânodo comum:} todos os ânodos são unidos internamente ao pino comum ligado a $+V_{CC}$. Nesse caso, a lógica inverte: cada segmento acende com nível lógico \textbf{BAIXO} (\texttt{0}).
+\end{itemize}
+
+A seguir, projetaremos o decodificador para display de \textbf{cátodo comum} (ativo em nível \texttt{1}).
+
+\begin{figure}[ht]
+	\centering
+	\begin{tikzpicture}[scale=0.85, every node/.style={font=\footnotesize\bfseries}]
+		% Corpo do display
+		\fill[gray!12, draw=gray!70, thick, rounded corners=4pt] (-0.5,-0.5) rectangle (3.5,4.9);
+
+		% Segmentos (poligonos estilizados)
+		% a (topo)
+		\fill[red!75!black] (0.5,4.15) -- (2.1,4.15) -- (1.9,3.88) -- (0.7,3.88) -- cycle;
+		\node[white] at (1.3,4.02) {a};
+		% b (superior direito)
+		\fill[red!75!black] (2.25,4.05) -- (2.25,2.35) -- (1.98,2.55) -- (1.98,3.85) -- cycle;
+		\node[white] at (2.12,3.2) {b};
+		% c (inferior direito)
+		\fill[red!75!black] (2.25,2.05) -- (2.25,0.35) -- (1.98,0.55) -- (1.98,1.85) -- cycle;
+		\node[white] at (2.12,1.2) {c};
+		% d (base)
+		\fill[red!75!black] (0.5,0.25) -- (2.1,0.25) -- (1.9,0.52) -- (0.7,0.52) -- cycle;
+		\node[white] at (1.3,0.38) {d};
+		% e (inferior esquerdo)
+		\fill[red!75!black] (0.35,2.05) -- (0.35,0.35) -- (0.62,0.55) -- (0.62,1.85) -- cycle;
+		\node[white] at (0.48,1.2) {e};
+		% f (superior esquerdo)
+		\fill[red!75!black] (0.35,4.05) -- (0.35,2.35) -- (0.62,2.55) -- (0.62,3.85) -- cycle;
+		\node[white] at (0.48,3.2) {f};
+		% g (central)
+		\fill[red!75!black] (0.55,2.2) -- (0.75,2.34) -- (1.85,2.34) -- (2.05,2.2) -- (1.85,2.06) -- (0.75,2.06) -- cycle;
+		\node[white] at (1.3,2.2) {g};
+		% Ponto decimal
+		\fill[red!75!black] (2.85,0.38) circle (0.18);
+		\node[right, font=\scriptsize] at (3.02,0.38) {dp};
+
+		% Bloco explicativo ao lado
+		\node[align=left, font=\footnotesize\normalfont, text width=7.2cm] at (8.0,2.2) {%
+			\textbf{Mapeamento visual dos dígitos:}\\[4pt]
+			$\bullet$ Dígito \texttt{0}: acende \texttt{a, b, c, d, e, f} (apaga \texttt{g})\\
+			$\bullet$ Dígito \texttt{1}: acende apenas \texttt{b, c}\\
+			$\bullet$ Dígito \texttt{4}: acende \texttt{b, c, f, g}\\
+			$\bullet$ Dígito \texttt{8}: acende todos os sete segmentos\\[6pt]
+			\textit{Atenção:} cada segmento precisa de um resistor limitador individual; usar um único resistor no pino comum faz o brilho variar conforme a quantidade de segmentos acesos!
+		};
+	\end{tikzpicture}
+	\caption{Disposição padronizada dos segmentos \textbf{a} a \textbf{g} (e ponto decimal \texttt{dp}) em um display de 7 segmentos.}
+	\label{fig:display-7seg}
+\end{figure}
+
+\subsection{Passo 1: Tabela-Verdade Completa}
+
+O circuito recebe 4 bits de entrada em BCD --- $D$ (MSB), $C$, $B$ e $A$ (LSB) --- e produz 7 saídas independentes (\textbf{a} até \textbf{g}). As combinações de 10 a 15 (\texttt{1010} a \texttt{1111}) não ocorrem em uma entrada BCD válida e são marcadas como \textit{don't care} (\texttt{X}), conforme a Tabela~\ref{tab:full_7seg}.
+
+\begin{table}[ht]
+	\centering
+	\small
+	\renewcommand{\arraystretch}{1.15}
+	\caption{Tabela-verdade completa do decodificador BCD para display de 7 segmentos (cátodo comum).}
+	\label{tab:full_7seg}
+	\begin{tabular}{c|cccc|ccccccc}
+		\toprule
+		\textbf{Dígito} & \textbf{D} & \textbf{C} & \textbf{B} & \textbf{A} & \textbf{a} & \textbf{b} & \textbf{c} & \textbf{d} & \textbf{e} & \textbf{f} & \textbf{g} \\
+		\midrule
+		0               & 0          & 0          & 0          & 0          & 1          & 1          & 1          & 1          & 1          & 1          & 0          \\
+		1               & 0          & 0          & 0          & 1          & 0          & 1          & 1          & 0          & 0          & 0          & 0          \\
+		2               & 0          & 0          & 1          & 0          & 1          & 1          & 0          & 1          & 1          & 0          & 1          \\
+		3               & 0          & 0          & 1          & 1          & 1          & 1          & 1          & 1          & 0          & 0          & 1          \\
+		4               & 0          & 1          & 0          & 0          & 0          & 1          & 1          & 0          & 0          & 1          & 1          \\
+		5               & 0          & 1          & 0          & 1          & 1          & 0          & 1          & 1          & 0          & 1          & 1          \\
+		6               & 0          & 1          & 1          & 0          & 1          & 0          & 1          & 1          & 1          & 1          & 1          \\
+		7               & 0          & 1          & 1          & 1          & 1          & 1          & 1          & 0          & 0          & 0          & 0          \\
+		8               & 1          & 0          & 0          & 0          & 1          & 1          & 1          & 1          & 1          & 1          & 1          \\
+		9               & 1          & 0          & 0          & 1          & 1          & 1          & 1          & 1          & 0          & 1          & 1          \\
+		\midrule
+		10--15          & \multicolumn{4}{c|}{(Inválido em BCD)}         & X          & X          & X          & X          & X          & X          & X          \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+\subsection{Passo 2: Simplificação por Mapas de Karnaugh (Segmentos \textbf{a} e \textbf{b})}
+
+Como cada segmento é uma função independente de $(D, C, B, A)$, construímos um Mapa de Karnaugh 4$\times$4 para cada saída. A Figura~\ref{fig:kmaps-ab} detalha os mapas dos segmentos \textbf{a} e \textbf{b}, aproveitando as seis células \texttt{X} para formar blocos de 4 e 8 células.
+
+\begin{figure}[ht]
+	\centering
+	\begin{subfigure}[b]{0.47\textwidth}
+		\centering
+		\begin{tikzpicture}[scale=0.80, every node/.style={font=\small}]
+			\draw[thick] (0,0) grid (4,4);
+			\draw[thick] (0,4) -- (-0.8,4.8);
+			\node[font=\footnotesize\bfseries] at (-0.62,4.15) {$DC$};
+			\node[font=\footnotesize\bfseries] at (-0.15,4.62) {$BA$};
+			\foreach \i/\lbl in {0/00, 1/01, 2/11, 3/10} {
+				\node[above] at (\i+0.5, 4.05) {\texttt{\lbl}};
+			}
+			\foreach \j/\lbl in {3/00, 2/01, 1/11, 0/10} {
+				\node[left] at (-0.08, \j+0.5) {\texttt{\lbl}};
+			}
+
+			% Valores do segmento a
+			% DC=00: 0->1, 1->0, 3->1, 2->1
+			\node at (0.5,3.5) {1}; \node[gray] at (1.5,3.5) {0}; \node at (2.5,3.5) {1}; \node at (3.5,3.5) {1};
+			% DC=01: 4->0, 5->1, 7->1, 6->1
+			\node[gray] at (0.5,2.5) {0}; \node at (1.5,2.5) {1}; \node at (2.5,2.5) {1}; \node at (3.5,2.5) {1};
+			% DC=11: X X X X
+			\node[red!75!black] at (0.5,1.5) {X}; \node[red!75!black] at (1.5,1.5) {X}; \node[red!75!black] at (2.5,1.5) {X}; \node[red!75!black] at (3.5,1.5) {X};
+			% DC=10: 8->1, 9->1, 11->X, 10->X
+			\node at (0.5,0.5) {1}; \node at (1.5,0.5) {1}; \node[red!75!black] at (2.5,0.5) {X}; \node[red!75!black] at (3.5,0.5) {X};
+
+			% Grupo D (vermelho): 2 linhas inferiores
+			\draw[red!70!black, very thick, rounded corners=4pt] (0.08,0.08) rectangle (3.92,1.92);
+			% Grupo B (azul): 2 colunas da direita
+			\draw[blue!75!black, very thick, rounded corners=4pt] (2.14,0.14) rectangle (3.86,3.86);
+			% Grupo CA (verde): bloco 2x2 central
+			\draw[green!55!black, very thick, rounded corners=4pt] (1.14,1.14) rectangle (2.86,2.86);
+			% Grupo C'A' (laranja): 4 cantos
+			\draw[orange!85!black, very thick, rounded corners=4pt] (-0.08,3.16) -- (0.84,3.16) -- (0.84,4.08);
+			\draw[orange!85!black, very thick, rounded corners=4pt] (3.16,4.08) -- (3.16,3.16) -- (4.08,3.16);
+			\draw[orange!85!black, very thick, rounded corners=4pt] (-0.08,0.84) -- (0.84,0.84) -- (0.84,-0.08);
+			\draw[orange!85!black, very thick, rounded corners=4pt] (3.16,-0.08) -- (3.16,0.84) -- (4.08,0.84);
+		\end{tikzpicture}
+		\caption{Segmento \textbf{a}: $a = D + B + CA + \overline{C}\,\overline{A}$.}
+		\label{fig:kmap-a}
+	\end{subfigure}
+	\hfill
+	\begin{subfigure}[b]{0.47\textwidth}
+		\centering
+		\begin{tikzpicture}[scale=0.80, every node/.style={font=\small}]
+			\draw[thick] (0,0) grid (4,4);
+			\draw[thick] (0,4) -- (-0.8,4.8);
+			\node[font=\footnotesize\bfseries] at (-0.62,4.15) {$DC$};
+			\node[font=\footnotesize\bfseries] at (-0.15,4.62) {$BA$};
+			\foreach \i/\lbl in {0/00, 1/01, 2/11, 3/10} {
+				\node[above] at (\i+0.5, 4.05) {\texttt{\lbl}};
+			}
+			\foreach \j/\lbl in {3/00, 2/01, 1/11, 0/10} {
+				\node[left] at (-0.08, \j+0.5) {\texttt{\lbl}};
+			}
+
+			% Valores do segmento b
+			% DC=00: 0->1, 1->1, 3->1, 2->1
+			\node at (0.5,3.5) {1}; \node at (1.5,3.5) {1}; \node at (2.5,3.5) {1}; \node at (3.5,3.5) {1};
+			% DC=01: 4->1, 5->0, 7->1, 6->0
+			\node at (0.5,2.5) {1}; \node[gray] at (1.5,2.5) {0}; \node at (2.5,2.5) {1}; \node[gray] at (3.5,2.5) {0};
+			% DC=11: X X X X
+			\node[red!75!black] at (0.5,1.5) {X}; \node[red!75!black] at (1.5,1.5) {X}; \node[red!75!black] at (2.5,1.5) {X}; \node[red!75!black] at (3.5,1.5) {X};
+			% DC=10: 8->1, 9->1, 11->X, 10->X
+			\node at (0.5,0.5) {1}; \node at (1.5,0.5) {1}; \node[red!75!black] at (2.5,0.5) {X}; \node[red!75!black] at (3.5,0.5) {X};
+
+			% Grupo C' (azul): linha superior + linha inferior (wrap vertical)
+			\draw[blue!75!black, very thick, rounded corners=4pt] (0.08,4.08) -- (0.08,3.12) -- (3.92,3.12) -- (3.92,4.08);
+			\draw[blue!75!black, very thick, rounded corners=4pt] (0.08,-0.08) -- (0.08,0.88) -- (3.92,0.88) -- (3.92,-0.08);
+			% Grupo B'A' (verde): coluna 00
+			\draw[green!55!black, very thick, rounded corners=4pt] (0.14,0.14) rectangle (0.86,3.86);
+			% Grupo BA (vermelho): coluna 11
+			\draw[red!70!black, very thick, rounded corners=4pt] (2.14,0.14) rectangle (2.86,3.86);
+		\end{tikzpicture}
+		\caption{Segmento \textbf{b}: $b = \overline{C} + \overline{B}\,\overline{A} + BA$.}
+		\label{fig:kmap-b}
+	\end{subfigure}
+	\caption{Mapas de Karnaugh completos para os segmentos \textbf{a} e \textbf{b} do decodificador BCD para 7 segmentos.}
+	\label{fig:kmaps-ab}
+\end{figure}
+
+No segmento \textbf{a}, sem o uso dos \textit{don't cares} precisaríamos de termos com 3 e 4 variáveis; com eles, dois grupos chegam a 8 células ($D$ e $B$) e os outros dois a 4 células ($CA$ e $\overline{C}\,\overline{A}$). No segmento \textbf{b}, o agrupamento vertical pelas bordas superior e inferior gera o bloco de 8 células $\overline{C}$, restando apenas as duas colunas verticais $\overline{B}\,\overline{A}$ e $BA$ para cobrir os dígitos $4$ e $7$.
+
+\subsection{Passo 3: Do Mapa ao Circuito Lógico}
+
+A partir das equações obtidas na Figura~\ref{fig:kmaps-ab}, desenhamos o circuito combinacional dos segmentos \textbf{a} e \textbf{b} usando barramentos verticais de entradas e seus complementos, como ilustrado na Figura~\ref{fig:circuito-ab}. Observe como os inversores de $C$, $B$ e $A$ são compartilhados entre várias portas, economizando componentes.
+
+\begin{figure}[ht]
+	\centering
+	\ctikzset{logic ports=ieee}
+	\resizebox{0.94\textwidth}{!}{%
+		\begin{circuitikz}[scale=0.82, transform shape]
+			% Barramentos verticais de entrada (D, C, C', B, B', A, A')
+			\draw (0.0,6.8) node[above]{$D$} -- (0.0,0.0);
+			\draw (1.0,6.8) node[above]{$C$} -- (1.0,0.0);
+			\draw (2.0,6.8) node[above]{$\overline{C}$} -- (2.0,0.0);
+			\draw (3.0,6.8) node[above]{$B$} -- (3.0,0.0);
+			\draw (4.0,6.8) node[above]{$\overline{B}$} -- (4.0,0.0);
+			\draw (5.0,6.8) node[above]{$A$} -- (5.0,0.0);
+			\draw (6.0,6.8) node[above]{$\overline{A}$} -- (6.0,0.0);
+
+			% --- Segmento a: D + B + CA + C'A' ---
+			\node[and port] (a1) at (8.3,5.8) {};
+			\node[and port] (a2) at (8.3,4.2) {};
+			\node[or port, number inputs=4] (ora) at (11.5,5.2) {};
+
+			% Conexoes CA -> a1
+			\draw (1.0,6.08) to[short, *-] (a1.in 1);
+			\draw (5.0,5.52) to[short, *-] (a1.in 2);
+			% Conexoes C'A' -> a2
+			\draw (2.0,4.48) to[short, *-] (a2.in 1);
+			\draw (6.0,3.92) to[short, *-] (a2.in 2);
+			% Conexoes para OR final de a
+			\draw (0.0,6.6) to[short, *-] (10.0,6.6) |- (ora.in 1);
+			\draw (3.0,6.25) to[short, *-] (9.6,6.25) |- (ora.in 2);
+			\draw (a1.out) -- ++(0.3,0) |- (ora.in 3);
+			\draw (a2.out) -- ++(0.3,0) |- (ora.in 4);
+			\draw (ora.out) -- ++(0.6,0) node[right]{\textbf{Saída a}};
+
+			% --- Segmento b: C' + B'A' + BA ---
+			\node[and port] (b1) at (8.3,2.3) {};
+			\node[and port] (b2) at (8.3,0.7) {};
+			\node[or port, number inputs=3] (orb) at (11.5,1.6) {};
+
+			% Conexoes B'A' -> b1
+			\draw (4.0,2.58) to[short, *-] (b1.in 1);
+			\draw (6.0,2.02) to[short, *-] (b1.in 2);
+			% Conexoes BA -> b2
+			\draw (3.0,0.98) to[short, *-] (b2.in 1);
+			\draw (5.0,0.42) to[short, *-] (b2.in 2);
+			% Conexoes para OR final de b
+			\draw (2.0,3.2) to[short, *-] (9.8,3.2) |- (orb.in 1);
+			\draw (b1.out) -- ++(0.3,0) |- (orb.in 2);
+			\draw (b2.out) -- ++(0.3,0) |- (orb.in 3);
+			\draw (orb.out) -- ++(0.6,0) node[right]{\textbf{Saída b}};
+		\end{circuitikz}%
+	}
+	\caption{Circuito lógico combinacional minimizado para acionamento dos segmentos \textbf{a} e \textbf{b} a partir dos barramentos BCD (com seus complementos).}
+	\label{fig:circuito-ab}
+\end{figure}
+
+Repetindo o procedimento dos mapas de Karnaugh para as demais saídas, chegamos às expressões mínimas consolidadas na Tabela~\ref{tab:expressoes-7seg}. Na bancada, quando não queremos montar dezenas de portas avulsas com CIs da série 74HC, esse circuito inteiro já existe pronto dentro de um único chip de 16 pinos: o \textbf{CD4511} (CMOS, para displays de cátodo comum) ou o \textbf{74LS47} (TTL, para displays de ânodo comum).
+
+\begin{table}[ht]
+	\centering
+	\small
+	\caption{Expressões booleanas mínimas (SoP) dos sete segmentos para o decodificador BCD completo.}
+	\label{tab:expressoes-7seg}
+	\begin{tabular}{cl}
+		\toprule
+		\textbf{Segmento} & \textbf{Expressão simplificada}                                           \\
+		\midrule
+		\textbf{a}        & $D + B + CA + \overline{C}\,\overline{A}$                                 \\
+		\textbf{b}        & $\overline{C} + \overline{B}\,\overline{A} + BA$                          \\
+		\textbf{c}        & $C + \overline{B} + A$                                                    \\
+		\textbf{d}        & $D + \overline{C}\,\overline{A} + \overline{C}B + B\overline{A} + C\overline{B}A$ \\
+		\textbf{e}        & $\overline{C}\,\overline{A} + B\overline{A}$                              \\
+		\textbf{f}        & $D + \overline{B}\,\overline{A} + C\overline{B} + C\overline{A}$          \\
+		\textbf{g}        & $D + \overline{C}B + C\overline{B} + C\overline{A}$                       \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+\subsection{Estudo de Caso da Disciplina: Os Dígitos do CPF}
+
+Na atividade prática da disciplina \cite{proposta_atividade_cpf}, cada estudante recebeu o desafio de projetar um decodificador restrito aos dígitos únicos presentes em seu próprio CPF. Como estudo de caso, a Figura~\ref{fig:solucao-cpf} apresenta a resolução manuscrita original para o subconjunto formado pelos dígitos \textbf{0, 4, 6 e 9} \cite{solucao_atividade_cpf}.
+
+\begin{figure}[ht]
+	\centering
+	\includegraphics[width=0.88\textwidth]{atividade_resolvida.pdf}
+	\caption{Resolução manuscrita do Trabalho~2 (decodificador para os dígitos 0, 4, 6 e 9 do CPF) \cite{solucao_atividade_cpf}.}
+	\label{fig:solucao-cpf}
+\end{figure}
+
+O ponto didático mais interessante dessa variação aparece na tabela-verdade reduzida: como o circuito só precisa responder corretamente para quatro entradas ($0, 4, 6$ e $9$), todos os outros doze códigos de 4 bits ($1, 2, 3, 5, 7, 8$ e $10\text{--}15$) passam a ser condições \textit{don't care}. Com isso, diversos segmentos passam a ter expressões idênticas e podem compartilhar exatamente o mesmo circuito físico --- note na Figura~\ref{fig:solucao-cpf} que o circuito do segmento \textbf{c} coincide com o de \textbf{f}, e o de \textbf{d} coincide com o de \textbf{a}, reduzindo drasticamente a contagem final de portas lógicas.
+
+\begin{adendo}[title={\faPen\ \ Atividade Proposta ao Leitor}]
+	Para consolidar a técnica, parta da Tabela~\ref{tab:full_7seg}, desenhe no papel os mapas de Karnaugh 4$\times$4 dos segmentos \textbf{c, d, e, f} e \textbf{g}, extraia as expressões mínimas e confira seus resultados com a Tabela~\ref{tab:expressoes-7seg}. Como desafio extra, converta a expressão do segmento \textbf{e} ($e = \overline{C}\,\overline{A} + B\overline{A}$) para uma implementação usando exclusivamente portas \textbf{NAND} (aplicando dupla negação e De Morgan).
+\end{adendo}
+
+% ==============================================================================
+\section[Fechamento da Parte I]{Fechamento da Parte I: Do Hardware Fixo ao Processador Programável}
+\label{sec:fechamento-parte1}
+% ==============================================================================
+
+Com o decodificador de 7 segmentos, encerramos a Parte~I deste compêndio. Saímos da física das cargas e da Lei de Ohm (Capítulo~\ref{cap:eletricidade}), passamos pela dopagem do silício, transistores BJT e chaves complementares CMOS na bancada (Capítulo~\ref{cap:semicondutores}) e chegamos à síntese de circuitos digitais a partir de equações booleanas (Capítulo~\ref{cap:logica}).
+
+Fica clara, porém, uma limitação prática da lógica combinacional fixa: se amanhã quisermos que o nosso circuito exiba letras hexadecimais no display, leia um sensor de temperatura via Wi-Fi ou responda a um botão com temporização variável, teríamos de redesenhar mapas, comprar novos CIs e refazer toda a placa de fenolite. A saída encontrada pela arquitetura de computadores foi reunir somadores, multiplexadores, decodificadores e registradores em um bloco genérico cuja função é reconfigurada a cada microssegundo por instruções gravadas em memória. É essa máquina programável --- na forma do microcontrolador \textbf{ESP32} --- que passaremos a estudar na Parte~II, a partir do Capítulo~\ref{cap:esp32}.
+
+% ==============================================================================
+\section{Lista de Exercícios}
+\label{sec:exercicios-cap3}
+% ==============================================================================
+
+\subsection*{Bloco 1 --- Sistemas de Numeração e Álgebra Booleana}
+
+\begin{enumerate}
+	\item Converta os números decimais $45_{10}$, $127_{10}$ e $2026_{10}$ para as bases binária e hexadecimal.
+	\item Represente o número decimal $84_{10}$ em binário puro e em código BCD 8421. Explique por que as duas sequências de bits são diferentes e em que tipo de circuito o BCD é preferido.
+	\item Construa a tabela-verdade e verifique se a identidade $A + \overline{A}B = A + B$ é válida para todas as combinações de entrada.
+	\item Aplique as Leis de De Morgan para eliminar as barras de negação globais em $F_1 = \overline{A \cdot (B + \overline{C})}$ e $F_2 = \overline{\overline{A}B + C\overline{D}}$.
+	\item Simplifique algebricamente a expressão $Y = ABC + AB\overline{C} + \overline{A}BC$ usando os teoremas da Tabela~\ref{tab:teoremas-boole}.
+\end{enumerate}
+
+\subsection*{Bloco 2 --- Portas Lógicas, Universalidade e Mapas de Karnaugh}
+
+\begin{enumerate}
+	\item Explique por que, em tecnologia CMOS, uma porta NAND de duas entradas é fisicamente mais econômica do que uma porta AND de duas entradas.
+	\item Mostre como construir uma porta \textbf{XOR} utilizando exclusivamente portas \textbf{NAND} de duas entradas (dica: são necessárias apenas 4 portas NAND).
+	\item Construa o Mapa de Karnaugh e encontre a expressão mínima (SoP) para a função $F(A,B,C) = \sum m(0, 1, 2, 4, 6)$.
+	\item Minimize por Mapa de Karnaugh a função de 4 variáveis definida por $G(D,C,B,A) = \sum m(1, 3, 5, 7, 8, 9)$ com condições \textit{don't care} em $d(10, 11, 12, 13, 14, 15)$, indicando quais \texttt{X} foram aproveitados nos agrupamentos.
+	\item Por que a ordem das colunas em um Mapa de Karnaugh é \texttt{00, 01, 11, 10} e não \texttt{00, 01, 10, 11}? O que acontece com a simplificação se um projetista trocar as duas últimas colunas por descuido?
+\end{enumerate}
+
+\subsection*{Bloco 3 --- Circuitos Combinacionais, MUX/DEMUX e Display de 7 Segmentos}
+
+\begin{enumerate}
+	\item Diferencie um circuito combinacional de um circuito sequencial (como o flip-flop do Capítulo~\ref{cap:semicondutores}) e explique como os tempos de propagação podem gerar \textit{glitches} temporários na saída.
+	\item Desenhe o circuito de um \textbf{Somador Completo} (\textit{Full Adder}) combinando dois meio-somadores e uma porta OR, e verifique sua saída para $A = 1$, $B = 1$ e $C_{\text{in}} = 1$.
+	\item Quantas linhas de seleção são necessárias em um multiplexador capaz de concentrar $16$ sensores analógicos em um único pino ADC do ESP32?
+	\item Explique a diferença elétrica entre um display de 7 segmentos de \textbf{cátodo comum} e um de \textbf{ânodo comum}. Se você ligar um circuito projetado para cátodo comum (Tabela~\ref{tab:full_7seg}) em um display de ânodo comum, o que aparecerá no visor para a entrada \texttt{0000}?
+	\item Construa o Mapa de Karnaugh para o segmento \textbf{c} da Tabela~\ref{tab:full_7seg} e demonstre por que sua expressão mínima se reduz a apenas três literais ($c = C + \overline{B} + A$).
+\end{enumerate}
