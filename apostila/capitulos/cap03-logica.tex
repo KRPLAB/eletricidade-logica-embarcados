@@ -300,6 +300,44 @@ A Figura~\ref{fig:nand-universal} mostra essas três equivalências. Lembre do C
 	\label{fig:nand-universal}
 \end{figure}
 
+\subsection{Entradas Reais na Bancada: Resistores de \textit{Pull-Up} e \textit{Pull-Down}}
+\label{subsec:pullup-pulldown}
+
+No papel, um botão aberto parece significar ``nível lógico \texttt{0}''. Na bancada, isso quase sempre falha. Como a entrada de uma porta CMOS tem impedância altíssima, um terminal desconectado fica em estado \textbf{flutuante} (\textit{floating pin}): o fio funciona como uma pequena antena que capta ruído da rede elétrica de $60\,\mathrm{Hz}$ e faz a leitura oscilar aleatoriamente entre \texttt{0} e \texttt{1} \cite{games_programation_digital}.
+
+Para garantir um nível lógico definido quando a chave está aberta, liga-se um resistor (tipicamente de $10\,\mathrm{k}\Omega$) fixando o estado de repouso, conforme a Figura~\ref{fig:pullup-pulldown}:
+\begin{itemize}
+	\item \textbf{\textit{Pull-Down}:} o resistor liga a entrada ao GND, mantendo o pino firmemente em \texttt{0} com o botão solto; ao pressionar o botão, o pino conecta-se a $+V_{CC}$ e vai para \texttt{1}.
+	\item \textbf{\textit{Pull-Up}:} o resistor liga a entrada a $+V_{CC}$, mantendo o pino em \texttt{1} em repouso; ao pressionar o botão, o pino é levado ao GND e vai para \texttt{0} (lógica ativa em baixo).
+\end{itemize}
+
+Esse mesmo conceito reaparece diretamente no ESP32 (Capítulo~\ref{cap:esp32}), que já inclui resistores internos de \textit{pull-up} e \textit{pull-down} configuráveis por software na maioria dos pinos GPIO.
+
+\begin{figure}[ht]
+	\centering
+	\begin{subfigure}[b]{0.44\textwidth}
+		\centering
+		\begin{circuitikz}[scale=0.80, transform shape]
+			\draw (0,3.8) node[vcc]{$+V_{CC}$} to[nos, l=\text{Botão}] (0,2.0)
+			to[R, l_=$10\,\mathrm{k}\Omega$] (0,0) node[ground]{};
+			\draw (0,2.0) to[short, *-o] (1.6,2.0) node[right]{Entrada lógica};
+		\end{circuitikz}
+		\caption{Configuração \textit{pull-down} (repouso em \texttt{0}).}
+	\end{subfigure}
+	\hfill
+	\begin{subfigure}[b]{0.44\textwidth}
+		\centering
+		\begin{circuitikz}[scale=0.80, transform shape]
+			\draw (0,3.8) node[vcc]{$+V_{CC}$} to[R, l_=$10\,\mathrm{k}\Omega$] (0,2.0)
+			to[nos, l=\text{Botão}] (0,0) node[ground]{};
+			\draw (0,2.0) to[short, *-o] (1.6,2.0) node[right]{Entrada lógica};
+		\end{circuitikz}
+		\caption{Configuração \textit{pull-up} (repouso em \texttt{1}).}
+	\end{subfigure}
+	\caption{Eliminação de pinos flutuantes em entradas digitais com resistores de \textit{pull-down} e \textit{pull-up}.}
+	\label{fig:pullup-pulldown}
+\end{figure}
+
 % ==============================================================================
 \section{Minimização com Mapas de Karnaugh}
 \label{sec:karnaugh}
@@ -479,6 +517,17 @@ Um microcontrolador tem um número fixo e limitado de pinos. Em projetos embarca
 	\caption{Diagramas em bloco de \textbf{(a)} um multiplexador $4:1$ e \textbf{(b)} um demultiplexador $1:4$.}
 	\label{fig:mux-demux}
 \end{figure}
+
+\subsection{Comparadores, Barramentos e Elementos Sequenciais (Latches e \textit{Shift Registers})}
+\label{subsec:sequenciais-barramentos}
+
+Além de somar e selecionar sinais, um processador precisa comparar palavras binárias, mover dados por vias compartilhadas e guardar estados entre um ciclo de \textit{clock} e outro. Três blocos fecham o elo entre as portas lógicas deste capítulo e a arquitetura interna de um microcontrolador \cite{games_programation_digital,hexsel_sistemas_digitais}:
+
+\begin{itemize}
+	\item \textbf{Comparador binário e barramentos (\textit{buses}):} a porta XNOR testa se dois bits são iguais; aplicando XNOR bit a bit entre duas palavras $A$ e $B$ de $n$ bits e reunindo as saídas em uma porta AND, obtém-se um detector de igualdade ($A = B$), base de instruções de desvio condicional em CPUs. Para evitar que cada bloco do chip precise de dezenas de fios exclusivos até todos os outros, os sinais são agrupados em \textbf{barramentos} (de dados, endereços e controle), compartilhados por múltiplos periféricos graças às saídas de terceiro estado (\textit{High-Z}) vistas no Capítulo~\ref{cap:semicondutores}.
+	\item \textbf{Latches e Flip-Flops sincronizados por \textit{clock}:} realimentando duas portas NOR (ou NAND) cruzadas, construímos o \textbf{Latch RS}, versão em portas lógicas do biestável que montamos com dois transistores no Experimento~2.4B. Quando acrescentamos uma entrada de habilitação (\textit{Enable}) ou um arranjo \textit{Master-Slave} disparado apenas na borda de subida do \textit{clock} (como nos flip-flops \textbf{D} e \textbf{JK}), passamos a controlar exatamente \textit{em qual instante} o bit é gravado. Reunindo 32 flip-flops D em paralelo, nasce um \textbf{registrador de 32 bits}.
+	\item \textbf{Registradores de deslocamento (\textit{Shift Registers}):} encadeando vários flip-flops em série (a saída de um alimentando a entrada do próximo sob o mesmo \textit{clock}), cada pulso desloca os bits uma posição adiante \cite{games_programation_digital}. Essa ideia simples resolve problemas clássicos de economia de pinos: o controle original do Nintendo (NES) e do Super Nintendo usa o \textit{shift register} paralelo-para-serial \textbf{CD4021} para enviar o estado de 8 (ou 16) botões ao console usando apenas três fios de sinal (\textit{Latch}, \textit{Clock} e \textit{Data}). No caminho inverso (serial-para-paralelo), o popular CI \textbf{74HC595} permite que um microcontrolador comande 8, 16 ou mais LEDs e displays gastando apenas 3 pinos GPIO.
+\end{itemize}
 
 % ==============================================================================
 \section[Projeto: Decodificador BCD para 7 Segmentos]{Projeto Prático: Decodificador BCD para Display de 7 Segmentos}
@@ -756,13 +805,15 @@ O ponto didático mais interessante dessa variação aparece na tabela-verdade r
 \end{adendo}
 
 % ==============================================================================
-\section[Fechamento da Parte I]{Fechamento da Parte I: Do Hardware Fixo ao Processador Programável}
+\section[Fechamento da Parte I]{Fechamento da Parte I: Do Hardware Fixo à Arquitetura RISC-V do ESP32}
 \label{sec:fechamento-parte1}
 % ==============================================================================
 
 Com o decodificador de 7 segmentos, encerramos a Parte~I deste compêndio. Saímos da física das cargas e da Lei de Ohm (Capítulo~\ref{cap:eletricidade}), passamos pela dopagem do silício, transistores BJT e chaves complementares CMOS na bancada (Capítulo~\ref{cap:semicondutores}) e chegamos à síntese de circuitos digitais a partir de equações booleanas (Capítulo~\ref{cap:logica}).
 
-Fica clara, porém, uma limitação prática da lógica combinacional fixa: se amanhã quisermos que o nosso circuito exiba letras hexadecimais no display, leia um sensor de temperatura via Wi-Fi ou responda a um botão com temporização variável, teríamos de redesenhar mapas, comprar novos CIs e refazer toda a placa de fenolite. A saída encontrada pela arquitetura de computadores foi reunir somadores, multiplexadores, decodificadores e registradores em um bloco genérico cuja função é reconfigurada a cada microssegundo por instruções gravadas em memória. É essa máquina programável --- na forma do microcontrolador \textbf{ESP32} --- que passaremos a estudar na Parte~II, a partir do Capítulo~\ref{cap:esp32}.
+Fica clara, porém, uma limitação prática da lógica fixa: se amanhã quisermos que o circuito exiba letras hexadecimais no display, leia um sensor de luminosidade, filtre ruídos e envie o resultado pela rede Wi-Fi, teríamos de redesenhar mapas, comprar novos CIs e refazer toda a placa de fenolite. A saída encontrada pela arquitetura de computadores foi reunir os próprios blocos estudados aqui --- somadores e comparadores formando uma ULA, flip-flops formando um banco de registradores, decodificadores selecionando instruções na memória e barramentos interligando periféricos --- em um processador cuja operação é reconfigurada em software por meio de um conjunto de instruções (\textbf{ISA}).
+
+Na família \textbf{ESP32} da Espressif, essa ponte entre a lógica digital clássica e a arquitetura moderna de computadores aparece de forma explícita: enquanto o ESP32 original adotou núcleos proprietários Xtensa, a geração atual (\textbf{ESP32-C3, ESP32-C6, ESP32-H2 e ESP32-P4}) migrou para a arquitetura aberta \textbf{RISC-V} de 32 bits, e mesmo modelos híbridos como o ESP32-S3 trazem um coprocessador de ultrabaixo consumo baseado em RISC-V \cite{espressif_esp32c3_trm}. É esse ecossistema de sistemas embarcados, IoT e arquitetura interna do ESP32 que abrimos na Parte~II, no Capítulo~\ref{cap:esp32}.
 
 % ==============================================================================
 \section{Lista de Exercícios}
