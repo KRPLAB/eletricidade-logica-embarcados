@@ -1,20 +1,284 @@
-% apostila/cap04-esp32.tex
-% Capítulo 4: Microcontrolador ESP32
+% apostila/capitulos/cap04-esp32.tex
+% Capítulo 4: Sistemas Embarcados, IoT e Arquitetura do ESP32
 
-\chapter{Microcontrolador ESP32}
+\chapter[Arquitetura do ESP32 e Periféricos]{Sistemas Embarcados, IoT e Arquitetura do ESP32}
 \label{cap:esp32}
 
-\section{Arquitetura e Características}
+% ==============================================================================
+\section{Sistemas Embarcados, Microcontroladores e IoT}
+\label{sec:embarcados-iot}
+% ==============================================================================
+
+Um \textbf{sistema embarcado} é um sistema computacional dedicado a uma função específica dentro de um equipamento maior, normalmente sem que o usuário final altere ou sequer perceba o software que roda ali dentro \cite{almeida_embarcados,aula_ifpr_intro}. Um controlador de freios ABS, o termostato de uma geladeira, uma impressora ou um marcapasso executam tarefas bem delimitadas e, em muitos casos, submetidas a prazos rígidos de resposta (\textit{deadlines} de tempo real): um airbag que infla meio segundo atrasado falhou por completo, mesmo que o cálculo lógico estivesse correto.
+
+Enquanto um computador pessoal busca desempenho genérico para rodar qualquer aplicativo, um projeto embarcado é governado por restrições de custo, espaço em placa, confiabilidade contínua e consumo de energia. Essa engenharia das limitações explica a diferença prática entre dois tipos de chips frequentemente confundidos:
+
+\begin{itemize}
+	\item \textbf{Microprocessador (MPU):} contém basicamente os núcleos de processamento, caches e controladores de barramento; memória RAM principal, armazenamento e quase todos os periféricos ficam fora do chip, em placas mais complexas (como em PCs ou no Raspberry Pi).
+	\item \textbf{Microcontrolador (MCU):} integra no mesmo pedaço de silício a CPU, memória de programa (Flash/ROM), memória de dados (SRAM) e um conjunto de periféricos de entrada e saída (GPIOs, temporizadores, conversores ADC e interfaces seriais) \cite{almeida_embarcados,ppt_iot_microcontroladores}.
+\end{itemize}
+
+Essa integração monolítica barateia a fabricação, encurta as trilhas elétricas e derruba o consumo de energia. A contrapartida são recursos bem menores: em vez de gigabytes de RAM, trabalhamos com algumas centenas de kilobytes, o que exige atenção direta ao uso de memória e aos detalhes do hardware.
+
+\subsection{O Papel da Internet das Coisas (IoT)}
+
+A \textbf{Internet das Coisas} (\textit{Internet of Things}, IoT) surge quando um sistema embarcado deixa de operar isolado e ganha conectividade de rede (Wi-Fi, Bluetooth Low Energy, LoRa, Zigbee ou Thread) para coletar dados do ambiente, enviar telemetria a servidores e receber comandos remotos.
+
+Conectar um microcontrolador à rede altera três requisitos de projeto de imediato. Primeiro, o \textbf{orçamento energético}: o rádio Wi-Fi consome picos de centenas de miliampères na transmissão, exigindo que o firmware passe a maior parte do tempo em modos de sono profundo (\textit{deep sleep}) quando alimentado por bateria. Segundo, a \textbf{concorrência}: manter conexões TCP/IP, HTTP ou MQTT vivas enquanto se leem sensores e se controlam motores pede um sistema operacional de tempo real (como o \textbf{FreeRTOS}) em vez de um único laço bloqueante cheio de \texttt{delay()}. Terceiro, a \textbf{segurança}: um dispositivo exposto à rede precisa de criptografia acelerada por hardware (TLS/AES/SHA), \textit{Secure Boot} e encriptação da memória Flash para evitar invasões ou clonagem de firmware.
+
+% ==============================================================================
+\section[Arquitetura Interna do ESP32]{Arquitetura Interna da Família ESP32 (Xtensa e RISC-V)}
 \label{sec:esp32-arquitetura}
+% ==============================================================================
 
-Conteúdo a ser desenvolvido...
+Lançado originalmente pela Espressif Systems como sucessor do ESP8266, o \textbf{ESP32} popularizou os \textit{Systems-on-Chip} (SoCs) de baixo custo com conectividade Wi-Fi e Bluetooth integrada \cite{eletrogate_intro_esp32,espressif_esp32_trm}. Em vez de ser um único modelo fixo, o nome ESP32 hoje designa uma família inteira de microcontroladores que compartilham o mesmo ecossistema de software (\textbf{ESP-IDF}), mas diferem nos núcleos de CPU e nos rádios disponíveis.
 
-\section{Periféricos e Interfaces}
+Um ponto central para este compêndio é a guinada arquitetural da Espressif rumo ao \textbf{RISC-V}. O ESP32 clássico (e as linhas S2/S3) utiliza núcleos proprietários \textbf{Xtensa LX6/LX7} licenciados da Cadence. Já as séries recentes (\textbf{ESP32-C3, ESP32-C6, ESP32-H2 e ESP32-P4}) adotam núcleos de 32 bits baseados na arquitetura aberta \textbf{RISC-V} (tipicamente extensões \texttt{RV32IMC} ou \texttt{RV32IMAC}), reduzindo custos de licenciamento, padronizando a cadeia de ferramentas (\textit{toolchain} GCC/LLVM) e abrindo o caminho para o estudo direto de \textit{assembly} RISC-V que faremos no Capítulo~\ref{cap:riscv} \cite{espressif_esp32c3_trm}. Mesmo no ESP32-S3, o coprocessador de ultrabaixo consumo (ULP) já é um núcleo RISC-V. A Tabela~\ref{tab:familia-esp32} compara os modelos mais comuns em laboratório.
+
+\begin{table}[ht]
+	\centering
+	\footnotesize
+	\renewcommand{\arraystretch}{1.2}
+	\caption{Comparação técnica entre membros representativos da família ESP32 \cite{espressif_esp32_trm,espressif_esp32c3_trm}.}
+	\label{tab:familia-esp32}
+	\begin{tabularx}{\textwidth}{l>{\raggedright\arraybackslash}Xcc>{\raggedright\arraybackslash}X}
+		\toprule
+		\textbf{Modelo} & \textbf{CPU / Arquitetura}            & \textbf{Clock máx.} & \textbf{SRAM} & \textbf{Conectividade / Destaque}             \\
+		\midrule
+		ESP32 (clássico)& Dual-core Xtensa LX6 (32 bits)        & $240\,\mathrm{MHz}$ & $520\,\mathrm{KB}$ & Wi-Fi 4 + BT Clássico/BLE; DAC integrado     \\
+		ESP32-S3        & Dual-core Xtensa LX7 + ULP RISC-V     & $240\,\mathrm{MHz}$ & $512\,\mathrm{KB}$ & Wi-Fi 4 + BLE 5; USB nativo; instruções IA    \\
+		ESP32-C3        & Single-core \textbf{RISC-V} (RV32IMC) & $160\,\mathrm{MHz}$ & $400\,\mathrm{KB}$ & Wi-Fi 4 + BLE 5; baixo custo; USB-JTAG nativo \\
+		ESP32-C6        & Single-core \textbf{RISC-V} + LP RISC-V & $160\,\mathrm{MHz}$ & $512\,\mathrm{KB}$ & Wi-Fi 6 + BLE 5 + IEEE 802.15.4 (Zigbee/Thread) \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+\subsection{Diagrama de Blocos e Organização de Memória}
+
+Independentemente de o núcleo principal ser Xtensa ou RISC-V, a organização interna dos SoCs da família ESP32 segue o padrão de blocos mostrado na Figura~\ref{fig:arq-esp32}: os núcleos de CPU conversam com memórias, rádios e periféricos através de barramentos internos de 32 bits (herdeiros diretos dos barramentos e decodificadores estudados no Capítulo~\ref{cap:logica}), enquanto uma matriz interna de chaveamento digital conecta os periféricos aos pinos físicos do encapsulamento.
+
+\begin{figure}[ht]
+	\centering
+	\resizebox{\textwidth}{!}{%
+	\begin{tikzpicture}[every node/.style={font=\footnotesize, align=center}]
+		% Contorno do SoC
+		\draw[thick, rounded corners=4pt, fill=gray!5] (-0.3,0.6) rectangle (15.3,7.1);
+		\node[font=\small\bfseries, gray!40!black] at (7.5,6.65) {SoC ESP32 (Xtensa LX6/LX7 ou RISC-V 32 bits)};
+
+		% Bloco CPU
+		\draw[thick, rounded corners=2pt, fill=blue!12, draw=NavyBlue] (0.2,4.55) rectangle (4.8,6.15);
+		\node[font=\footnotesize\bfseries, NavyBlue] at (2.5,5.72) {Núcleo(s) CPU 32 bits};
+		\node at (2.5,5.02) {Xtensa ou RISC-V\\+ Coprocessador ULP};
+
+		% Bloco Memoria Interna
+		\draw[thick, rounded corners=2pt, fill=teal!12, draw=teal!70!black] (5.2,4.55) rectangle (10.0,6.15);
+		\node[font=\footnotesize\bfseries, teal!70!black] at (7.6,5.72) {Memórias Internas};
+		\node at (7.6,5.02) {ROM (Boot) / SRAM\\(IRAM + DRAM) / RTC};
+
+		% Bloco Radio e Seguranca
+		\draw[thick, rounded corners=2pt, fill=orange!14, draw=orange!75!black] (10.4,4.55) rectangle (14.8,6.15);
+		\node[font=\footnotesize\bfseries, orange!75!black] at (12.6,5.72) {Rádio \& Cripto};
+		\node at (12.6,5.02) {Wi-Fi / BLE 5\\AES, SHA, RSA, RNG};
+
+		% Barramento de Sistema
+		\draw[thick, fill=gray!25, draw=black] (0.2,3.15) rectangle (14.8,3.9);
+		\node[font=\footnotesize\bfseries] at (7.5,3.52) {Barramento de Sistema / Matriz de Interconexão (32 bits) + DMA};
+
+		% Conexoes superiores ao barramento
+		\draw[<->, thick] (2.5,4.55) -- (2.5,3.9);
+		\draw[<->, thick] (7.6,4.55) -- (7.6,3.9);
+		\draw[<->, thick] (12.6,4.55) -- (12.6,3.9);
+
+		% Flash SPI Externa
+		\draw[thick, rounded corners=2pt, fill=yellow!18, draw=brown!70!black] (0.2,1.05) rectangle (3.65,2.55);
+		\node[font=\footnotesize\bfseries, brown!70!black] at (1.925,2.15) {Flash Externa};
+		\node at (1.925,1.5) {Código, Partições\\e NVS (via QSPI)};
+
+		% Perifericos Digitais e Analogicos
+		\draw[thick, rounded corners=2pt, fill=green!12, draw=green!50!black] (4.05,1.05) rectangle (9.75,2.55);
+		\node[font=\footnotesize\bfseries, green!50!black] at (6.9,2.15) {Periféricos Integrados};
+		\node at (6.9,1.5) {ADC (12b), LEDC (PWM), Timers\\UART, I$^2$C, SPI, Watchdog};
+
+		% Matriz de GPIO
+		\draw[thick, rounded corners=2pt, fill=purple!10, draw=purple!70!black] (10.2,1.05) rectangle (14.8,2.55);
+		\node[font=\footnotesize\bfseries, purple!70!black] at (12.5,2.15) {GPIO Matrix / IO MUX};
+		\node at (12.5,1.5) {Roteamento de sinais\\e Pull-Up / Pull-Down};
+
+		% Conexoes inferiores
+		\draw[<->, thick] (1.925,3.15) -- (1.925,2.55);
+		\draw[<->, thick] (6.9,3.15) -- (6.9,2.55);
+		\draw[<->, thick] (12.5,3.15) -- (12.5,2.55);
+		\draw[<->, thick] (9.75,1.8) -- (10.2,1.8);
+
+		% Pinos fisicos saindo do encapsulamento
+		\draw[->, thick, purple!70!black] (12.5,1.05) -- (12.5,-0.05) node[below, font=\footnotesize\bfseries]{Pinos físicos (3,3\,V)};
+	\end{tikzpicture}%
+	}
+	\caption{Visão simplificada em blocos da arquitetura interna de um SoC da família ESP32.}
+	\label{fig:arq-esp32}
+\end{figure}
+
+Compreender onde o código e os dados residem evita bugs difíceis de depurar:
+\begin{itemize}
+	\item \textbf{ROM interna:} gravada de fábrica, abriga o \textit{bootloader} primário que inicializa o chip e carrega o programa da Flash (ou coloca o chip em modo de gravação via UART/USB quando o pino de boot é pressionado).
+	\item \textbf{Memória Flash externa (normalmente $4\,\mathrm{MB}$ a $16\,\mathrm{MB}$ via QSPI):} armazena o binário do firmware, a tabela de partições e a partição \textbf{NVS} (\textit{Non-Volatile Storage}), usada para salvar configurações (como credenciais Wi-Fi ou leituras de sensores) que sobrevivem ao desligamento da energia. O código na Flash é executado com auxílio de \textit{cache} interno.
+	\item \textbf{SRAM interna (IRAM e DRAM):} memória volátil de acesso ultrarrápido. A parte \textbf{DRAM} guarda variáveis globais, pilha (\textit{stack}) das tarefas e \textit{heap}; a parte \textbf{IRAM} (\textit{Instruction RAM}) guarda trechos críticos que não podem esperar leituras da Flash, motivo pelo qual rotinas de interrupção (ISRs) no ESP32 levam o atributo \texttt{IRAM\_ATTR} \cite{espressif_idf_docs}.
+	\item \textbf{Memória RTC e modos de energia:} uma pequena SRAM alimentada pelo domínio de baixa energia (RTC) preserva variáveis durante o modo \textbf{\textit{deep sleep}}, no qual CPU principal, SRAM comum e rádio Wi-Fi são desligados, derrubando o consumo de dezenas de miliampères para poucos microampères.
+\end{itemize}
+
+% ==============================================================================
+\section{Periféricos, Matriz de GPIO e Interfaces de Comunicação}
 \label{sec:esp32-perifericos}
+% ==============================================================================
 
-Conteúdo a ser desenvolvido...
+Um dos recursos mais engenhosos do ESP32 é a \textbf{Matriz de GPIO} (\textit{GPIO Matrix}), uma grande rede interna de multiplexadores e demultiplexadores digitais que permite redirecionar quase qualquer periférico (UART, I$^2$C, SPI, PWM) para praticamente qualquer pino GPIO livre \cite{espressif_esp32_trm}. Quando o sinal precisa de frequência muito alta (como SPI acima de $40\,\mathrm{MHz}$), é possível contornar a matriz e usar os pinos nativos do \textbf{IO MUX} para reduzir atrasos de propagação.
 
-\section{Configuração do Ambiente de Desenvolvimento}
+\subsection{Limites Elétricos e Pinos com Restrições}
+
+Na bancada, a maioria dos problemas iniciais com ESP32 vem de ignorar peculiaridades elétricas e de inicialização de pinos específicos \cite{espressif_esp32_trm,eletrogate_intro_esp32}:
+
+\begin{itemize}
+	\item \textbf{Nível lógico de $3{,}3\,\mathrm{V}$ e limite de corrente:} como calculado no Capítulo~\ref{cap:eletricidade}, os pinos operam em $3{,}3\,\mathrm{V}$ (não são tolerantes a $5\,\mathrm{V}$!) e suportam no máximo $40\,\mathrm{mA}$ absolutos (recomenda-se projetar para até $12\text{--}20\,\mathrm{mA}$ por pino). Cargas maiores exigem transistores, MOSFETs ou relés (Capítulo~\ref{cap:semicondutores}).
+	\item \textbf{Pinos exclusivos da Flash SPI (ESP32 clássico: \texttt{GPIO 6} a \texttt{GPIO 11}):} já estão conectados internamente à memória Flash externa; utilizá-los no seu circuito trava o microcontrolador imediatamente.
+	\item \textbf{Pinos somente de entrada (ESP32 clássico: \texttt{GPIO 34, 35, 36 e 39}):} excelentes para leitura analógica de sensores, mas \textbf{não possuem estágio de saída nem resistores internos de \textit{pull-up} ou \textit{pull-down}}. Se conectar um botão a um deles, você precisa colocar um resistor externo (Seção~\ref{subsec:pullup-pulldown}).
+	\item \textbf{Pinos de \textit{strapping} (ex.: \texttt{GPIO 0, 2, 12, 15} no ESP32 clássico; \texttt{GPIO 2, 8, 9} no ESP32-C3):} são lidos pela ROM durante o \textit{reset} para decidir o modo de boot (execução normal ou gravação serial) e a tensão da Flash. Evite ligar periféricos que forcem níveis fixos nesses pinos durante a partida.
+\end{itemize}
+
+\subsection{ADC, PWM (LEDC), Timers e Interrupções}
+
+Para dialogar com sensores analógicos e atuadores, o ESP32 oferece periféricos dedicados em hardware que trabalham em paralelo à CPU:
+
+\begin{itemize}
+	\item \textbf{Conversor Analógico-Digital (ADC de 12 bits):} converte tensões contínuas em inteiros de $0$ a $4095$ ($2^{12} - 1$). Um detalhe prático que costuma pegar muita gente de surpresa no ESP32 clássico: existem dois blocos, \textbf{ADC1} e \textbf{ADC2}, e o \textbf{ADC2 não pode ser usado enquanto o Wi-Fi estiver ativo} \cite{espressif_idf_docs}. Por isso, em projetos conectados, ligue sensores analógicos (como o LDR) sempre nos canais do ADC1, resumidos na Tabela~\ref{tab:pinos-adc1}. Por padrão, o ADC mede até $\approx 1{,}1\,\mathrm{V}$; para ler a faixa completa até $\approx 3{,}1\text{--}3{,}3\,\mathrm{V}$, configura-se a atenuação interna máxima (\texttt{ADC\_ATTEN\_DB\_12}, historicamente chamada \texttt{DB\_11}).
+	\item \textbf{PWM por hardware (periférico LEDC):} em vez de alternar pinos manualmente com atrasos bloqueantes no software, o controlador LEDC gera sinais PWM independentes (até 16 canais no ESP32 clássico; 6 no ESP32-C3) com frequência e resolução configuráveis (de 1 a 16 bits), consumindo zero ciclos da CPU após configurado \cite{a_projetos_engenharia_pwm}.
+	\item \textbf{Timers, Watchdog (WDT) e Interrupções Externas:} temporizadores de hardware de 54 ou 64 bits disparam eventos com precisão de microssegundos; o \textit{Watchdog Timer} reinicia o chip automaticamente caso uma tarefa trave em laço infinito; e qualquer pino GPIO de entrada pode disparar interrupções por borda (\texttt{RISING}, \texttt{FALLING}, \texttt{CHANGE}) ou nível, eliminando o desperdício de ciclos da sondagem contínua (\textit{polling}) \cite{makerhero_interrupcoes}.
+\end{itemize}
+
+\begin{table}[ht]
+	\centering
+	\footnotesize
+	\caption{Mapeamento dos canais do ADC1 no ESP32 clássico (compatíveis com uso simultâneo de Wi-Fi) \cite{espressif_esp32_trm}.}
+	\label{tab:pinos-adc1}
+	\begin{tabular}{ccccccccc}
+		\toprule
+		\textbf{Canal ADC1} & CH0 & CH1$^*$ & CH2$^*$ & CH3 & CH4 & CH5 & CH6 & CH7 \\
+		\midrule
+		\textbf{Pino GPIO}  & 36  & 37      & 38      & 39  & 32  & 33  & 34  & 35  \\
+		\bottomrule
+	\end{tabular}
+	\par\vspace{2pt}
+	{\scriptsize\itshape $^*$Os pinos GPIO 37 e 38 normalmente não são expostos em módulos DevKit padrão.}
+\end{table}
+
+\subsection{Barramentos Seriais e Modos Wi-Fi}
+
+Para conversar com sensores digitais, displays OLED, relógios de tempo real (RTC) e outros chips, o ESP32 implementa controladores de hardware para os três barramentos padrão da eletrônica embarcada:
+
+\begin{itemize}
+	\item \textbf{UART (assíncrono):} usa duas linhas principais (TX e RX) sem fio de \textit{clock} compartilhado; ambos os lados precisam combinar a mesma taxa de transmissão (\textit{baud rate}, tipicamente \texttt{115200 bps}). A \texttt{UART0} costuma ficar ligada ao conversor USB-Serial da placa para gravação de firmware e console de depuração.
+	\item \textbf{I$^2$C (síncrono, 2 fios):} utiliza apenas uma linha de dados bidirecional (\texttt{SDA}) e uma linha de relógio (\texttt{SCL}), ambas em dreno aberto com resistores de \textit{pull-up} (tipicamente $4{,}7\,\mathrm{k}\Omega$ para $3{,}3\,\mathrm{V}$). Permite conectar dezenas de dispositivos (como o RTC DS1307 ou sensores BMP280) no mesmo par de fios, cada um identificado por um endereço de 7 bits.
+	\item \textbf{SPI (síncrono, alta velocidade):} opera em \textit{full-duplex} com quatro linhas: \texttt{MOSI} (mestre para escravo), \texttt{MISO} (escravo para mestre), \texttt{SCLK} (\textit{clock}) e um pino de seleção (\texttt{CS}) por dispositivo. É a escolha padrão para cartões SD, displays TFT e memórias Flash rápidas.
+\end{itemize}
+
+Na camada de rede sem fio, o controlador Wi-Fi opera em três modos principais: \textbf{Station (STA)}, conectando-se a um roteador existente; \textbf{Soft Access Point (SoftAP)}, criando sua própria rede para configuração local; ou modo híbrido (\textbf{STA+AP}), permitindo ambos ao mesmo tempo.
+
+% ==============================================================================
+\section[Drivers, ESP-IDF e Configuração do Ambiente]{Arquitetura de Software, Drivers e Configuração do Ambiente}
 \label{sec:esp32-setup}
+% ==============================================================================
 
-Conteúdo a ser desenvolvido...
+Um microcontrolador complexo como o ESP32 possui centenas de registradores mapeados em memória. Escrever bits diretamente em endereços hexadecimais para configurar um canal I$^2$C ou subir a pilha TCP/IP seria lento e propenso a erros. Por isso, a Espressif fornece o \textbf{ESP-IDF} (\textit{Espressif IoT Development Framework}), organizado em camadas bem definidas (Figura~\ref{fig:pilha-espidf}) \cite{espressif_idf_docs}.
+
+\begin{figure}[ht]
+	\centering
+	\resizebox{0.96\textwidth}{!}{%
+	\begin{tikzpicture}[every node/.style={font=\footnotesize, align=center}]
+		% Camadas empilhadas
+		\draw[thick, rounded corners=2pt, fill=blue!12, draw=NavyBlue] (0,4.8) rectangle (16.0,5.8);
+		\node[font=\footnotesize\bfseries, NavyBlue] at (8.0,5.3) {Aplicação do Usuário (\texttt{app\_main} em C/C++ ou Arduino Core sobre ESP-IDF)};
+
+		\draw[thick, rounded corners=2pt, fill=teal!12, draw=teal!70!black] (0,3.55) rectangle (7.75,4.55);
+		\node at (3.875,4.05) {\textbf{Sistema Operacional}\\FreeRTOS (Tasks, Queues, Semáforos)};
+
+		\draw[thick, rounded corners=2pt, fill=teal!12, draw=teal!70!black] (8.25,3.55) rectangle (16.0,4.55);
+		\node at (12.125,4.05) {\textbf{Serviços \& Rede}\\Wi-Fi, lwIP (TCP/IP), HTTP, MQTT, NVS};
+
+		\draw[thick, rounded corners=2pt, fill=green!12, draw=green!50!black] (0,2.3) rectangle (16.0,3.3);
+		\node at (8.0,2.8) {\textbf{Drivers de Periféricos ESP-IDF}\\(\texttt{driver/gpio.h}, \texttt{esp\_adc/adc\_oneshot.h}, \texttt{driver/ledc.h}, \texttt{driver/i2c\_master.h})};
+
+		\draw[thick, rounded corners=2pt, fill=orange!12, draw=orange!75!black] (0,1.05) rectangle (16.0,2.05);
+		\node at (8.0,1.55) {\textbf{HAL e LL} (\textit{Hardware Abstraction Layer} / \textit{Low-Level}: acesso direto a registradores)};
+
+		\draw[thick, rounded corners=2pt, fill=gray!22, draw=black] (0,-0.2) rectangle (16.0,0.8);
+		\node[font=\footnotesize\bfseries] at (8.0,0.3) {Hardware do Silício (CPU Xtensa / RISC-V, Memórias e Periféricos)};
+	\end{tikzpicture}%
+	}
+	\caption{Arquitetura em camadas de software e drivers do framework ESP-IDF.}
+	\label{fig:pilha-espidf}
+\end{figure}
+
+No topo da pilha, o desenvolvedor pode escolher entre duas interfaces principais:
+\begin{itemize}
+	\item \textbf{Arduino Core para ESP32:} fornece uma API simplificada (com funções como \texttt{pinMode}, \texttt{digitalWrite} e \texttt{analogRead}), prática para prototipagem rápida em aula e testes de sensores; internamente, ela própria roda compilada \textit{sobre} o ESP-IDF e o FreeRTOS.
+	\item \textbf{ESP-IDF nativo:} utiliza o sistema de build \textbf{CMake} e dá controle total sobre prioridades de tarefas no FreeRTOS, alocação em IRAM/DRAM, tabela de partições, configuração fina dos drivers de hardware e otimizações do compilador para o alvo escolhido (Xtensa ou RISC-V).
+\end{itemize}
+
+\subsection{Drivers USB-Serial e Permissões no Linux}
+
+Para gravar o firmware compilado e acompanhar as mensagens de \texttt{printf()} ou \texttt{ESP\_LOGI()}, a placa DevKit conecta-se ao computador via USB. Placas baseadas no ESP32 clássico usam um chip ponte USB-UART externo (quase sempre o \textbf{CP2102} da Silicon Labs ou o \textbf{CH340/CH341} da WCH), enquanto modelos mais novos como ESP32-C3 e ESP32-S3 já trazem um controlador \textbf{USB-Serial/JTAG nativo} dentro do próprio chip, dispensando conversor externo e permitindo depuração passo a passo via OpenOCD/GDB pelo mesmo cabo USB.
+
+No Linux, os drivers de kernel para CP2102, CH340 e USB-CDC já vêm embutidos na maioria das distribuições, criando os dispositivos \texttt{/dev/ttyUSB0} ou \texttt{/dev/ttyACM0}. O obstáculo mais comum na primeira gravação é erro de permissão na porta serial, resolvido adicionando o usuário ao grupo \texttt{dialout} (ou \texttt{uucp}, no Arch Linux) e reiniciando a sessão:
+
+\begin{lstlisting}[language=bash, caption={Liberando acesso à porta serial no Linux (Ubuntu/Debian).}]
+sudo usermod -aG dialout $USER
+\end{lstlisting}
+
+\subsection{Instalação do ESP-IDF e Fluxo de Compilação (\texttt{idf.py})}
+
+Em ambiente Linux, após garantir que \texttt{git}, \texttt{python3}, \texttt{pip} e \texttt{cmake} estejam instalados, o ambiente nativo da Espressif é preparado em quatro comandos \cite{espressif_idf_docs}:
+
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}[language=bash, caption={Instalação da toolchain ESP-IDF (suporte a ESP32 clássico e ESP32-C3 RISC-V).}]
+mkdir -p ~/esp && cd ~/esp
+git clone --recursive https://github.com/espressif/esp-idf.git
+cd ~/esp/esp-idf
+./install.sh esp32,esp32c3
+\end{lstlisting}
+\end{minipage}
+
+\medskip
+Em cada terminal onde for compilar projetos, ativa-se a cadeia de ferramentas carregando as variáveis de ambiente (também é comum criar um \textit{alias} no \texttt{\textasciitilde/.bashrc}):
+
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}[language=bash, caption={Ativação do ambiente e ciclo padrão de um projeto ESP-IDF.}]
+source ~/esp/esp-idf/export.sh
+idf.py create-project meu_projeto
+cd meu_projeto
+idf.py set-target esp32c3   # ou esp32 para a placa classica
+idf.py menuconfig           # configuracao interativa (gera sdkconfig)
+idf.py build flash monitor  # compila, grava na Flash e abre o serial
+\end{lstlisting}
+\end{minipage}
+\medskip
+
+Um projeto ESP-IDF segue uma organização modular simples: na raiz, o arquivo \texttt{CMakeLists.txt} coordena a compilação; o diretório \texttt{main/} guarda o código-fonte cuja função de entrada é \texttt{app\_main()}; e o arquivo \texttt{sdkconfig} (editado via \texttt{idf.py menuconfig}) registra quais drivers, protocolos de rede, tamanho de Flash e parâmetros do FreeRTOS entram no binário final. Para testar circuitos e códigos antes de montar na protoboard física (evitando queimar uma placa por ligação errada), simuladores como o \textbf{Wokwi} permitem emular tanto o ESP32 clássico quanto o ESP32-C3 (RISC-V) diretamente no navegador.
+
+Com a arquitetura interna, os periféricos, os drivers e a \textit{toolchain} devidamente mapeados, estamos prontos para programar o hardware na prática em C e C++ no Capítulo~\ref{cap:programacao}.
+
+% ==============================================================================
+\section{Lista de Exercícios}
+\label{sec:exercicios-cap4}
+% ==============================================================================
+
+\begin{enumerate}
+	\item Diferencie um microprocessador (MPU) de um microcontrolador (MCU), relacionando essa diferença às restrições típicas de custo, consumo e tempo real em sistemas embarcados.
+	\item Compare a arquitetura dos modelos clássicos do ESP32 (Xtensa LX6) com a geração recente (ESP32-C3 e ESP32-C6). Quais são as vantagens práticas da adoção do padrão aberto RISC-V?
+	\item Explique a diferença funcional entre \textbf{ROM}, \textbf{SRAM (IRAM/DRAM)}, \textbf{Flash externa} e \textbf{NVS} no ESP32. Por que rotinas de interrupção frequentemente utilizam o atributo \texttt{IRAM\_ATTR}?
+	\item Um colega ligou um botão ao \texttt{GPIO 34} do ESP32 clássico e ativou \texttt{INPUT\_PULLUP} no código, mas as leituras continuam oscilando aleatoriamente. Qual é a causa física desse problema e como corrigi-lo?
+	\item Por que um projeto IoT que usa Wi-Fi e lê um sensor LDR analógico deve ligar o divisor de tensão do sensor em um pino do \textbf{ADC1} (como \texttt{GPIO 34}) e não do \textbf{ADC2}?
+	\item Explique o papel da \textbf{Matriz de GPIO} (\textit{GPIO Matrix}) no ESP32 e relacione seu funcionamento aos circuitos multiplexadores vistos no Capítulo~\ref{cap:logica}.
+	\item Compare os barramentos \textbf{UART}, \textbf{I$^2$C} e \textbf{SPI} quanto ao número de fios, presença de sinal de \textit{clock} e capacidade de conectar múltiplos dispositivos no mesmo barramento.
+	\item Qual é a diferença entre usar o \textbf{Arduino Core} e o \textbf{ESP-IDF} nativo no ESP32? Em que situações vale migrar para o ESP-IDF?
+	\item No Linux, o que indica o erro \texttt{Permission denied: '/dev/ttyUSB0'} ao executar \texttt{idf.py flash}, e como solucioná-lo definitivamente?
+	\item Descreva o papel de \texttt{CMakeLists.txt}, do diretório \texttt{main/}, do arquivo \texttt{sdkconfig} e do comando \texttt{idf.py set-target} em um projeto ESP-IDF.
+\end{enumerate}
