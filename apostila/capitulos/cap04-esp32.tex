@@ -9,7 +9,9 @@
 \label{sec:embarcados-iot}
 % ==============================================================================
 
-Um \textbf{sistema embarcado} é um sistema computacional dedicado a uma função específica dentro de um equipamento maior, normalmente sem que o usuário final altere ou sequer perceba o software que roda ali dentro \cite{almeida_embarcados,aula_ifpr_intro}. Um controlador de freios ABS, o termostato de uma geladeira, uma impressora ou um marcapasso executam tarefas bem delimitadas e, em muitos casos, submetidas a prazos rígidos de resposta (\textit{deadlines} de tempo real): um airbag que infla meio segundo atrasado falhou por completo, mesmo que o cálculo lógico estivesse correto.
+Um \textbf{sistema embarcado} é um sistema computacional dedicado a uma função específica dentro de um equipamento maior, normalmente sem que o usuário final altere ou sequer perceba o software que roda ali dentro \cite{almeida_embarcados,aula_ifpr_intro}. Um controlador de freios ABS, o termostato de uma geladeira, uma impressora ou um marcapasso executam tarefas bem delimitadas e, em muitos casos, submetidas a prazos rígidos de resposta (\textit{deadlines} de tempo real).
+
+Na literatura de sistemas operacionais \cite{maziero_so}, essa exigência divide os sistemas de tempo real em duas categorias. Nos sistemas \textbf{\textit{Hard Real-Time}}, perder um prazo equivale a uma falha catastrófica: um airbag que infla meio segundo atrasado ou um controlador industrial que fecha uma válvula fora da janela de segurança falhou por completo, mesmo que o cálculo lógico estivesse exato. Já nos sistemas \textbf{\textit{Soft Real-Time}}, atrasos eventuais degradam a qualidade do serviço, mas não comprometem a integridade física do sistema (como um atraso breve no envio de telemetria climática ou em um fluxo de áudio). Em ambos os casos, quando o firmware cresce além de um laço único, recorre-se a um \textbf{RTOS} (\textit{Real-Time Operating System}, como o FreeRTOS), que assume os dois papéis clássicos de um sistema operacional: \textit{abstrair} o hardware por meio de drivers uniformes e \textit{gerenciar} o compartilhamento de CPU e memória entre tarefas concorrentes \cite{maziero_so,freertos_docs}.
 
 Enquanto um computador pessoal busca desempenho genérico para rodar qualquer aplicativo, um projeto embarcado é governado por restrições de custo, espaço em placa, confiabilidade contínua e consumo de energia. Essa engenharia das limitações explica a diferença prática entre dois tipos de chips frequentemente confundidos:
 
@@ -20,11 +22,113 @@ Enquanto um computador pessoal busca desempenho genérico para rodar qualquer ap
 
 Essa integração monolítica barateia a fabricação, encurta as trilhas elétricas e derruba o consumo de energia. A contrapartida são recursos bem menores: em vez de gigabytes de RAM, trabalhamos com algumas centenas de kilobytes, o que exige atenção direta ao uso de memória e aos detalhes do hardware.
 
-\subsection{O Papel da Internet das Coisas (IoT)}
+\subsection{Da Comunicação M2M à Internet das Coisas (IoT)}
 
-A \textbf{Internet das Coisas} (\textit{Internet of Things}, IoT) surge quando um sistema embarcado deixa de operar isolado e ganha conectividade de rede (Wi-Fi, Bluetooth Low Energy, LoRa, Zigbee ou Thread) para coletar dados do ambiente, enviar telemetria a servidores e receber comandos remotos.
+A \textbf{Internet das Coisas} (\textit{Internet of Things}, IoT) marca a transição de uma Internet voltada apenas a pessoas para uma infraestrutura massiva de comunicação máquina a máquina (\textbf{M2M}) integrada a serviços e interfaces humanas \cite{oliveira_redes_iot_2026}. Embora o termo só tenha sido cunhado em 1999 por Kevin Ashton ao propor etiquetas RFID para rastrear estoques na Procter \& Gamble, a ideia remonta a experimentos pioneiros como a máquina de refrigerantes conectada à ARPANET na Universidade Carnegie Mellon em 1982 (consultada via comando \texttt{finger}) e o conceito de computação ubíqua de Mark Weiser em 1991 \cite{oliveira_redes_iot_2026}. Hoje essa escala é concreta: levantamentos de mercado apontam dezenas de bilhões de dispositivos conectados no mundo --- com previsão próxima de 39 bilhões até 2030 --- e mais de 53,7 milhões de conexões IoT ativas no Brasil registradas pela Anatel em 2025, distribuídas entre agronegócio, indústria, cidades inteligentes, saúde e automação residencial \cite{claro_iot_2026,oliveira_redes_iot_2026}.
 
-Conectar um microcontrolador à rede altera três requisitos de projeto de imediato. Primeiro, o \textbf{orçamento energético}: o rádio Wi-Fi consome picos de centenas de miliampères na transmissão, exigindo que o firmware passe a maior parte do tempo em modos de sono profundo (\textit{deep sleep}) quando alimentado por bateria. Segundo, a \textbf{concorrência}: manter conexões TCP/IP, HTTP ou MQTT vivas enquanto se leem sensores e se controlam motores pede um sistema operacional de tempo real (como o \textbf{FreeRTOS}) em vez de um único laço bloqueante cheio de \texttt{delay()}. Terceiro, a \textbf{segurança}: um dispositivo exposto à rede precisa de criptografia acelerada por hardware (TLS/AES/SHA), \textit{Secure Boot} e encriptação da memória Flash para evitar invasões ou clonagem de firmware.
+Em campo, um nó IoT é um dispositivo restrito (\textit{constrained device}, conforme classificado pela RFC 7228 \cite{rfc7228_constrained}), equipado com \textbf{sensores} (que convertem grandezas físicas em sinais elétricos) e \textbf{atuadores} (que convertem comandos de rede em ação física, como relés, válvulas e motores). Colocar um microcontrolador na rede impõe quatro restrições permanentes de projeto \cite{oliveira_redes_iot_2026}:
+
+\begin{itemize}
+	\item \textbf{Orçamento energético e ciclos de trabalho:} rádios sem fio consomem picos de centenas de miliampères na transmissão; nós alimentados por bateria ou \textit{energy harvesting} precisam passar quase todo o tempo em sono profundo (\textit{deep sleep}).
+	\item \textbf{Memória limitada e fragmentação:} alocar e liberar blocos dinâmicos desordenadamente pode fragmentar os poucos kilobytes de SRAM até causar travamento. Por isso, firmwares embarcados privilegiam alocação estática ou blocos de tamanho fixo.
+	\item \textbf{Largura de banda e carga útil (\textit{payload}):} enlaces sem fio leves possuem MTU reduzido e taxas baixas; sempre que possível, usam-se payloads enxutos ou formatos binários compactos como \textbf{CBOR} (\textit{Concise Binary Object Representation}) e \textbf{SenML}, além de protocolos de cabeçalho mínimo.
+	\item \textbf{Segurança e atualização remota (OTA):} um nó exposto à rede precisa de criptografia acelerada por hardware (TLS/DTLS, AES, SHA), \textit{Secure Boot} e suporte a atualizações \textbf{OTA} (\textit{Over-The-Air}), pois sensores instalados em campo raramente podem ser recolhidos para gravação via cabo USB.
+\end{itemize}
+
+% ==============================================================================
+\section[Redes IoT e Protocolos para Embarcados]{Redes IoT, Computação de Borda e Protocolos para Embarcados}
+\label{sec:redes-protocolos-iot}
+% ==============================================================================
+
+Para organizar o caminho que vai do sensor físico até a aplicação do usuário, normas como a \textbf{ITU-T Y.4000} estruturam sistemas IoT em camadas conceituais \cite{oliveira_redes_iot_2026}: a camada de \textbf{percepção} (sensores e atuadores), a camada de \textbf{rede} (Wi-Fi, BLE, IEEE 802.15.4/Thread, LoRaWAN, NB-IoT), a camada de \textbf{suporte/serviços} (armazenamento, processamento e segurança) e a camada de \textbf{aplicação} (painéis, alertas e automação).
+
+\subsection{Paradigmas de Comunicação e Topologia Edge--Fog--Cloud}
+
+Na prática da programação embarcada, duas decisões arquiteturais definem como o firmware conversa com o resto do sistema \cite{oliveira_redes_iot_2026,futurecom_edge_2025}:
+
+\begin{itemize}
+	\item \textbf{Requisição/Resposta (\textit{Client--Server}):} um cliente consulta ou altera diretamente um recurso no dispositivo servidor (modelo usado em HTTP e CoAP). É direto para comandos sob demanda, mas exige que ambos os lados estejam acessíveis no mesmo instante.
+	\item \textbf{Publicação/Inscrição (\textit{Publish--Subscribe}):} produtores (\textit{publishers}) publicam dados em tópicos e consumidores (\textit{subscribers}) recebem esses dados através de um intermediário chamado \textbf{\textit{Broker}} (modelo do MQTT). Isso desacopla os dispositivos no tempo, no espaço e na sincronização: o sensor não precisa conhecer o endereço IP do painel que exibe suas leituras.
+\end{itemize}
+
+A segunda decisão diz respeito a \textit{onde} os dados são processados. Na \textbf{Computação em Nuvem (\textit{Cloud Computing})}, dados históricos e modelos pesados ficam centralizados em servidores remotos. Porém, enviar cada leitura de sensor à nuvem e aguardar resposta introduz latência, consome banda e paralisa o sistema se a Internet cair. A \textbf{Computação de Borda (\textit{Edge Computing})} --- frequentemente apoiada por uma camada intermediária de gateways locais chamada \textbf{\textit{Fog Computing}} --- move o processamento crítico para perto da fonte de dados \cite{futurecom_edge_2025,oliveira_redes_iot_2026}. Em um sistema de irrigação ou de detecção de vazamento de gás, por exemplo, o próprio microcontrolador (ou um gateway local) aciona o alarme e fecha a válvula em milissegundos, mesmo sem acesso à nuvem, enviando ao servidor remoto apenas eventos consolidados ou médias periódicas.
+
+\begin{figure}[ht]
+	\centering
+	\resizebox{0.96\textwidth}{!}{%
+	\begin{tikzpicture}[every node/.style={font=\footnotesize, align=center}]
+		% Painel superior: Request/Response (CoAP)
+		\draw[thick, rounded corners=4pt, fill=blue!4, draw=NavyBlue!60] (0,4.2) rectangle (15.6,7.9);
+		\node[font=\small\bfseries, NavyBlue] at (7.8,7.45) {Requisição / Resposta --- Modelo Direto (ex.: CoAP sobre UDP)};
+
+		\draw[thick, rounded corners=2pt, fill=white, draw=NavyBlue] (0.7,5.1) rectangle (4.5,6.8);
+		\node at (2.6,5.95) {\textbf{Cliente / Borda}\\Gateway ou Aplicação};
+
+		\draw[thick, rounded corners=2pt, fill=blue!12, draw=NavyBlue] (10.7,5.1) rectangle (14.9,6.8);
+		\node at (12.8,5.95) {\textbf{Nó ESP32}\\Servidor CoAP\\\texttt{/umidade}, \texttt{/valvula}};
+
+		\draw[->, thick, NavyBlue] (4.5,6.3) -- (10.7,6.3) node[midway, above, font=\scriptsize]{\texttt{GET /umidade} ou \texttt{PUT /valvula} (CON / NON)};
+		\draw[->, thick, NavyBlue] (10.7,5.6) -- (4.5,5.6) node[midway, below, font=\scriptsize]{\texttt{2.05 Content} / ACK (ou notificação \textit{Observe})};
+
+		\node[font=\scriptsize, gray!40!black] at (7.8,4.6) {Comunicação ponto a ponto leve; cabeçalho binário fixo de 4 bytes};
+
+		% Painel inferior: Publish/Subscribe (MQTT)
+		\draw[thick, rounded corners=4pt, fill=teal!4, draw=teal!70!black] (0,0) rectangle (15.6,3.7);
+		\node[font=\small\bfseries, teal!70!black] at (7.8,3.25) {Publicação / Inscrição --- Modelo Desacoplado (ex.: MQTT sobre TCP)};
+
+		\draw[thick, rounded corners=2pt, fill=teal!12, draw=teal!70!black] (0.7,0.95) rectangle (4.1,2.55);
+		\node at (2.4,1.75) {\textbf{Publisher}\\Nó ESP32\\(Sensor MQ-5)};
+
+		\draw[thick, rounded corners=2pt, fill=orange!15, draw=orange!75!black] (6.1,0.95) rectangle (9.5,2.55);
+		\node at (7.8,1.75) {\textbf{Broker MQTT}\\Mosquitto / Nuvem\\(Roteamento)};
+
+		\draw[thick, rounded corners=2pt, fill=white, draw=teal!70!black] (11.5,0.95) rectangle (14.9,2.55);
+		\node at (13.2,1.75) {\textbf{Subscriber}\\Dashboard / App\\de Alertas};
+
+		\draw[->, thick, teal!70!black] (4.1,1.75) -- (6.1,1.75) node[midway, above, font=\scriptsize]{\texttt{PUBLISH}};
+		\draw[->, thick, teal!70!black] (9.5,1.75) -- (11.5,1.75) node[midway, above, font=\scriptsize]{Entrega};
+
+		\node[font=\scriptsize, gray!40!black] at (7.8,0.4) {Desacoplado por tópicos (\texttt{uuid/sensores/alertas}); níveis QoS 0/1/2 e LWT};
+	\end{tikzpicture}%
+	}
+	\caption{Comparação entre os paradigmas de comunicação predominantes em redes IoT embarcadas.}
+	\label{fig:paradigmas-iot}
+\end{figure}
+
+\subsection{Protocolos de Aplicação: CoAP, MQTT e XMPP}
+
+O protocolo HTTP tradicional foi projetado para computadores com recursos abundantes: transmite dezenas ou centenas de bytes de cabeçalho em texto ASCII e exige o \textit{handshake} de três vias e o controle de estado do TCP, o que desperdiça RAM, banda e bateria em dispositivos restritos \cite{oliveira_redes_iot_2026}. Para superar esses gargalos, consolidaram-se protocolos específicos para a camada de aplicação em IoT:
+
+\begin{itemize}
+	\item \textbf{CoAP (\textit{Constrained Application Protocol}, RFC 7252):} preserva a semântica RESTful da Web (URIs como \texttt{coap://no.local/valvula} e métodos \texttt{GET}, \texttt{POST}, \texttt{PUT} e \texttt{DELETE}), mas opera sobre \textbf{UDP} (porta padrão \texttt{5683}) com um cabeçalho binário fixo de apenas \textbf{4 bytes} \cite{rfc7252_coap,oliveira_redes_iot_2026}. A confiabilidade leve é tratada pela própria subcamada de mensagens do protocolo, usando quatro tipos de pacote: \textbf{CON} (\textit{Confirmable}, exige confirmação com retransmissão automática), \textbf{NON} (\textit{Non-confirmable}, ``dispara e esquece'' para telemetria frequente), \textbf{ACK} (confirmação que pode já carregar a resposta no payload, chamada \textit{piggybacked response}) e \textbf{RST} (erro/rejeição). Três extensões tornam o CoAP muito completo em firmware real (como implementaremos no Capítulo~\ref{cap:programacao}): descoberta automática de recursos em \texttt{/.well-known/core} (RFC 6690), notificações assíncronas via \textbf{Observe} (RFC 7641 \cite{rfc7641_observe}, eliminando \textit{polling} periódico) e fragmentação controlada em blocos (\textbf{Block-Wise Transfers}, RFC 7959 \cite{rfc7959_block}) para enviar relatórios maiores que um único datagrama UDP. A segurança é feita com \textbf{DTLS} (\textit{CoAPS}).
+
+	\item \textbf{MQTT (\textit{Message Queuing Telemetry Transport}, OASIS / ISO 20922):} criado originalmente pela IBM em 1999 para monitorar oleodutos via links de satélite instáveis, utiliza o modelo \textbf{Publish/Subscribe} organizado em tópicos hierárquicos sobre \textbf{TCP} (porta \texttt{1883}, ou \texttt{8883} com TLS), com cabeçalho binário fixo de apenas \textbf{2 bytes} \cite{oasis_mqtt5,oliveira_redes_iot_2026}. Além de três níveis de qualidade de entrega (\textbf{QoS 0}: no máximo uma vez; \textbf{QoS 1}: pelo menos uma vez; \textbf{QoS 2}: exatamente uma vez), oferece três mecanismos essenciais para nós embarcados: \textbf{\textit{Keep-Alive}} (\texttt{PINGREQ}/\texttt{PINGRESP} periódicos para detectar quedas de enlace), \textbf{\textit{Last Will and Testament} (LWT)} (mensagem de alerta cadastrada na conexão que o Broker publica automaticamente se o dispositivo cair de forma inesperada) e \textbf{\textit{Retained Messages}} (o Broker guarda a última leitura válida do tópico para entregá-la imediatamente a novos inscritos).
+
+	\item \textbf{XMPP (\textit{Extensible Messaging and Presence Protocol}):} originado no projeto Jabber para mensagens instantâneas sobre TCP, combina \textit{Request/Response} e \textit{Pub/Sub} com gestão nativa de estados de presença (\textit{online}, \textit{offline}, ocupado) \cite{oliveira_redes_iot_2026}. Entretanto, como transporta estruturas verbosas em texto \textbf{XML}, impõe maior consumo de banda e ciclos de CPU no \textit{parsing}, razão pela qual costuma exigir perfis reduzidos (como $\mu$XMPP) ou ficar restrito a gateways e eletrodomésticos com maior poder computacional.
+\end{itemize}
+
+A Tabela~\ref{tab:protocolos-iot} sintetiza os critérios de escolha entre esses três protocolos na arquitetura de um projeto embarcado. Em soluções reais de campo, é comum inclusive combiná-los de forma híbrida: \textbf{CoAP} na rede local de borda para comunicação direta e leve com sensores e atuadores, e \textbf{MQTT} no enlace entre o gateway (ou nó Wi-Fi) e o servidor em nuvem.
+
+\begin{table}[ht]
+	\centering
+	\footnotesize
+	\renewcommand{\arraystretch}{1.2}
+	\caption{Comparativo técnico entre os protocolos de aplicação CoAP, MQTT e XMPP em redes IoT \cite{oliveira_redes_iot_2026,rfc7252_coap,oasis_mqtt5}.}
+	\label{tab:protocolos-iot}
+	\begin{tabularx}{\textwidth}{l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
+		\toprule
+		\textbf{Critério} & \textbf{CoAP (RFC 7252)} & \textbf{MQTT (ISO 20922)} & \textbf{XMPP} \\
+		\midrule
+		\textbf{Paradigma} & Request/Response (REST) + Observe & Publish/Subscribe (via Broker) & Pub/Sub e Request/Response \\
+		\textbf{Transporte} & UDP (sem estado de conexão) & TCP (conexão persistente) & TCP (fluxo XML contínuo) \\
+		\textbf{Cabeçalho / Banda} & Binário fixo de 4 bytes (baixo uso) & Binário fixo de 2 bytes (baixo uso) & Texto XML verboso (alto uso) \\
+		\textbf{Confiabilidade} & Mensagens CON/ACK na aplicação & Níveis QoS 0, 1 e 2 + TCP & Controle de fluxo nativo TCP \\
+		\textbf{Segurança} & DTLS (\textit{CoAPS}) & TLS/SSL (\textit{MQTTS}) & TLS/SSL + SASL \\
+		\textbf{Consumo energético} & Baixo (ideal para bateria/borda) & Baixo (bom para links instáveis) & Elevado (\textit{parsing} XML + TCP) \\
+		\textbf{Uso típico} & M2M local, borda, REST leve & Telemetria contínua para nuvem & Aparelhos domésticos e presença \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
 
 % ==============================================================================
 \section[Arquitetura Interna do ESP32]{Arquitetura Interna da Família ESP32 (Xtensa e RISC-V)}
@@ -271,7 +375,10 @@ Com a arquitetura interna, os periféricos, os drivers e a \textit{toolchain} de
 % ==============================================================================
 
 \begin{enumerate}
-	\item Diferencie um microprocessador (MPU) de um microcontrolador (MCU), relacionando essa diferença às restrições típicas de custo, consumo e tempo real em sistemas embarcados.
+	\item Diferencie um microprocessador (MPU) de um microcontrolador (MCU), relacionando essa diferença às restrições típicas de custo, consumo e memória em sistemas embarcados.
+	\item Explique a diferença entre sistemas \textit{Hard Real-Time} e \textit{Soft Real-Time}, dando um exemplo concreto de cada categoria e indicando o papel de um RTOS como o FreeRTOS.
+	\item Compare os modelos de processamento em \textbf{Nuvem (\textit{Cloud})} e na \textbf{Borda (\textit{Edge Computing})}. Em um detector de vazamento de gás com alarme sonoro local, por que a decisão de disparar o buzzer não deve depender de um servidor remoto?
+	\item Compare os protocolos \textbf{CoAP} e \textbf{MQTT} quanto à camada de transporte, ao paradigma de comunicação, ao tamanho do cabeçalho e aos mecanismos de confiabilidade (\texttt{CON}/\texttt{ACK} e \textit{Observe} vs. níveis de QoS e \textit{Last Will and Testament}).
 	\item Compare a arquitetura dos modelos clássicos do ESP32 (Xtensa LX6) com a geração recente (ESP32-C3 e ESP32-C6). Quais são as vantagens práticas da adoção do padrão aberto RISC-V?
 	\item Explique a diferença funcional entre \textbf{ROM}, \textbf{SRAM (IRAM/DRAM)}, \textbf{Flash externa} e \textbf{NVS} no ESP32. Por que rotinas de interrupção frequentemente utilizam o atributo \texttt{IRAM\_ATTR}?
 	\item Um colega ligou um botão ao \texttt{GPIO 34} do ESP32 clássico e ativou \texttt{INPUT\_PULLUP} no código, mas as leituras continuam oscilando aleatoriamente. Qual é a causa física desse problema e como corrigi-lo?
@@ -279,6 +386,5 @@ Com a arquitetura interna, os periféricos, os drivers e a \textit{toolchain} de
 	\item Explique o papel da \textbf{Matriz de GPIO} (\textit{GPIO Matrix}) no ESP32 e relacione seu funcionamento aos circuitos multiplexadores vistos no Capítulo~\ref{cap:logica}.
 	\item Compare os barramentos \textbf{UART}, \textbf{I$^2$C} e \textbf{SPI} quanto ao número de fios, presença de sinal de \textit{clock} e capacidade de conectar múltiplos dispositivos no mesmo barramento.
 	\item Qual é a diferença entre usar o \textbf{Arduino Core} e o \textbf{ESP-IDF} nativo no ESP32? Em que situações vale migrar para o ESP-IDF?
-	\item No Linux, o que indica o erro \texttt{Permission denied: '/dev/ttyUSB0'} ao executar \texttt{idf.py flash}, e como solucioná-lo definitivamente?
-	\item Descreva o papel de \texttt{CMakeLists.txt}, do diretório \texttt{main/}, do arquivo \texttt{sdkconfig} e do comando \texttt{idf.py set-target} em um projeto ESP-IDF.
+	\item Descreva o papel de \texttt{CMakeLists.txt}, do diretório \texttt{main/}, do arquivo \texttt{sdkconfig}, da permissão \texttt{dialout} no Linux e do comando \texttt{idf.py set-target} em um projeto ESP-IDF.
 \end{enumerate}
