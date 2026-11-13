@@ -1,20 +1,629 @@
-% apostila/cap05-programacao.tex
+% apostila/capitulos/cap05-programacao.tex
 % Capítulo 5: Programação em C/C++ para Sistemas Embarcados
 
-\chapter{Programação em C/C++ para Sistemas Embarcados}
+\chapter[Programação em C/C++ para Embarcados]{Programação em C e C++ para Sistemas Embarcados}
 \label{cap:programacao}
 
-\section{Sintaxe e Estruturas Fundamentais}
-\label{sec:c-basico}
+Escrever código em C ou C++ para um microcontrolador exige uma mudança de mentalidade em relação à programação em computadores pessoais. Em um desktop, gigabytes de memória RAM e um sistema operacional robusto absorvem alocações descuidadas, laços ineficientes e vazamentos pontuais. Em um ESP32 operando com algumas centenas de kilobytes de SRAM e controlando hardware em tempo real, cada variável, tipo de dado, interrupção e chamada de biblioteca tem impacto direto no consumo de memória, na latência de resposta e na estabilidade do equipamento ao longo de meses de operação contínua \cite{almeida_embarcados,espressif_idf_docs}.
 
-Conteúdo a ser desenvolvido...
+Neste capítulo, percorremos os fundamentos práticos de C e C++ aplicados ao hardware, partindo de protótipos rápidos no Arduino Core (displays, interrupções, PWM e servidor web) até firmwares modulares em C nativo com ESP-IDF e FreeRTOS, integrando memória não volátil (NVS), barramento I$^2$C e redes IoT com MQTT e CoAP.
 
-\section{Leitura de Entradas e Controle de Saídas}
-\label{sec:io-controle}
+% ==============================================================================
+\section{Fundamentos de C e C++ no Mundo Embarcado}
+\label{sec:c-embarcado}
+% ==============================================================================
 
-Conteúdo a ser desenvolvido...
+A linguagem C continua sendo o padrão industrial em sistemas embarcados --- seguida de perto por um subconjunto controlado de C++ --- por oferecer controle direto sobre o layout da memória, ausência de coletor de lixo (\textit{garbage collector}) com pausas imprevisíveis e tradução quase transparente para instruções de máquina. Para tirar proveito disso sem cair em armadilhas clássicas, cinco pilares precisam estar sempre à mão.
 
-\section{Interrupções e Timers}
-\label{sec:interrupcoes-timers}
+\subsection{Tipos de Largura Fixa e Manipulação Bit a Bit}
 
-Conteúdo a ser desenvolvido...
+Em C padrão, o tamanho de um \texttt{int} ou \texttt{long} varia conforme a arquitetura do processador (16, 32 ou 64 bits). Quando gravamos dados na Flash, montamos pacotes de rede ou manipulamos registradores de hardware, precisamos de larguras exatas, garantidas pelo cabeçalho \texttt{<stdint.h>}: \texttt{uint8\_t} (0 a 255), \texttt{int16\_t}, \texttt{uint32\_t} e \texttt{int64\_t}, além do tipo booleano \texttt{bool} de \texttt{<stdbool.h>}.
+
+Da mesma forma, periféricos e protocolos empacotam vários sinais lógicos dentro de um único byte ou palavra de 32 bits. As operações bit a bit em C materializam no software as mesmas portas lógicas estudadas no Capítulo~\ref{cap:logica}, conforme resume a Tabela~\ref{tab:bitwise-c}. No ESP-IDF, por exemplo, a macro \texttt{BIT0} nada mais é do que \texttt{(1U << 0)}, e testar se um bit de evento está ativo reduz-se a uma máscara com \texttt{\&}.
+
+\begin{table}[ht]
+	\centering
+	\footnotesize
+	\renewcommand{\arraystretch}{1.2}
+	\caption{Operações bit a bit essenciais para registradores, máscaras de pinos e protocolos embarcados.}
+	\label{tab:bitwise-c}
+	\begin{tabularx}{\textwidth}{lcl>{\raggedright\arraybackslash}X}
+		\toprule
+		\textbf{Operação} & \textbf{Expressão em C} & \textbf{Efeito no bit $n$} & \textbf{Uso típico em firmware} \\
+		\midrule
+		Ligar bit (\textit{set}) & \texttt{reg |= (1U << n)} & Força o bit $n$ para \texttt{1} & Ativar flag de evento ou saída \\
+		Zerar bit (\textit{clear}) & \texttt{reg \&= \textasciitilde(1U << n)} & Força o bit $n$ para \texttt{0} & Limpar bit de controle (ex.: \texttt{CH} no RTC) \\
+		Inverter (\textit{toggle}) & \texttt{reg \^{}= (1U << n)} & Troca \texttt{0} $\leftrightarrow$ \texttt{1} & Piscar LED ou alternar sinal \\
+		Testar bit & \texttt{(reg \& (1U << n)) != 0} & Lê apenas o bit $n$ & Verificar status de registrador ou evento \\
+		Extrair \textit{nibble} & \texttt{(byte >> 4) \& 0x0F} & Isola os 4 bits altos & Decodificar dígitos BCD em sensores I$^2$C \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+\subsection{Qualificadores Críticos: \texttt{volatile}, \texttt{const}, \texttt{static} e \texttt{extern}}
+
+Quatro palavras-chave de C decidem frequentemente se um firmware funciona na bancada ou apresenta bugs intermitentes impossíveis de reproduzir no depurador:
+
+\begin{itemize}
+	\item \textbf{\texttt{volatile}:} impede que o compilador otimize leituras repetidas de uma variável mantendo uma cópia em registrador da CPU. Toda variável compartilhada entre o código principal e uma rotina de interrupção (ISR) --- ou mapeada diretamente a um registrador de hardware --- precisa ser marcada como \texttt{volatile}; caso contrário, com otimização \texttt{-O2}, o compilador pode assumir que o valor nunca muda dentro de um laço \texttt{while} e gerar um travamento silencioso.
+	\item \textbf{\texttt{const} (e \texttt{PROGMEM}):} indica dados somente leitura, permitindo que tabelas de consulta (como mapas de 7 segmentos, matrizes de cores ou páginas HTML) permaneçam na memória \textbf{Flash} em vez de ocupar a valiosa SRAM.
+	\item \textbf{\texttt{static} (encapsulamento e persistência):} aplicado a variáveis ou funções globais de um arquivo \texttt{.c}, restringe sua visibilidade apenas àquele módulo, evitando colisões de nomes em projetos grandes (o equivalente em C a membros privados). Aplicado a uma variável local dentro de uma função, faz seu valor sobreviver entre chamadas sucessivas sem poluir o escopo global.
+	\item \textbf{\texttt{extern}:} declara em um cabeçalho (\texttt{.h}) que uma variável global foi \textit{definida} em outro arquivo \texttt{.c} (por exemplo, \texttt{extern EventGroupHandle\_t s\_wifi\_event\_group;}), permitindo compartilhar estado controlado entre módulos sem duplicar alocação nem causar erros de \textit{linker}.
+\end{itemize}
+
+\subsection{Disciplina de Memória, Estruturas C99 e Organização Modular}
+
+Em firmwares projetados para rodar continuamente, a principal regra de memória é evitar alocações dinâmicas desnecessárias (\texttt{malloc}/\texttt{free} ou concatenações repetidas de objetos \texttt{String} em C++) dentro de laços infinitos. Com o tempo, blocos livres pequenos ficam espalhados pela SRAM (\textbf{fragmentação de \textit{heap}}) até que uma alocação falhe mesmo havendo memória livre somada. Sempre que possível, aloque buffers de tamanho fixo (estáticos ou na pilha de uma tarefa bem dimensionada) e, quando uma biblioteca exigir alocação dinâmica (como ao serializar JSON com \texttt{cJSON\_PrintUnformatted}), libere o ponteiro imediatamente com \texttt{free()} no mesmo escopo.
+
+No ESP-IDF, quase todos os drivers recebem ponteiros para \texttt{struct}s de configuração inicializadas com \textbf{inicializadores designados do C99} (como \texttt{.mode = I2C\_MODE\_MASTER}), o que zera automaticamente campos omitidos e torna o código legível mesmo quando a estrutura evolui entre versões do SDK. Por fim, projetos reais não cabem em um único arquivo \texttt{main.c}: cada responsabilidade (sensor, atuador, Wi-Fi, protocolo de rede) vive em seu par \texttt{modulo.h} / \texttt{modulo.c}. Uma regra de ouro de engenharia em C é manter os \texttt{\#include} enxutos: um arquivo \texttt{.h} deve incluir apenas os cabeçalhos dos tipos que aparecem em sua própria interface pública, deixando as dependências internas restritas ao arquivo \texttt{.c}.
+
+% ==============================================================================
+\section[Prototipagem em C++ (Arduino Core)]{Prototipagem em C++ (Arduino Core): GPIO, Interrupções, PWM e Web}
+\label{sec:prototipagem-arduino}
+% ==============================================================================
+
+O Arduino Core para ESP32 é excelente para validar rapidamente hardware na protoboard ou no simulador Wokwi. Os três projetos a seguir retomam problemas reais de eletrônica digital e sistemas embarcados, mostrando como boas práticas de C/C++ eliminam limitações comuns de códigos iniciantes.
+
+\subsection{Displays de 7 Segmentos e Multiplexação em Software}
+
+No Capítulo~\ref{cap:logica}, construímos um decodificador BCD para display de 7 segmentos usando portas lógicas fixas. Em um microcontrolador, essa tabela-verdade inteira cabe em um vetor de 10 bytes na Flash. Quando precisamos exibir números de vários dígitos (0 a 999) em três displays, ligar 21 pinos individuais desperdiçaria quase todos os GPIOs da placa. A solução clássica é a \textbf{multiplexação por divisão no tempo}: todos os displays compartilham os mesmos 7 pinos de segmento, enquanto 3 pinos de seleção habilitam um dígito por vez durante poucos milissegundos. Acima de $\approx 60\,\mathrm{Hz}$, a persistência visual do olho humano funde os dígitos em uma exibição contínua.
+
+O Código~\ref{lst:mux-7seg} refatora a abordagem tradicional com cadeias longas de \texttt{if}/\texttt{switch} para uma tabela de máscaras de bits (\texttt{const uint8\_t}) aliada à decomposição decimal por divisão inteira e resto (\texttt{\% 10}).
+
+\begin{lstlisting}[language=C++, caption={Multiplexação de 3 displays de 7 segmentos (cátodo comum) usando tabela de bits.}, label={lst:mux-7seg}]
+#include <Arduino.h>
+#include <stdint.h>
+
+const uint8_t PINOS_SEG[7] = {18, 19, 16, 4, 0, 17, 5}; // a,b,c,d,e,f,g
+const uint8_t PINOS_DIG[3] = {12, 14, 27};              // cent, dez, uni
+
+// Bit 0 = seg 'a', bit 6 = seg 'g' (1 = aceso em catodo comum)
+const uint8_t TABELA_7SEG[10] = {
+    0b0111111, // 0
+    0b0000110, // 1
+    0b1011011, // 2
+    0b1001111, // 3
+    0b1100110, // 4
+    0b1101101, // 5
+    0b1111101, // 6
+    0b0000111, // 7
+    0b1111111, // 8
+    0b1101111  // 9
+};
+
+void escreverSegmentos(uint8_t digito) {
+    uint8_t mascara = TABELA_7SEG[digito % 10];
+    for (uint8_t s = 0; s < 7; s++) {
+        digitalWrite(PINOS_SEG[s], (mascara >> s) & 0x01);
+    }
+}
+
+void exibirNumero(uint16_t valor) {
+    uint8_t digitos[3] = {
+        (uint8_t)((valor / 100) % 10),
+        (uint8_t)((valor / 10)  % 10),
+        (uint8_t)(valor % 10)
+    };
+    for (uint8_t d = 0; d < 3; d++) {
+        digitalWrite(PINOS_DIG[0], HIGH); // Desliga todos (catodo ativo LOW)
+        digitalWrite(PINOS_DIG[1], HIGH);
+        digitalWrite(PINOS_DIG[2], HIGH);
+        escreverSegmentos(digitos[d]);
+        digitalWrite(PINOS_DIG[d], LOW);  // Habilita apenas o digito d
+        delay(4);                         // ~83 Hz (sem flicker)
+    }
+}
+\end{lstlisting}
+
+\subsection{Interrupções Externas (\texttt{IRAM\_ATTR}), \texttt{volatile} e \textit{Debounce}}
+
+Ler um botão por sondagem contínua (\textit{polling}) dentro de um laço que contém \texttt{delay()} falha facilmente: se o usuário apertar e soltar o botão enquanto a CPU está travada no atraso, o clique se perde. A solução correta é configurar uma \textbf{interrupção externa de hardware} no pino do botão (Figura~\ref{fig:circuito-interrupcao}).
+
+\begin{figure}[ht]
+	\centering
+	\includegraphics[width=0.46\textwidth]{interrup_ext.jpg}
+	\caption{Montagem com botão e resistor de \textit{pull-down} externo no \texttt{GPIO 5} do ESP32 \cite{makerhero_interrupcoes}.}
+	\label{fig:circuito-interrupcao}
+\end{figure}
+
+O ESP32 aceita disparo por borda (\texttt{RISING}, \texttt{FALLING}, \texttt{CHANGE}) ou por nível (\texttt{LOW}, \texttt{HIGH}). Como o circuito da Figura~\ref{fig:circuito-interrupcao} mantém o pino em $0\,\mathrm{V}$ em repouso e sobe para $3{,}3\,\mathrm{V}$ ao ser pressionado, o modo adequado é \texttt{RISING}. Contudo, contatos mecânicos vibram ao fechar (\textit{bouncing}), gerando vários pulsos em poucos milissegundos. O Código~\ref{lst:isr-debounce} resolve o problema combinando três exigências reais do ESP32:
+\begin{enumerate}
+	\item A rotina de interrupção leva o atributo \texttt{IRAM\_ATTR} para residir na RAM de instruções (Capítulo~\ref{cap:esp32}) e nunca chama funções lentas ou bloqueantes como \texttt{Serial.print()} ou \texttt{delay()}.
+	\item O contador compartilhado é declarado \texttt{volatile uint32\_t}.
+	\item Um filtro temporal (\textit{debounce} por software) descarta novas bordas ocorridas em menos de $250\,\mathrm{ms}$.
+\end{enumerate}
+
+\begin{lstlisting}[language=C++, caption={Contador de acionamentos com interrupção externa (\texttt{IRAM\_ATTR}) e \textit{debounce} \cite{makerhero_interrupcoes}.}, label={lst:isr-debounce}]
+#include <Arduino.h>
+#include <stdint.h>
+
+#define GPIO_BOTAO     5
+#define TEMPO_DEBOUNCE 250U
+
+volatile uint32_t contador_acionamentos = 0;
+volatile uint32_t ultimo_acionamento_ms = 0;
+
+void IRAM_ATTR tratarBotaoISR() {
+    uint32_t agora = millis();
+    if ((agora - ultimo_acionamento_ms) >= TEMPO_DEBOUNCE) {
+        contador_acionamentos++;
+        ultimo_acionamento_ms = agora;
+    }
+}
+
+void setup() {
+    Serial.begin(115200);
+    pinMode(GPIO_BOTAO, INPUT); // Pull-down externo de 10 kOhm na bancada
+    attachInterrupt(digitalPinToInterrupt(GPIO_BOTAO), tratarBotaoISR, RISING);
+}
+
+void loop() {
+    // Copia atomica do contador para impressao segura
+    uint32_t total = contador_acionamentos;
+    Serial.printf("Acionamentos registrados: %lu\n", (unsigned long)total);
+    delay(1000); // Mesmo com delay no loop, nenhum clique e perdido!
+}
+\end{lstlisting}
+
+\subsection{PWM em Hardware (LEDC) e Controle RGB via Servidor Web}
+
+Ao controlar a intensidade de um LED RGB, gerar PWM manualmente por software (alternando \texttt{digitalWrite} e \texttt{delayMicroseconds}) ocupa 100\% do núcleo e produz tremulação (\textit{flicker}) assim que o chip precisa atender ao Wi-Fi. Delegar a geração ao periférico \textbf{LEDC} resolve o problema em hardware: a CPU escreve apenas o ciclo de trabalho (\textit{duty cycle}) desejado e fica livre para servir uma interface web HTTP \cite{a_projetos_engenharia_pwm}.
+
+O Código~\ref{lst:rgb-webserver} reúne o servidor web em modo \textbf{SoftAP} com três boas práticas importantes de C/C++ embarcado: armazenamento do HTML diretamente na Flash via \texttt{PROGMEM} + \textit{raw string literal} (\texttt{R"rawliteral(...)rawliteral"}), registro de rotas HTTP por ponteiros de função (\texttt{server.on}) e decodificação da cor hexadecimal \texttt{\#RRGGBB} usando aritmética de ponteiros (\texttt{cor.c\_str() + 1} para pular o caractere \texttt{\#}) com \texttt{sscanf} e passagem de endereços por ponteiro (\texttt{\&r, \&g, \&b}).
+
+\begin{lstlisting}[language=C++, caption={Servidor Web HTTP em SoftAP controlando LED RGB via LEDC e \texttt{sscanf}.}, label={lst:rgb-webserver}]
+#include <Arduino.h>
+#include <WiFi.h>
+#include <WebServer.h>
+#include <cstdio>
+
+const uint8_t PIN_R = 19, PIN_G = 18, PIN_B = 17;
+WebServer server(80);
+
+// HTML armazenado na Flash (PROGMEM), poupando SRAM
+const char HTML_PAGINA[] PROGMEM = R"rawliteral(
+<!DOCTYPE html><html><body>
+  <h2>Controle RGB (ESP32)</h2>
+  <form action="/cor" method="GET">
+    <input type="color" name="hex" value="#0080ff">
+    <button type="submit">Aplicar</button>
+  </form>
+</body></html>
+)rawliteral";
+
+void aplicarCorRGB(uint8_t r, uint8_t g, uint8_t b) {
+    // No Arduino Core ESP32 v3+, ledcWrite recebe o pino configurado
+    ledcWrite(PIN_R, r);
+    ledcWrite(PIN_G, g);
+    ledcWrite(PIN_B, b);
+}
+
+void rotaRaiz() {
+    server.send_P(200, "text/html", HTML_PAGINA);
+}
+
+void rotaCor() {
+    if (server.hasArg("hex")) {
+        String cor = server.arg("hex"); // Ex.: "#ff4000"
+        unsigned int r = 0, g = 0, b = 0;
+        if (cor.length() == 7 &&
+            sscanf(cor.c_str() + 1, "%2x%2x%2x", &r, &g, &b) == 3) {
+            aplicarCorRGB((uint8_t)r, (uint8_t)g, (uint8_t)b);
+        }
+    }
+    server.sendHeader("Location", "/");
+    server.send(303); // Redirect HTTP 303 See Other
+}
+
+void setup() {
+    Serial.begin(115200);
+    // Configura PWM por hardware: 5 kHz, resolucao de 8 bits (0..255)
+    ledcAttach(PIN_R, 5000, 8);
+    ledcAttach(PIN_G, 5000, 8);
+    ledcAttach(PIN_B, 5000, 8);
+    aplicarCorRGB(0, 0, 0);
+
+    WiFi.softAP("ESP32_RGB_LAB", "12345678");
+    server.on("/", rotaRaiz);
+    server.on("/cor", rotaCor);
+    server.begin();
+}
+
+void loop() {
+    server.handleClient();
+}
+\end{lstlisting}
+
+% ==============================================================================
+\section[Firmware em C com ESP-IDF: ADC, NVS e I2C]{Firmware Profissional em C com ESP-IDF: ADC, Persistência NVS e I$^2$C}
+\label{sec:espidf-drivers}
+% ==============================================================================
+
+Quando o projeto sai do protótipo e precisa de tratamento explícito de erros (\texttt{esp\_err\_t}), persistência confiável na Flash e controle fino de periféricos, migramos para a linguagem C nativa sobre o \textbf{ESP-IDF} \cite{espressif_idf_docs}. As duas práticas a seguir mostram o padrão idiomático da Espressif em ação.
+
+\subsection{Leitura Analógica (ADC1) e Persistência na NVS (Projeto LDR)}
+
+A Figura~\ref{fig:circuito-ldr} apresenta a montagem de uma estação simples de monitoramento de luminosidade: um módulo divisor com LDR conectado a um pino do \textbf{ADC1} (\texttt{GPIO 33}, canal \texttt{ADC\_CHANNEL\_5}, seguro para coexistir com Wi-Fi) e um LED indicador no \texttt{GPIO 19}.
+
+\begin{figure}[ht]
+	\centering
+	\includegraphics[width=0.68\textwidth]{circuito_ldr.png}
+	\caption{Circuito do sensor de luminosidade (LDR no \texttt{GPIO 33} / ADC1) e LED atuador no \texttt{GPIO 19}, simulado no Wokwi.}
+	\label{fig:circuito-ldr}
+\end{figure}
+
+No ESP-IDF v5.x, a leitura pontual do conversor analógico-digital usa a API moderna \texttt{esp\_adc/adc\_oneshot.h} (que substituiu o antigo \texttt{driver/adc.h}). Para gravar a última leitura de modo que ela sobreviva a quedas de energia, utilizamos a partição \textbf{NVS} (\textit{Non-Volatile Storage}), organizada em pares chave--valor dentro de um \textit{namespace}. Observe no Código~\ref{lst:ldr-nvs} três padrões recorrentes de C embarcado: inicializadores designados C99, passagem de ponteiros de saída (\texttt{\&leitura\_raw} e \texttt{\&handle}) e temporização não bloqueante com \texttt{xTaskGetTickCount()} para gravar na Flash apenas a cada $10\,\mathrm{s}$ (evitando desgaste prematuro da memória Flash por escritas excessivas).
+
+\begin{lstlisting}[language=C, caption={Leitura do sensor LDR via \texttt{adc\_oneshot} e gravação periódica na NVS em ESP-IDF.}, label={lst:ldr-nvs}]
+#include <stdint.h>
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "driver/gpio.h"
+#include "esp_adc/adc_oneshot.h"
+#include "esp_log.h"
+#include "nvs_flash.h"
+#include "nvs.h"
+
+#define PIN_LED        GPIO_NUM_19
+#define LDR_CANAL      ADC_CHANNEL_5   // GPIO 33 no ESP32 classico
+#define LIMIAR_ESCURO  1500
+#define INTERVALO_NVS  10000U          // Salva na Flash a cada 10 s
+
+static const char *TAG = "LDR_NVS";
+
+static esp_err_t salvar_leitura_nvs(const char *chave, int32_t valor) {
+    nvs_handle_t handle;
+    esp_err_t err = nvs_open("storage", NVS_READWRITE, &handle);
+    if (err != ESP_OK) return err;
+
+    err = nvs_set_i32(handle, chave, valor);
+    if (err == ESP_OK) err = nvs_commit(handle);
+    nvs_close(handle);
+    return err;
+}
+
+static esp_err_t ler_leitura_nvs(const char *chave, int32_t *destino) {
+    nvs_handle_t handle;
+    esp_err_t err = nvs_open("storage", NVS_READONLY, &handle);
+    if (err != ESP_OK) return err;
+
+    err = nvs_get_i32(handle, chave, destino);
+    nvs_close(handle);
+    return err;
+}
+
+void app_main(void) {
+    esp_err_t ret = nvs_flash_init();
+    if (ret == ESP_ERR_NVS_NO_FREE_PAGES ||
+        ret == ESP_ERR_NVS_NEW_VERSION_FOUND) {
+        ESP_ERROR_CHECK(nvs_flash_erase());
+        ret = nvs_flash_init();
+    }
+    ESP_ERROR_CHECK(ret);
+
+    int32_t ultima = -1;
+    if (ler_leitura_nvs("ldr_ultimo", &ultima) == ESP_OK) {
+        ESP_LOGI(TAG, "Ultima leitura recuperada da NVS: %ld", (long)ultima);
+    }
+
+    gpio_reset_pin(PIN_LED);
+    gpio_set_direction(PIN_LED, GPIO_MODE_OUTPUT);
+
+    adc_oneshot_unit_handle_t adc_handle;
+    adc_oneshot_unit_init_cfg_t unit_cfg = { .unit_id = ADC_UNIT_1 };
+    ESP_ERROR_CHECK(adc_oneshot_new_unit(&unit_cfg, &adc_handle));
+
+    adc_oneshot_chan_cfg_t chan_cfg = {
+        .atten = ADC_ATTEN_DB_12,
+        .bitwidth = ADC_BITWIDTH_12,
+    };
+    ESP_ERROR_CHECK(adc_oneshot_config_channel(adc_handle, LDR_CANAL, &chan_cfg));
+
+    TickType_t ultimo_save = xTaskGetTickCount();
+    while (1) {
+        int raw = 0;
+        if (adc_oneshot_read(adc_handle, LDR_CANAL, &raw) == ESP_OK) {
+            gpio_set_level(PIN_LED, (raw < LIMIAR_ESCURO) ? 1 : 0);
+
+            if ((xTaskGetTickCount() - ultimo_save) >= pdMS_TO_TICKS(INTERVALO_NVS)) {
+                ultimo_save = xTaskGetTickCount();
+                salvar_leitura_nvs("ldr_ultimo", (int32_t)raw);
+                ESP_LOGI(TAG, "ADC=%d salvo na NVS", raw);
+            }
+        }
+        vTaskDelay(pdMS_TO_TICKS(500));
+    }
+}
+\end{lstlisting}
+
+\subsection[Barramento I2C e Conversão BCD no RTC DS1307]{Barramento I\texorpdfstring{$^2$}{2}C e Conversão BCD no RTC DS1307}
+
+No Capítulo~\ref{cap:logica}, vimos que o código \textbf{BCD} (\textit{Binary Coded Decimal}) codifica cada dígito decimal separadamente em 4 bits (\textit{nibble}). O relógio de tempo real \textbf{DS1307} (endereço I$^2$C de 7 bits \texttt{0x68}) guarda segundos, minutos, horas e data exatamente nesse formato em seus registradores internos \cite{bezerra_embarcados_slides}. Além disso, o bit mais significativo (bit 7) do registrador de segundos (\texttt{0x00}) não faz parte do número: ele é a flag \texttt{CH} (\textit{Clock Halt}), que precisa ser mascarada com \texttt{\& 0x7F} antes da conversão.
+
+O Código~\ref{lst:i2c-ds1307} mostra como implementar as funções de conversão BCD com operações bit a bit puras e realizar uma transação combinada de escrita e leitura atômica no barramento I$^2$C (\texttt{i2c\_master\_write\_read\_device}), escrevendo primeiro o endereço inicial \texttt{0x00} e lendo em seguida os 7 bytes de data e hora com \textit{timeout} gerenciado pelo FreeRTOS.
+
+\begin{lstlisting}[language=C, caption={Leitura de data e hora de um RTC DS1307 via barramento I$^2$C e máscaras BCD.}, label={lst:i2c-ds1307}]
+#include <stdio.h>
+#include <stdint.h>
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "driver/i2c.h"
+#include "esp_log.h"
+
+#define I2C_SDA_PIN    21
+#define I2C_SCL_PIN    22
+#define I2C_FREQ_HZ    100000
+#define DS1307_ADDR    0x68
+
+static const char *TAG = "I2C_DS1307";
+
+// Conversoes BCD <-> Decimal usando deslocamento e mascaras de bits
+static uint8_t dec_para_bcd(uint8_t val) {
+    return (uint8_t)(((val / 10) << 4) | (val % 10));
+}
+
+static uint8_t bcd_para_dec(uint8_t val) {
+    return (uint8_t)(((val >> 4) * 10) + (val & 0x0F));
+}
+
+static esp_err_t i2c_iniciar_mestre(void) {
+    i2c_config_t conf = {
+        .mode = I2C_MODE_MASTER,
+        .sda_io_num = I2C_SDA_PIN,
+        .scl_io_num = I2C_SCL_PIN,
+        .sda_pullup_en = GPIO_PULLUP_ENABLE,
+        .scl_pullup_en = GPIO_PULLUP_ENABLE,
+        .master.clk_speed = I2C_FREQ_HZ,
+    };
+    esp_err_t err = i2c_param_config(I2C_NUM_0, &conf);
+    if (err != ESP_OK) return err;
+    return i2c_driver_install(I2C_NUM_0, conf.mode, 0, 0, 0);
+}
+
+void app_main(void) {
+    ESP_ERROR_CHECK(i2c_iniciar_mestre());
+    uint8_t reg_inicial = 0x00;
+    uint8_t dados[7];
+
+    while (1) {
+        esp_err_t ret = i2c_master_write_read_device(
+            I2C_NUM_0, DS1307_ADDR, &reg_inicial, 1,
+            dados, sizeof(dados), pdMS_TO_TICKS(1000));
+
+        if (ret == ESP_OK) {
+            uint8_t seg = bcd_para_dec(dados[0] & 0x7F); // Mascara bit CH
+            uint8_t min = bcd_para_dec(dados[1]);
+            uint8_t hor = bcd_para_dec(dados[2] & 0x3F); // Formato 24h
+            uint8_t dia = bcd_para_dec(dados[4]);
+            uint8_t mes = bcd_para_dec(dados[5]);
+            uint8_t ano = bcd_para_dec(dados[6]);
+            ESP_LOGI(TAG, "%02u/%02u/20%02u %02u:%02u:%02u",
+                     dia, mes, ano, hor, min, seg);
+        } else {
+            ESP_LOGE(TAG, "Erro I2C: %s", esp_err_to_name(ret));
+        }
+        vTaskDelay(pdMS_TO_TICKS(1000));
+    }
+}
+\end{lstlisting}
+
+% ==============================================================================
+\section[FreeRTOS e Projetos IoT (MQTT e CoAP)]{Concorrência com FreeRTOS e Projetos IoT Modulares (MQTT e CoAP)}
+\label{sec:freertos-iot}
+% ==============================================================================
+
+Quando um dispositivo precisa ler sensores continuamente, disparar alarmes locais sem atraso e manter comunicação de rede simultânea, um único \texttt{while(1)} deixa de bastar. O \textbf{FreeRTOS} --- integrado nativamente ao ESP-IDF --- resolve a concorrência com quatro mecanismos essenciais \cite{freertos_docs,espressif_idf_docs}:
+
+\begin{itemize}
+	\item \textbf{Tarefas (\textit{Tasks}):} funções independentes criadas com \texttt{xTaskCreate()}, cada qual com sua própria pilha (\textit{stack}) e prioridade. Quando uma tarefa espera por um evento ou chama \texttt{vTaskDelay()}, o escalonador a coloca no estado \textit{Blocked}, liberando a CPU para outras tarefas.
+	\item \textbf{Filas (\textit{Queues}):} canais FIFO seguros para troca de dados entre tarefas (\texttt{xQueueSend} / \texttt{xQueueReceive}). Desacoplam o produtor (sensor) do consumidor (atuador ou rede) sem uso de variáveis globais desprotegidas.
+	\item \textbf{Semáforos e Mutexes:} um \textit{semáforo binário} sincroniza tarefas (uma dorme em \texttt{xSemaphoreTake} até outra sinalizar com \texttt{xSemaphoreGive}); um \textit{mutex} criado com \texttt{xSemaphore\allowbreak CreateMutex} garante exclusão mútua ao acessar estruturas compartilhadas, prevenindo condições de corrida (\textit{race conditions}).
+	\item \textbf{Grupos de Eventos (\textit{Event Groups}):} máscaras de bits que permitem a uma tarefa aguardar múltiplas condições combinadas, como esperar o Wi-Fi conectar \textit{e} receber endereço IPv4 via DHCP antes de subir serviços de rede.
+\end{itemize}
+
+A seguir, analisamos dois projetos completos desenvolvidos em ESP-IDF que colocam esses mecanismos em produção, ilustrando na prática os dois protocolos IoT estudados no Capítulo~\ref{cap:esp32}: \textbf{MQTT} e \textbf{CoAP}.
+
+\subsection{Projeto Integrado I: Detector IoT de Vazamento de Gás (MQ-5 + MQTT)}
+
+Neste projeto, o ESP32 monitora continuamente a concentração de gás inflamável (GLP) com um sensor analógico \textbf{MQ-5} no \texttt{ADC1} e precisa atender simultaneamente a um requisito de borda (disparar um alarme sonoro em buzzer PWM assim que a leitura ultrapassa o limiar de segurança, mesmo se a Internet cair) e a um requisito de nuvem (enviar alertas imediatos em JSON e relatórios de média a cada 5 minutos para um \textit{broker} MQTT, identificando o nó por um \texttt{device\_uuid} salvo na NVS).
+
+Para evitar que uma queda de Wi-Fi ou a latência TCP do MQTT atrasem o alarme local, o firmware separa o problema em módulos independentes (\texttt{mq5\_sensor}, \texttt{buzzer\_control}, \texttt{wifi\_manager} e \texttt{mqtt\_manager}) conectados pelas primitivas do FreeRTOS mostradas na Figura~\ref{fig:arq-gas-freertos}.
+
+\begin{figure}[ht]
+	\centering
+	\resizebox{\textwidth}{!}{%
+	\begin{tikzpicture}[every node/.style={font=\footnotesize, align=center}]
+		% Tarefa Sensor
+		\draw[thick, rounded corners=3pt, fill=blue!12, draw=NavyBlue] (0,1.4) rectangle (3.6,3.4);
+		\node[font=\footnotesize\bfseries, NavyBlue] at (1.8,2.95) {\texttt{sensor\_task}};
+		\node at (1.8,2.1) {Lê MQ-5 (ADC1)\\a cada 1\,s\\(Edge local)};
+
+		% Fila Buzzer
+		\draw[thick, rounded corners=2pt, fill=yellow!22, draw=brown!75!black] (4.3,2.75) rectangle (7.3,3.65);
+		\node at (5.8,3.2) {\textbf{Queue}\\ \texttt{queue\_buzzer}};
+
+		% Tarefa Buzzer
+		\draw[thick, rounded corners=3pt, fill=red!12, draw=red!70!black] (8.0,2.45) rectangle (12.4,3.95);
+		\node[font=\footnotesize\bfseries, red!70!black] at (10.2,3.55) {\texttt{buzzer\_task}};
+		\node at (10.2,2.9) {PWM LEDC 1\,kHz\\Alarme imediato};
+
+		% Fila MQTT
+		\draw[thick, rounded corners=2pt, fill=yellow!22, draw=brown!75!black] (4.3,0.95) rectangle (7.3,1.85);
+		\node at (5.8,1.4) {\textbf{Queue}\\ \texttt{queue\_mqtt}};
+
+		% Tarefa Logica MQTT
+		\draw[thick, rounded corners=3pt, fill=teal!12, draw=teal!70!black] (8.0,0.5) rectangle (12.4,2.15);
+		\node[font=\footnotesize\bfseries, teal!70!black] at (10.2,1.72) {\texttt{sensor\_logic\_task}};
+		\node at (10.2,1.05) {Alertas + Média 5\,min\\JSON + Timestamp SNTP};
+
+		% Broker / Nuvem
+		\draw[thick, rounded corners=3pt, fill=orange!14, draw=orange!75!black] (13.2,0.65) rectangle (16.4,2.0);
+		\node[font=\footnotesize\bfseries, orange!75!black] at (14.8,1.6) {Broker MQTT};
+		\node at (14.8,1.05) {NVS (\texttt{UUID})\\+ Wi-Fi STA};
+
+		% Setas
+		\draw[->, thick] (3.6,3.1) -- (4.3,3.2);
+		\draw[->, thick] (7.3,3.2) -- (8.0,3.2);
+		\draw[->, thick] (3.6,1.7) -- (4.3,1.4);
+		\draw[->, thick] (7.3,1.4) -- (8.0,1.4);
+		\draw[->, thick] (12.4,1.35) -- (13.2,1.35);
+
+		% Barra de sincronizacao inicial
+		\draw[thick, dashed, rounded corners=2pt, fill=gray!10, draw=gray!60!black] (0,-0.65) rectangle (16.4,0.1);
+		\node[font=\scriptsize] at (8.2,-0.275) {Sincronização inicial: \texttt{wifi\_event\_group} (IP obtido via DHCP) + \texttt{sem\_uuid\_received} (Semáforo Binário)};
+	\end{tikzpicture}%
+	}
+	\caption{Arquitetura concorrente orientada a eventos do detector IoT de vazamento de gás no FreeRTOS.}
+	\label{fig:arq-gas-freertos}
+\end{figure}
+
+O Código~\ref{lst:gas-freertos} destaca o coração desse desacoplamento: a tarefa do buzzer permanece dormindo em \texttt{xQueueReceive(..., portMAX\_DELAY)} consumindo zero ciclos até receber uma mudança de estado, enquanto a tarefa principal aguarda o bit de IPv4 no \texttt{EventGroup} antes de sincronizar o relógio via SNTP, obter o UUID e publicar payloads JSON (liberando explicitamente tanto o objeto \texttt{cJSON} quanto a string alocada no \textit{heap}).
+
+\begin{lstlisting}[language=C, caption={Trechos essenciais do detector de gás em ESP-IDF: fila para o buzzer PWM, sincronização por \textit{Event Group} e publicação JSON/MQTT.}, label={lst:gas-freertos}]
+// buzzer_control.c: dorme ate chegar evento na fila
+static void buzzer_task(void *pvParameters) {
+    int estado_alerta = 0;
+    while (1) {
+        if (xQueueReceive(local_alert_queue, &estado_alerta, portMAX_DELAY)) {
+            uint32_t duty = (estado_alerta == 1) ? 512 : 0; // 50% (10 bits)
+            ledc_set_duty(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_0, duty);
+            ledc_update_duty(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_0);
+        }
+    }
+}
+
+// --- Em app_main(): inicializacao modular e espera por IP via EventGroup ---
+void app_main(void) {
+    ESP_ERROR_CHECK(nvs_flash_init());
+    ESP_ERROR_CHECK(esp_netif_init());
+
+    queue_buzzer     = xQueueCreate(10, sizeof(int));
+    queue_mqtt       = xQueueCreate(20, sizeof(int));
+    wifi_event_group = xEventGroupCreate();
+
+    // Hardware critico de borda sobe imediatamente, antes mesmo do Wi-Fi
+    mq5_sensor_init(queue_buzzer, queue_mqtt);
+    buzzer_control_init(queue_buzzer);
+
+    wifi_sta_init(wifi_event_group);
+    EventBits_t bits = xEventGroupWaitBits(
+        wifi_event_group, WIFI_STA_IPV4_OBTAINED_BIT,
+        pdFALSE, pdTRUE, portMAX_DELAY);
+
+    if (bits & WIFI_STA_IPV4_OBTAINED_BIT) {
+        sync_time();              // Relogio UTC via SNTP
+        mqtt_manager_init();
+        ensure_device_registered(); // Recupera UUID da NVS ou registra via MQTT
+        xTaskCreate(sensor_logic_task, "sensor_logic", 4096, NULL, 5, NULL);
+    }
+}
+
+// --- Padrao seguro ao serializar payload JSON (sem vazamento de heap) ---
+static void publicar_alerta_mqtt(const char *topico, const char *nivel, int val) {
+    cJSON *root = cJSON_CreateObject();
+    cJSON_AddStringToObject(root, "nivel", nivel);
+    cJSON_AddNumberToObject(root, "valor", val);
+    char *json_str = cJSON_PrintUnformatted(root);
+
+    if (json_str != NULL) {
+        mqtt_manager_publish(topico, json_str);
+        free(json_str); // Obrigatorio liberar buffer retornado pelo cJSON
+    }
+    cJSON_Delete(root);
+}
+\end{lstlisting}
+
+\subsection{Projeto Integrado II: Nó Agrícola CoAP (\texttt{libcoap})}
+
+Como contraponto prático ao modelo \textit{Broker}/TCP do MQTT, implementamos um nó de irrigação de borda utilizando o protocolo \textbf{CoAP sobre UDP} (porta \texttt{5683}) com o componente oficial \texttt{espressif/coap} (\texttt{libcoap 4.3.5}) \cite{rfc7252_coap,rfc7641_observe,rfc7959_block}. A separação de responsabilidades segue rigorosamente a organização modular em C:
+
+\begin{itemize}
+	\item \texttt{wifi\_module.h} / \texttt{wifi\_module.c}: configura o Wi-Fi em modo STA, trata reconexões automáticas no callback de eventos e exporta apenas \texttt{s\_wifi\_event\_group} e \texttt{s\_ip\_addr} via \texttt{extern}.
+	\item \texttt{coap\_server.h} / \texttt{coap\_server.c}: inclui \texttt{coap3/coap.h} na interface pública, protege o estado do nó (umidade do solo e estado da válvula no \texttt{GPIO 2}) com um \textbf{mutex} (\texttt{s\_state\_mutex}) e registra quatro recursos RESTful:
+	\begin{enumerate}
+		\item \texttt{/.well-known/core}: descoberta automática de recursos (RFC 6690), servida nativamente pela \texttt{libcoap} com os atributos \texttt{rt}, \texttt{if}, \texttt{ct} e a marcação \texttt{;obs}.
+		\item \texttt{GET /umidade}: retorna JSON enxuto (\texttt{\{"no":"coap\_v1", "u":48.0, "v":0, "seq":1\}}) e suporta \textbf{Observe} (RFC 7641), disparando notificações espontâneas (\texttt{coap\_resource\_\allowbreak notify\_observers}) somente quando a umidade varia $\ge 1{,}0\%$ ou a válvula muda de estado.
+		\item \texttt{GET} e \texttt{PUT /valvula}: consulta ou aciona a saída física \texttt{GPIO\_NUM\_2} aceitando os comandos \texttt{ABRIR}/\texttt{ON} e \texttt{FECHAR}/\texttt{OFF}, respondendo com código CoAP \texttt{2.04 Changed} (ou \texttt{4.00 Bad Request} para payload inválido).
+		\item \texttt{GET /relatorio}: entrega um relatório diagnóstico de $\approx 1{,}5\,\mathrm{KB}$ fragmentado automaticamente em blocos UDP via \textbf{Block2} (RFC 7959), exigindo \texttt{coap\_context\_\allowbreak set\_block\_mode(ctx, COAP\_BLOCK\_USE\_LIBCOAP)}.
+	\end{enumerate}
+\end{itemize}
+
+O Código~\ref{lst:coap-node} ilustra o tratamento de \texttt{PUT /valvula} com proteção por mutex, validação segura de comprimento (\texttt{strncmp} sem depender de terminador nulo no buffer UDP recebido), instrumentação de latência em microssegundos com \texttt{esp\_timer\_get\_time()} e o laço cooperativo \texttt{coap\_io\_process(ctx, 250)}. Na compilação real desse projeto, um detalhe de engenharia ilustra o papel do \texttt{idf.py menuconfig}: a opção \texttt{IP\_PKTINFO} da pilha \texttt{lwIP} precisa ser habilitada no \texttt{menuconfig} para eliminar avisos de \textit{socket} UDP da \texttt{libcoap}.
+
+\begin{lstlisting}[language=C, caption={Trecho do nó servidor CoAP em ESP-IDF: handler \texttt{PUT /valvula} com mutex, resposta CoAP \texttt{2.04} e registro de recursos \textit{Observe} e \textit{Block2}.}, label={lst:coap-node}]
+static void hnd_put_valvula(coap_resource_t *res, coap_session_t *sess,
+                            const coap_pdu_t *req, const coap_string_t *query,
+                            coap_pdu_t *resp) {
+    int64_t t0 = esp_timer_get_time();
+    size_t len = 0;
+    const uint8_t *data = NULL;
+    bool valido = false, novo_estado = false;
+
+    if (coap_get_data(req, &len, &data) && data != NULL) {
+        if ((len == 5 && strncmp((const char *)data, "ABRIR", 5) == 0) ||
+            (len == 2 && strncmp((const char *)data, "ON", 2) == 0)) {
+            novo_estado = true;  valido = true;
+        } else if ((len == 6 && strncmp((const char *)data, "FECHAR", 6) == 0) ||
+                   (len == 3 && strncmp((const char *)data, "OFF", 3) == 0)) {
+            novo_estado = false; valido = true;
+        }
+    }
+
+    if (valido) {
+        if (xSemaphoreTake(s_state_mutex, pdMS_TO_TICKS(50)) == pdTRUE) {
+            s_valvula_aberta = novo_estado;
+            xSemaphoreGive(s_state_mutex);
+        }
+        gpio_set_level(VALVE_GPIO, novo_estado ? 1 : 0);
+        coap_pdu_set_code(resp, COAP_RESPONSE_CODE_CHANGED); // 2.04 Changed
+        const char *ack = novo_estado ? "VALVULA_ABERTA" : "VALVULA_FECHADA";
+        coap_add_data(resp, strlen(ack), (const uint8_t *)ack);
+        if (s_res_umidade) coap_resource_notify_observers(s_res_umidade, NULL);
+    } else {
+        coap_pdu_set_code(resp, COAP_RESPONSE_CODE_BAD_REQUEST); // 4.00
+    }
+
+    int64_t dt_us = esp_timer_get_time() - t0;
+    ESP_LOGI(TAG_COAP, "PUT /valvula valido=%d estado=%d tempo=%lld us",
+             valido, novo_estado, (long long)dt_us);
+}
+
+// Registro dos recursos dentro de coap_server_task()
+coap_context_set_block_mode(ctx, COAP_BLOCK_USE_LIBCOAP);
+s_res_umidade = coap_resource_init(coap_make_str_const("umidade"),
+                                   COAP_RESOURCE_FLAGS_NOTIFY_CON);
+coap_register_request_handler(s_res_umidade, COAP_REQUEST_GET, hnd_get_umidade);
+coap_resource_set_get_observable(s_res_umidade, 1);
+coap_add_resource(ctx, s_res_umidade);
+\end{lstlisting}
+
+% ==============================================================================
+\section[Do Código C ao SO e ao Assembly RISC-V]{Da Interrupção no ESP32 ao Sistema Operacional e ao \textit{Assembly} RISC-V}
+\label{sec:ponte-so-riscv}
+% ==============================================================================
+
+Os mecanismos que acabamos de programar em C no ESP32 --- interrupções de borda em GPIO, temporizadores de hardware, filas bloqueantes e troca de contexto no FreeRTOS --- não são curiosidades restritas a microcontroladores: eles formam a base estrutural de sistemas operacionais completos como o Linux \cite{ostep,maziero_so,patterson_riscv,sweetman_mips}.
+
+Em primeiro lugar, a \textbf{assincronia por interrupções} escala diretamente do botão físico no \texttt{GPIO 5} para todo o sistema operacional. Quando um processo em modo usuário no Linux precisa ler um arquivo ou enviar um pacote de rede, ele não toca diretamente no hardware: executa uma instrução especial de interrupção de software (\texttt{ecall} na arquitetura \textbf{RISC-V}, ou \texttt{syscall} em x86-64), transferindo o controle ao \textit{kernel} da mesma forma que uma borda de subida desvia a CPU para a nossa \texttt{tratarBotaoISR()}. Em segundo lugar, a \textbf{multitarefa preemptiva} tanto do FreeRTOS quanto do Linux é movida por interrupções periódicas de um temporizador de hardware (o \textit{tick} de sistema): a cada milissegundo, o timer interrompe o código em execução, salva o estado dos registradores da CPU na pilha da tarefa atual, invoca o escalonador e restaura os registradores da próxima tarefa pronta. Por fim, o bloqueio em \texttt{xQueueReceive(..., portMAX\_DELAY)} segue o mesmo princípio de E/S não bloqueante de um disco ou placa de rede no Linux: enquanto o dado não chega, a tarefa sai da fila de prontos e consome zero ciclos até ser despertada por uma interrupção.
+
+Essa continuidade prepara o último degrau da nossa jornada. Ao longo deste capítulo, escrevemos operações bit a bit, ponteiros, desvios condicionais, chamadas de função, acessos a registradores e chamadas de sistema confiando no compilador GCC para gerar o binário final. No Capítulo~\ref{cap:riscv}, abriremos a caixa-preta do compilador e desceremos ao nível da arquitetura do conjunto de instruções (\textbf{ISA}) \textbf{RISC-V}, examinando diretamente os registradores, o acesso à memória (\textit{load/store}), a convenção de chamadas de função e a execução real de instruções em \textit{assembly}.
+
+% ==============================================================================
+\section{Lista de Exercícios}
+\label{sec:exercicios-cap5}
+% ==============================================================================
+
+\begin{enumerate}
+	\item Escreva expressões em C usando apenas operadores bit a bit para: (a) ligar o bit 4 de uma variável \texttt{uint8\_t flags}; (b) zerar o bit 7 sem alterar os demais bits; (c) inverter o bit 2; e (d) testar se o bit 5 vale \texttt{1}.
+	\item Explique por que uma variável incrementada dentro de uma ISR (\texttt{IRAM\_ATTR}) precisa do qualificador \texttt{volatile}, e o que pode acontecer quando o código é compilado com otimização (\texttt{-O2}) sem esse qualificador.
+	\item Qual é a diferença de escopo e de armazenamento entre declarar uma variável ou função como \texttt{static} em um arquivo \texttt{.c} e declará-la como \texttt{extern} em um arquivo \texttt{.h}?
+	\item No projeto de multiplexação de 3 displays de 7 segmentos (Código~\ref{lst:mux-7seg}), o que ocorre visualmente se aumentarmos o \texttt{delay(4)} para \texttt{delay(250)}? Qual a taxa de atualização aproximada (em Hz) com $4\,\mathrm{ms}$ por dígito?
+	\item Explique por que chamar \texttt{Serial.println()} ou \texttt{delay()} dentro de uma rotina de interrupção (ISR) no ESP32 pode disparar um \textit{Watchdog Reset} ou travar o microcontrolador.
+	\item No servidor web RGB (Código~\ref{lst:rgb-webserver}), por que passamos \texttt{cor.c\_str() + 1} para a função \texttt{sscanf()} e qual é a vantagem de declarar \texttt{HTML\_PAGINA} com \texttt{PROGMEM}?
+	\item No projeto do sensor LDR com NVS (Código~\ref{lst:ldr-nvs}), por que gravamos na memória Flash apenas a cada $10\,\mathrm{s}$ (usando \texttt{xTaskGetTickCount()}) em vez de chamar \texttt{nvs\_set\_i32()} e \texttt{nvs\_commit()} a cada iteração do laço?
+	\item Converta manualmente o valor decimal \texttt{59} para BCD (em hexadecimal e binário) e verifique o resultado aplicando as funções \texttt{dec\_para\_bcd()} e \texttt{bcd\_para\_dec()} do Código~\ref{lst:i2c-ds1307}. Por que o código aplica \texttt{\& 0x7F} ao byte de segundos lido do DS1307?
+	\item No detector de vazamento de gás (Figura~\ref{fig:arq-gas-freertos}), explique o papel de cada primitiva do FreeRTOS usada: \texttt{queue\_buzzer}, \texttt{queue\_mqtt}, \texttt{wifi\_event\_group} e \texttt{sem\_uuid\_received}. Por que \texttt{mq5\_sensor\_init()} e \texttt{buzzer\_control\_init()} são chamados \textit{antes} da espera pela conexão Wi-Fi?
+	\item Analise o trecho de publicação JSON do Código~\ref{lst:gas-freertos}: o que aconteceria após algumas horas de funcionamento contínuo caso o programador esquecesse de chamar \texttt{free(json\_str)} e \texttt{cJSON\_Delete(root)}?
+	\item No nó servidor CoAP (Código~\ref{lst:coap-node}), qual é a função do mutex \texttt{s\_state\_mutex}, por que o código compara o payload com \texttt{strncmp} conferindo \texttt{len} em vez de usar \texttt{strcmp}, e qual a diferença prática entre \texttt{GET /umidade} com \textit{Observe} e \textit{polling} periódico?
+	\item Estabeleça a correspondência técnica entre uma interrupção externa de GPIO no ESP32, uma \textit{syscall} (\texttt{ecall} em RISC-V) no Linux e o \textit{tick} de temporizador responsável pela multitarefa preemptiva.
+\end{enumerate}
