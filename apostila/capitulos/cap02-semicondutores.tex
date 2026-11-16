@@ -517,8 +517,11 @@ Chegou o momento de transformar a teoria em circuitos reais na bancada. Seguindo
 	\textbf{Objetivo didático:} Explorar o transistor bipolar na \textbf{região ativa}, a operação de uma \textbf{fonte de corrente constante} como carga ativa, o bloqueio de componente CC por capacitor eletrolítico e o dimensionamento térmico de resistores de potência.
 \end{fichaProjeto}
 
+\paragraph{Contexto real e por que montar este projeto.}
+A saída de fone (plugue P2) de um celular ou notebook entrega um sinal de áudio com amplitude pequena e capacidade de corrente muito baixa (algumas dezenas de miliwatts, dimensionados para fones de $32\,\Omega$). Se você ligar um alto-falante de $4\,\Omega$ ou $8\,\Omega$ diretamente nessa saída, o som sai quase inaudível e o estágio interno do celular pode superaquecer. Precisamos, portanto, de um circuito que receba a variação de tensão do áudio em alta impedância e entregue corrente elevada à bobina do alto-falante sem distorcer a forma de onda. Em termos práticos, este projeto tira o transistor da teoria de chave liga/desliga e coloca você frente a frente com a \textbf{região ativa} (amplificação contínua), além de exercitar o reaproveitamento consciente de componentes de potência de fontes ATX descartadas e o cuidado real com dissipação térmica.
+
 \paragraph{Fundamentação do circuito.}
-Este projeto reaproveita componentes clássicos encontrados em quase qualquer fonte ATX descartada de computador: dois transistores NPN de potência \textbf{MJE13007} (ou equivalentes D13007 / 13009) e um NPN de pequeno sinal \textbf{2SC945} (ou BC547 / 2N3904). O circuito opera em topologia \textbf{Classe A} em dois blocos integrados:
+Este projeto reaproveita componentes clássicos encontrados em quase qualquer fonte ATX descartada de computador: dois transistores NPN de potência \textbf{MJE13007} (ou equivalentes D13007 / 13009) e um NPN de pequeno sinal \textbf{2SC945} (ou BC547 / 2N3904). O circuito opera em topologia \textbf{Classe A} em três blocos integrados:
 \begin{enumerate}
 	\item \textbf{Estágio amplificador composto ($Q_1$ e $Q_2$):} o sinal de áudio entra pelo plugue P2, passa pelo potenciômetro de volume ($10\,\mathrm{k}\Omega$) e pelo capacitor de acoplamento $C_1$ ($470\,\mu\mathrm{F}$), que bloqueia qualquer tensão contínua vinda do celular/computador. O transistor $Q_1$ (2SC945) e o primeiro $Q_2$ (MJE13007) formam um par composto de alto ganho (arranjo tipo Darlington: emissor de $Q_1$ na base de $Q_2$, coletores unidos), polarizado por $R_1$ ($24\,\mathrm{k}\Omega$).
 	\item \textbf{Fonte de corrente constante ativa ($Q_3$, $D_1$, $D_2$, $R_3$, $R_4$):} em vez de usar um enorme resistor de carga no emissor de $Q_2$, utiliza-se o segundo MJE13007 ($Q_3$) configurado como fonte de corrente constante. Os dois diodos 1N4148 em série ($D_1, D_2$), polarizados por $R_2$ ($510\,\Omega$), fixam aproximadamente $1{,}4\,\mathrm{V}$ na base de $Q_3$. Descontando $V_{BE} \approx 0{,}7\,\mathrm{V}$, restam cerca de $0{,}7\,\mathrm{V}$ estáveis sobre o conjunto paralelo $R_3 \parallel R_4$ ($1\,\Omega \parallel 1\,\Omega = 0{,}5\,\Omega$), mantendo uma corrente de repouso constante na casa de $1\,\mathrm{A}$. O capacitor $C_2$ ($1000\,\mu\mathrm{F}$) desvia sinais alternados para o terra, e o resistor de potência $R_5$ ($1\,\Omega / 5\,\mathrm{W}$) estabiliza termicamente a corrente entre os estágios.
@@ -698,6 +701,9 @@ Este projeto reaproveita componentes clássicos encontrados em quase qualquer fo
 	\textbf{Objetivo didático:} Empregar o diodo Zener como referência de tensão e o transistor BJT em configuração \textbf{seguidor de emissor} como elemento de passagem, gerando uma linha de $5\,\mathrm{V}$ para alimentar os Projetos~2.4 e~2.5.
 \end{fichaProjeto}
 
+\paragraph{Contexto real e por que montar este projeto.}
+Na bancada, em sistemas automotivos ou em fontes chaveadas de roteadores e nobreaks, quase sempre dispomos de uma linha de $12\,\mathrm{V}$ CC, enquanto circuitos lógicos digitais e placas de desenvolvimento exigem $5\,\mathrm{V}$ estabilizados --- aplicar $12\,\mathrm{V}$ diretamente destrói um circuito integrado em milissegundos. Um divisor de tensão com dois resistores não resolve o problema: assim que conectamos uma carga que drena corrente variável, a tensão cai abruptamente (como vimos no Capítulo~\ref{cap:eletricidade}). Por outro lado, um diodo Zener sozinho de $500\,\mathrm{mW}$ suporta poucas dezenas de miliampères antes de queimar. O propósito prático deste projeto é resolver esse dilema combinando referência de tensão (Zener) com amplificação de corrente (transistor de passagem), construindo a própria fonte de $5\,\mathrm{V}$ que você usará para alimentar os Projetos~2.4, 2.5 e~2.6.
+
 \paragraph{Fundamentação do circuito.}
 No exemplo da Seção~\ref{sec:diodos}, vimos que um diodo Zener sozinho só alimenta pequenas correntes. Ao conectar a base de um transistor NPN de potência ($Q_1$) ao cátodo do Zener ($D_Z$), o transistor amplifica a capacidade de corrente pelo fator $\beta$, enquanto fixa a tensão de saída em:
 
@@ -788,6 +794,9 @@ Atenção crítica: o diodo Zener $D_Z$ é ligado \textbf{polarizado reversament
 	\textbf{Alimentação:} $5\,\mathrm{V}$ ou $12\,\mathrm{V}$ CC (compatível com a bobina do relé) \\
 	\textbf{Objetivo didático:} Integrar no mesmo circuito um transistor como \textbf{amplificador linear} (sinal fraco do microfone de eletreto) e outro como \textbf{chave saturada} acionando um relé com proteção por \textbf{diodo \textit{flyback}}.
 \end{fichaProjeto}
+
+\paragraph{Contexto real e por que montar este projeto.}
+Sensores do mundo real (microfones, células de carga, fotodiodos, termopares) raramente entregam sinais prontos para acionar uma carga pesada: um microfone de eletreto produz variações de apenas dezenas de milivolts, enquanto a bobina de um relé ou motor exige dezenas de miliampères sob tensão cheia. Na automação residencial e industrial, resolver essa distância entre ``sentir'' e ``atuar'' exige dividir o circuito em duas etapas: primeiro \textbf{condicionar e amplificar} o sinal fraco do sensor, depois \textbf{chavear} o atuador com segurança. Montar um interruptor acionado por palmas (\textit{clap switch}) coloca essa cadeia completa em funcionamento diante dos seus olhos --- e antecipa a arquitetura de estágios de potência que usaremos quando um pino de $3{,}3\,\mathrm{V}$ do ESP32 precisar acionar relés ou cargas externas.
 
 \paragraph{Fundamentação do circuito.}
 Um microfone de eletreto gera variações elétricas minúsculas (da ordem de dezenas de milivolts) quando capta uma palma. O resistor $R_1$ ($10\,\mathrm{k}\Omega$) polariza o JFET interno do eletreto, e $C_1$ ($100\,\mathrm{nF}$) acopla apenas o pulso sonoro à base de $Q_1$ (BC547/2N3904), polarizado em emissor comum por $R_2$ ($1\,\mathrm{M}\Omega$) e $R_3$ ($10\,\mathrm{k}\Omega$). O pulso amplificado atravessa $C_2$ ($10\,\mu\mathrm{F}$) e satura $Q_2$ (ou um estágio de temporização $R_4 C_3$), energizando a bobina do relé e acendendo o LED indicador por alguns segundos (ou enviando um pulso limpo para um estágio biestável como o Experimento~2.4B para manter a carga travada ligada/desligada!). O diodo $D_1$ (1N4007) em antiparalelo na bobina absorve o pico indutivo $V_L = L\frac{dI}{dt}$ no desligamento.
@@ -893,6 +902,9 @@ Atente à polaridade do microfone de eletreto: o terminal conectado à carcaça 
 	\textbf{Inspiração:} Clássico ``pisca-pisca'' das revistas dos anos 70/80 e análise passo a passo em \cite{eletronica_brothers_multivibrador}. \\
 	\textbf{Objetivo didático:} Compreender como dois transistores e dois capacitores criam um \textbf{oscilador de onda quadrada (\textit{clock})} e como trocar os capacitores por resistores de realimentação direta transforma o circuito em um \textbf{Flip-Flop Biestável}, a célula física elementar da memória digital!
 \end{fichaProjeto}
+
+\paragraph{Contexto real e por que montar este projeto.}
+Todo computador digital depende de duas engrenagens físicas invisíveis sem as quais nenhum programa executa: um \textbf{sinal de compasso periódico} (\textit{clock}) que coordena quando as operações avançam, e uma \textbf{célula de memória} capaz de guardar um bit (\texttt{0} ou \texttt{1}) mesmo depois que o pulso de comando desaparece. Antes de tratar \textit{clock} e memória como abstrações em blocos no Capítulo~\ref{cap:logica}, este projeto mostra que ambos nascem exatamente do mesmo par simétrico de transistores NPN: com acoplamento capacitivo cruzado (2.4A), o circuito nunca encontra repouso e gera uma onda quadrada contínua; trocando os dois capacitores por resistores de realimentação direta (2.4B), o circuito passa a travar em um de dois estados estáveis, formando sua primeira memória física de 1 bit.
 
 \paragraph{Parte A --- Análise experimental do Multivibrador Astável.}
 Para enxergar o circuito com total clareza didática \cite{eletronica_brothers_multivibrador}, monte-o em \textbf{duas etapas}:
@@ -1074,6 +1086,9 @@ Embora muitos chamem o pisca-pisca de ``flip-flop'', ele é na verdade um \textb
 	\textbf{Objetivo didático:} Construir portas lógicas reais apenas com transistores NPN e resistores, verificando na bancada a correspondência física entre \textbf{tensão elétrica} e \textbf{tabela-verdade booleana}.
 \end{fichaProjeto}
 
+\paragraph{Contexto real e por que montar este projeto.}
+Quem estuda computação costuma ver portas lógicas apenas como símbolos triangulares em slides, desconectados das leis de Ohm e Kirchhoff. Historicamente, porém, computadores inteiros --- inclusive o computador de orientação da missão Apollo (\textit{Apollo Guidance Computer}), construído com milhares de portas NOR --- nasceram da associação física de transistores operando como chaves. O objetivo prático deste projeto é abrir essa caixa-preta na bancada: montando uma porta NOR (transistores em paralelo) e uma porta NAND (transistores em série), você comprova no multímetro como um arranjo físico impõe uma tabela-verdade booleana e observa na prática efeitos reais ignorados pela álgebra ideal, como o acúmulo de tensão residual $V_{CE(\text{sat})}$ em chaves em série e o limite de \textit{fan-out}.
+
 \paragraph{Fundamentação do circuito.}
 Na família histórica \textbf{RTL} (\textit{Resistor-Transistor Logic}), a lógica nasce diretamente da geometria de ligação entre duas chaves transistorizadas (Figura~\ref{fig:proj-portas-discretas}):
 \begin{itemize}
@@ -1164,6 +1179,9 @@ Essa montagem evidencia também duas limitações reais da eletrônica discreta:
 	\textbf{Inspiração:} Atividade de laboratório da Analog Devices com CD4007 \cite{analog_devices_cd4007} e Seção~5.2 de \cite{hexsel_sistemas_digitais}. \\
 	\textbf{Objetivo didático:} Montar um \textbf{inversor CMOS real}, comprovar na bancada a lógica restauradora, medir sua \textbf{curva de transferência $V_{\text{out}} \times V_{\text{in}}$} e verificar o consumo estático quase nulo.
 \end{fichaProjeto}
+
+\paragraph{Contexto real e por que montar este projeto.}
+No Projeto~2.5, toda vez que a saída da porta RTL vai para nível lógico \texttt{0}, o resistor de coletor $R_C$ fica conduzindo corrente diretamente de $+5\,\mathrm{V}$ para o terra, dissipando calor mesmo quando o circuito não está trocando de estado. Para duas portas na protoboard, isso equivale a alguns miliwatts; multiplicado por milhões ou bilhões de transistores em um ESP32 ou processador RISC-V, o chip derreteria em segundos e esgotaria qualquer bateria. A tecnologia \textbf{CMOS} resolveu essa barreira substituindo o resistor de carga por um transistor PMOS complementar que abre justamente quando o NMOS fecha. Montar o inversor com o CI CD4007UB e levantar ponto a ponto sua curva $V_{\text{out}} \times V_{\text{in}}$ permite ver no multímetro por que a eletrônica digital moderna consome quase zero em repouso e regenera sinais contaminados por ruído.
 
 \paragraph{Fundamentação e pinagem do CD4007.}
 O circuito integrado \textbf{CD4007UB} (encapsulamento DIP-14) é uma joia pedagógica: ele expõe três pares complementares de transistores MOSFET (PMOS + NMOS) com terminais acessíveis externamente \cite{ti_cd4007_datasheet}. Além de já possuir um inversor completo pronto entre os pinos \textbf{6} (entrada) e \textbf{12} (saída), podemos conectar o par acessível nos pinos \textbf{1--5} e \textbf{13--14} para montar explicitamente o circuito da Figura~\ref{fig:cmos_not}:
