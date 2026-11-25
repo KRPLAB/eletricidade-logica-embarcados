@@ -330,6 +330,8 @@ A montagem experimental costuma passar por duas fases \cite{fonteatx_curso_eletr
 
 Na soldagem com ferro de $30\text{--}40\,\mathrm{W}$ ($320\,^\circ\mathrm{C}$ a $350\,^\circ\mathrm{C}$), aqueça simultaneamente a ilha e o terminal por $2$ a $3\,\mathrm{s}$, encoste o estanho ($60/40$ ou $63/37$) na junção aquecida, retire o estanho e depois o ferro. Uma boa solda tem formato cônico e brilho liso; aspecto opaco e quebradiço indica \textit{solda fria}.
 
+Um cuidado frequente ao ligar botões mecânicos em entradas CMOS ou pinos de microcontroladores na protoboard é não deixar a entrada desconectada quando a chave está aberta: um fio solto capta ruído elétrico da rede e oscila aleatoriamente. Para fixar o nível de repouso, associa-se um resistor de \textit{pull-up} (ao $+V_{CC}$) ou \textit{pull-down} (ao GND), geralmente de $10\,\mathrm{k}\Omega$ --- técnica detalhada com esquemático na Seção~\ref{subsec:pullup-pulldown} do Capítulo~\ref{cap:logica}.
+
 \paragraph{Exercícios rápidos da Seção~\ref{sec:bancada-componentes}.}
 \begin{enumerate}
 	\item Um circuito exige um resistor de $2{,}2\,\Omega$ capaz de dissipar $0{,}8\,\mathrm{W}$, mas você só dispõe de resistores de $1/4\,\mathrm{W}$. Que associação paralela simples resolve o problema com folga?
