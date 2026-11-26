@@ -1,7 +1,7 @@
 % apostila/capitulos/cap03-logica.tex
-% Capítulo 3: Portas Lógicas, Álgebra Booleana e Circuitos Combinacionais
+% Capítulo 3: Portas Lógicas e Circuitos Digitais
 
-\chapter[Lógica Digital e Circuitos Combinacionais]{Portas Lógicas, Álgebra Booleana e Circuitos Combinacionais}
+\chapter[Lógica Digital]{Portas Lógicas e Circuitos Digitais}
 \label{cap:logica}
 
 % ==============================================================================
@@ -11,24 +11,55 @@
 
 No final do Capítulo~\ref{cap:semicondutores}, vimos que um par complementar de transistores CMOS consegue manter a saída firme em $V_{DD}$ ou em GND, rejeitando pequenas variações de ruído na entrada. É essa propriedade que nos autoriza a abandonar, daqui para frente, as tensões contínuas e trabalhar apenas com dois símbolos: \texttt{0} e \texttt{1}, os \textbf{bits} (\textit{binary digits}).
 
-A escolha por apenas dois níveis não é capricho histórico. Em princípio, nada impediria um circuito de usar dez faixas de tensão distintas para representar diretamente os dígitos de $0$ a $9$. O problema aparece rápido no mundo físico: dividir $3{,}3\,\mathrm{V}$ em dez faixas deixaria menos de $0{,}3\,\mathrm{V}$ de margem para cada estado, tornando qualquer ruído térmico ou interferência eletromagnética fatal para a integridade dos dados. Com dois níveis bem afastados, cada transistor opera como chave aberta ou fechada, a margem de ruído é máxima e o hardware fica mais simples e barato \cite{hexsel_sistemas_digitais}.
+Usar apenas dois níveis elétricos resolve um limite físico direto. Dividir uma alimentação de $3{,}3\,\mathrm{V}$ em dez faixas de tensão para representar diretamente os dígitos de $0$ a $9$ deixaria menos de $0{,}3\,\mathrm{V}$ de folga para cada estado; qualquer ruído térmico ou interferência eletromagnética corromperia o dado. Com apenas dois níveis bem separados, cada transistor opera como chave aberta ou fechada, a margem de ruído é máxima e o circuito fica mais simples e confiável \cite{hexsel_sistemas_digitais}.
 
-Para representar quantidades maiores do que $1$ com um alfabeto de apenas dois símbolos, recorremos à mesma ideia da aritmética decimal: a \textbf{representação posicional}. Em uma base $b$ qualquer, um número natural escrito com $k$ dígitos $d_{k-1} d_{k-2} \dots d_1 d_0$ tem valor dado por \cite{hexsel_sistemas_digitais}:
+\subsection{Representação Posicional, Binário e Hexadecimal}
+
+Para representar quantidades maiores do que $1$ com dois símbolos, emprega-se a \textbf{representação posicional}. Em uma base $b$ qualquer, um número natural escrito com $k$ dígitos $d_{k-1} d_{k-2} \dots d_1 d_0$ tem valor dado por \cite{hexsel_sistemas_digitais}:
 
 \begin{equation}
 	N = \sum_{i=0}^{k-1} d_i \cdot b^i = d_{k-1} b^{k-1} + \dots + d_1 b^1 + d_0 b^0.
 	\label{eq:posicional}
 \end{equation}
 
-Na base decimal ($b = 10$), o alfabeto é $\{0, 1, \dots, 9\}$ e cada posição vale uma potência de dez. Na \textbf{base binária} ($b = 2$), o alfabeto é $\{0, 1\}$ e cada posição vale uma potência de dois ($1, 2, 4, 8, 16, \dots$). O bit mais à esquerda recebe o nome de \textbf{MSB} (\textit{Most Significant Bit}), por carregar o maior peso, enquanto o bit mais à direita é o \textbf{LSB} (\textit{Least Significant Bit}).
+Na base decimal ($b = 10$), o alfabeto é $\{0, 1, \dots, 9\}$ e cada posição vale uma potência de dez. Na \textbf{base binária} ($b = 2$), o alfabeto é $\{0, 1\}$ e cada posição vale uma potência de dois ($1, 2, 4, 8, 16, \dots$). O bit mais à esquerda recebe o nome de MSB (\textit{Most Significant Bit}), por carregar o maior peso, enquanto o bit mais à direita é o LSB (\textit{Least Significant Bit}).
 
-Escrever sequências longas de zeros e uns cansa a vista e favorece erros de leitura. Por isso, na programação de sistemas embarcados e em \textit{datasheets}, costuma-se agrupar os bits de quatro em quatro, usando a \textbf{base hexadecimal} ($b = 16$). Como $16 = 2^4$, cada dígito hexadecimal corresponde exatamente a um bloco de 4 bits (um \textit{nibble}), usando os dígitos $0\text{--}9$ seguidos das letras $\mathrm{A}\text{--}\mathrm{F}$ para os valores de $10$ a $15$. A base octal ($b = 8$, grupos de 3 bits) foi comum até meados da década de 1980, mas perdeu espaço porque palavras de $8, 16, 32$ e $64$ bits dividem-se de maneira limpa em grupos de quatro, não de três \cite{hexsel_sistemas_digitais}.
+Sequências longas de zeros e uns dificultam a leitura e favorecem erros de transcrição. Em sistemas embarcados e \textit{datasheets}, agrupam-se os bits de quatro em quatro usando a \textbf{base hexadecimal} ($b = 16$). Como $16 = 2^4$, cada dígito hexadecimal corresponde exatamente a um bloco de 4 bits (um \textit{nibble}), usando $0\text{--}9$ seguidos das letras $\mathrm{A}\text{--}\mathrm{F}$ para os valores de $10$ a $15$. A base octal ($b = 8$, grupos de 3 bits) perdeu espaço porque palavras de $8, 16, 32$ e $64$ bits dividem-se exatamente em grupos de quatro \cite{hexsel_sistemas_digitais}.
 
-\subsection{Conversões e o Código BCD}
+\begin{adendo}[title={\faMicrochip\ \ Onde o Hexadecimal Aparece na Prática}]
+	Ao programar o ESP32 (Capítulos~\ref{cap:esp32} e~\ref{cap:programacao}), a base hexadecimal surge em três situações rotineiras:
+	\begin{itemize}
+		\item \textbf{Endereços de registradores:} o registrador de saída dos pinos GPIO no ESP32 fica no endereço \texttt{0x3FF44004} (8 dígitos hexadecimais = palavra exata de 32 bits).
+		\item \textbf{Endereços de periféricos I2C:} sensores comerciais identificam-se por um byte em hexadecimal, como \texttt{0x76} (BME280) ou \texttt{0x3C} (display OLED SSD1306).
+		\item \textbf{Máscaras de bits em C/C++:} escrever \texttt{uint8\_t baixo = valor \& 0x0F;} isola os 4 bits menos significativos (\texttt{0000 1111}$_2$) sem contar zeros manualmente.
+	\end{itemize}
+\end{adendo}
 
-Converter um número de binário ou hexadecimal para decimal consiste em aplicar diretamente a Equação~\eqref{eq:posicional}. Para o caminho inverso (decimal para binário), o método mais direto é o das divisões sucessivas por $2$: anota-se o resto de cada divisão inteira até o quociente zerar, e lê-se a sequência de restos do último para o primeiro.
+\subsection{Conversões entre Bases}
 
-Há uma situação prática, porém, em que o binário puro dá trabalho extra: quando um circuito precisa exibir dígitos decimais em um visor numérico, como em relógios digitais, multímetros ou painéis de elevador. Nesse cenário, usa-se o código \textbf{BCD} (\textit{Binary-Coded Decimal}, padrão 8421), no qual \textbf{cada dígito decimal} (de $0$ a $9$) é codificado separadamente em 4 bits \cite{capuano2015eletronica}. A Tabela~\ref{tab:bases-bcd} compara decimal, binário, hexadecimal e BCD para os primeiros valores.
+Converter um número de binário ou hexadecimal para decimal consiste em aplicar diretamente a Equação~\eqref{eq:posicional}. Para converter de decimal para binário, divide-se o número sucessivamente por $2$, anotando os restos até o quociente zerar, e lê-se a sequência de restos do último para o primeiro. Entre binário e hexadecimal, não é preciso passar pelo decimal: basta separar o número binário em blocos de 4 bits da direita para a esquerda e substituir cada bloco pelo dígito hexadecimal correspondente.
+
+\begin{exemplo}
+	Represente o número decimal $29_{10}$ em binário puro, em hexadecimal e em código BCD 8421 (detalhado na subseção seguinte).
+
+	\solucao
+	Pelas divisões sucessivas por $2$:
+	\begin{align*}
+		29 \div 2 &= 14\ (\text{resto } 1), &
+		14 \div 2 &= 7\ (\text{resto } 0), &
+		7 \div 2  &= 3\ (\text{resto } 1), \\
+		3 \div 2  &= 1\ (\text{resto } 1), &
+		1 \div 2  &= 0\ (\text{resto } 1).
+	\end{align*}
+	Lendo os restos de trás para frente, temos $29_{10} = 11101_2$ (ou $0001\,1101_2$ em 8 bits).
+	Agrupando de 4 em 4 bits para hexadecimal: $0001_2 = 1_{16}$ e $1101_2 = \mathrm{D}_{16}$, logo $29_{10} = \texttt{0x1D}$.
+
+	Em BCD, codifica-se cada dígito decimal separadamente: $2 \to 0010$ e $9 \to 1001$, resultando em $0010\,1001_{\text{BCD}}$. Se você enviar $0001\,1101_2$ (binário puro) a dois circuitos decodificadores \texttt{CD4511}, o dígito da esquerda mostra ``1'' e o da direita apaga (pois \texttt{1101} é inválido em BCD); já enviando $0010\,1001_{\text{BCD}}$, os dois visores exibem diretamente ``29''.
+\end{exemplo}
+
+\subsection{Código BCD (8421)}
+
+Quando um circuito precisa exibir números decimais em visores de 7 segmentos --- como em relógios digitais, multímetros ou painéis de elevador --- converter binário puro de vários dígitos em decimal exige hardware aritmético extra. Nesse cenário, usa-se o código \textbf{BCD} (\textit{Binary-Coded Decimal}, padrão 8421), no qual cada dígito decimal (de $0$ a $9$) é codificado separadamente em 4 bits \cite{capuano2015eletronica}. A Tabela~\ref{tab:bases-bcd} compara decimal, binário, hexadecimal e BCD para os valores de $0$ a $15$.
 
 \begin{table}[ht]
 	\centering
@@ -51,45 +82,29 @@ Há uma situação prática, porém, em que o binário puro dá trabalho extra: 
 	\end{tabular}
 \end{table}
 
-Repare nas seis combinações de 4 bits que vão de \texttt{1010} a \texttt{1111}: elas são válidas em binário puro e em hexadecimal ($\mathrm{A}$ a $\mathrm{F}$), mas \textbf{não representam nenhum dígito válido em BCD}. Na Seção~\ref{sec:display-7seg}, vamos usar justamente essas seis combinações proibidas a nosso favor para encolher o circuito de um decodificador de display de 7 segmentos.
-
-\begin{exemplo}
-	Represente o número decimal $29_{10}$ em binário puro, em hexadecimal e em código BCD 8421.
-
-	\solucao
-	Pelas divisões sucessivas por $2$:
-	\begin{align*}
-		29 \div 2 &= 14\ (\text{resto } 1), &
-		14 \div 2 &= 7\ (\text{resto } 0), &
-		7 \div 2  &= 3\ (\text{resto } 1), \\
-		3 \div 2  &= 1\ (\text{resto } 1), &
-		1 \div 2  &= 0\ (\text{resto } 1).
-	\end{align*}
-	Lendo os restos de trás para frente, temos $29_{10} = 11101_2$ (ou $0001\,1101_2$ em 8 bits).
-	Agrupando de 4 em 4 bits para hexadecimal: $0001_2 = 1_{16}$ e $1101_2 = \mathrm{D}_{16}$, logo $29_{10} = \texttt{0x1D}$.
-
-	Em \textbf{BCD}, codificamos cada dígito decimal separadamente: $2 \to 0010$ e $9 \to 1001$, resultando em $0010\,1001_{\text{BCD}}$. Um deslize frequente é confundir BCD com binário puro: note que $0010\,1001_2$ valeria $41_{10}$ em binário comum, mas representa $29$ em BCD.
-\end{exemplo}
+\begin{adendo}[title={\faLightbulb\ \ Por que o CD4511 Exige BCD na Entrada}]
+	As seis combinações de 4 bits que vão de \texttt{1010} a \texttt{1111} são válidas em binário puro e em hexadecimal ($\mathrm{A}\text{--}\mathrm{F}$), mas não correspondem a nenhum dígito decimal em BCD. No Projeto da Seção~\ref{sec:display-7seg}, essas seis combinações viram condições \textit{don't care} (\texttt{X}) que encolhem drasticamente as equações do decodificador --- e, no chip comercial \texttt{CD4511}, aplicá-las na entrada apaga deliberadamente o display para sinalizar dado fora da faixa $0\text{--}9$.
+\end{adendo}
 
 % ==============================================================================
 \section{Álgebra Booleana}
 \label{sec:algebra-booleana}
 % ==============================================================================
 
-Formalizada por George Boole em meados do século XIX e aplicada a circuitos de chaveamento por Claude Shannon em 1938, a \textbf{Álgebra Booleana} é o sistema matemático que permite descrever, manipular e simplificar circuitos digitais antes de soldar um único fio \cite{hexsel_sistemas_digitais,capuano2015eletronica}.
+Formalizada por George Boole em meados do século XIX e aplicada a circuitos de chaveamento por Claude Shannon em 1938, a \textbf{Álgebra Booleana} permite descrever, manipular e simplificar circuitos digitais antes de montar qualquer componente na bancada \cite{hexsel_sistemas_digitais,capuano2015eletronica}.
 
 Uma variável booleana assume valores exclusivamente no conjunto $\mathbb{B} = \{0, 1\}$. Sobre esse conjunto definem-se três operações elementares:
 \begin{itemize}
-	\item \textbf{Complemento ou negação (NOT):} inverte o valor lógico. Escreve-se $\overline{A}$, $A'$ ou $\neg A$. Assim, $\overline{0} = 1$ e $\overline{1} = 0$.
-	\item \textbf{Produto lógico ou conjunção (AND):} denotado por $A \cdot B$, $AB$ ou $A \land B$. Resulta em $1$ somente quando todas as entradas valem $1$.
-	\item \textbf{Soma lógica ou disjunção (OR):} denotado por $A + B$ ou $A \lor B$. Resulta em $1$ sempre que pelo menos uma entrada vale $1$.
+	\item \textbf{Negação (NOT):} inverte o valor lógico. Escreve-se $\overline{A}$, $A'$ ou $\neg A$. Assim, $\overline{0} = 1$ e $\overline{1} = 0$.
+	\item \textbf{Produto lógico (AND):} denotado por $A \cdot B$, $AB$ ou $A \land B$. Resulta em $1$ somente quando todas as entradas valem $1$.
+	\item \textbf{Soma lógica (OR):} denotado por $A + B$ ou $A \lor B$. Resulta em $1$ sempre que pelo menos uma entrada vale $1$.
 \end{itemize}
 
 Na avaliação de expressões sem parênteses, a ordem de precedência é: primeiro NOT, depois AND e por último OR. Portanto, $\overline{A}B + C$ significa $((\overline{A}) \cdot B) + C$, e não $\overline{A \cdot (B + C)}$.
 
 \subsection{Postulados, Teoremas e Leis de De Morgan}
 
-A Tabela~\ref{tab:teoremas-boole} reúne as propriedades operacionais que fundamentam a manipulação algébrica de circuitos. Observe que cada linha traz duas colunas: a da direita é obtida a partir da esquerda trocando-se $+$ por $\cdot$ e $0$ por $1$ (e vice-versa). Essa simetria é o \textbf{Princípio da Dualidade}: se uma identidade booleana é verdadeira, sua dual também é \cite{hexsel_sistemas_digitais}.
+A Tabela~\ref{tab:teoremas-boole} reúne as propriedades operacionais que fundamentam a manipulação algébrica de circuitos. Em cada linha, a coluna da direita obtém-se da esquerda trocando $+$ por $\cdot$ e $0$ por $1$ (e vice-versa) --- propriedade conhecida como \textbf{Princípio da Dualidade} \cite{hexsel_sistemas_digitais}.
 
 \begin{table}[ht]
 	\centering
@@ -173,7 +188,7 @@ A forma canônica garante que \textit{toda} tabela-verdade tem pelo menos uma ex
 \label{sec:portas-logicas}
 % ==============================================================================
 
-Cada operador booleano tem uma contraparte física padronizada: a \textbf{porta lógica}. A Figura~\ref{fig:portas-logicas} reúne os símbolos distintos (padrão IEEE/ANSI, amplamente usados na literatura de eletrônica digital) e as equações das sete portas básicas: NOT, AND, OR, NAND, NOR, XOR (OU-Exclusivo) e XNOR (Coincidência). A Tabela~\ref{tab:portas-resumo} consolida o comportamento de todas as portas de duas entradas em um único quadro de consulta.
+Cada operador booleano tem uma contraparte física padronizada: a \textbf{porta lógica}. A Figura~\ref{fig:portas-logicas} reúne os símbolos distintos (padrão IEEE/ANSI, adotado nos esquemáticos deste capítulo) e as equações das sete portas básicas: NOT, AND, OR, NAND, NOR, XOR (OU-Exclusivo) e XNOR (Coincidência). A correspondência com a simbologia retangular europeia (IEC, com rótulos \texttt{\&}, \texttt{$\ge$1}, \texttt{1} e \texttt{=1}) foi apresentada na Tabela~\ref{tab:simb-logica} do Capítulo~\ref{cap:semicondutores} (na norma IEC, a porta XNOR usa o bloco \texttt{=1} com bolha inversora na saída). A Tabela~\ref{tab:portas-resumo} consolida o comportamento das portas de duas entradas.
 
 \begin{figure}[ht]
 	\centering
@@ -246,11 +261,11 @@ Cada operador booleano tem uma contraparte física padronizada: a \textbf{porta 
 	\end{tabular}
 \end{table}
 
-A porta \textbf{XOR} merece destaque à parte: ela devolve \texttt{1} quando as duas entradas são \textit{diferentes} ($A \oplus B = \overline{A}B + A\overline{B}$). Isso a torna o bloco natural de somadores binários, comparadores de bits e geradores de paridade. Sua complementar, a \textbf{XNOR}, devolve \texttt{1} quando as entradas são iguais, funcionando como detector de igualdade.
+A porta XOR devolve \texttt{1} quando as duas entradas são \textit{diferentes} ($A \oplus B = \overline{A}B + A\overline{B}$), sendo o bloco central de somadores binários, comparadores de bits e geradores de paridade. Sua complementar, a XNOR, devolve \texttt{1} quando as entradas são iguais, atuando como detector de igualdade.
 
 \subsection{Universalidade das Portas NAND e NOR}
 
-Um resultado clássico da lógica digital, e com impacto direto no custo dos chips, é que não precisamos fabricar todos os tipos de porta separadamente para implementar qualquer função booleana. Tanto a porta \textbf{NAND} quanto a porta \textbf{NOR} são \textbf{funcionalmente completas} (ou \textit{portas universais}): usando apenas portas NAND (ou apenas NOR), conseguimos reproduzir NOT, AND, OR e, por consequência, qualquer circuito digital \cite{hexsel_sistemas_digitais}.
+Tanto a porta \textbf{NAND} quanto a porta \textbf{NOR} são funcionalmente completas (\textit{portas universais}): usando apenas portas NAND (ou apenas NOR), reproduz-se NOT, AND, OR e qualquer circuito combinacional \cite{hexsel_sistemas_digitais}.
 
 Para ver isso com NAND, basta aplicar a idempotência e De Morgan:
 \begin{itemize}
@@ -259,7 +274,7 @@ Para ver isso com NAND, basta aplicar a idempotência e De Morgan:
 	\item \textbf{OR:} inverter cada entrada com uma NAND e alimentar uma terceira NAND dá $\overline{\overline{A} \cdot \overline{B}} = A + B$ (pela Lei de De Morgan).
 \end{itemize}
 
-A Figura~\ref{fig:nand-universal} mostra essas três equivalências. Lembre do Capítulo~\ref{cap:semicondutores}: em tecnologia CMOS, uma porta NAND ou NOR de duas entradas é inerentemente inversora e exige apenas \textbf{4 transistores} (dois PMOS e dois NMOS). Uma porta AND ou OR, por outro lado, precisa de \textbf{6 transistores} (uma NAND ou NOR seguida de um inversor na saída). Por esse motivo, tanto em projetos com circuitos integrados discretos (como o clássico CI \texttt{74HC00}, que traz quatro portas NAND em um encapsulamento DIP-14) quanto na síntese de chips modernos, prefere-se converter expressões para lógica NAND ou NOR sempre que possível.
+A Figura~\ref{fig:nand-universal} mostra essas três equivalências. Em tecnologia CMOS (Capítulo~\ref{cap:semicondutores}), uma porta NAND ou NOR de duas entradas é naturalmente inversora e usa apenas 4 transistores (dois PMOS e dois NMOS), enquanto uma AND ou OR exige 6 transistores (NAND/NOR seguida de um inversor). Por isso, tanto em montagens didáticas com o CI \texttt{74HC00} (quatro portas NAND em encapsulamento DIP-14) quanto na síntese de chips modernos, prefere-se converter funções para portas NAND ou NOR.
 
 \begin{figure}[ht]
 	\centering
@@ -299,6 +314,128 @@ A Figura~\ref{fig:nand-universal} mostra essas três equivalências. Lembre do C
 	\caption{Construção das operações básicas NOT, AND e OR empregando exclusivamente portas NAND.}
 	\label{fig:nand-universal}
 \end{figure}
+
+\subsection{Experimento 3.1: Portas NAND na Bancada com o CI \texttt{74HC00}}
+\label{subsec:exp-74hc00}
+
+No Projeto~2.5 (Seção~\ref{subsec:proj-portas-discretas} do Capítulo~\ref{cap:semicondutores}), montamos portas NOR e NAND discretas com dois transistores NPN e vimos o acúmulo da tensão $V_{CE(\text{sat})}$ na saída. Agora damos o salto para os circuitos integrados CMOS, testando na protoboard o CI \texttt{74HC00} (quatro portas NAND de 2 entradas em encapsulamento DIP-14) para validar na prática a universalidade da Figura~\ref{fig:nand-universal}.
+
+\begin{fichaProjeto}[title={\faMicrochip\ \ Experimento 3.1 --- Testando o CI \texttt{74HC00} e Montando uma Porta AND}]
+	\textbf{Alimentação:} $5\,\mathrm{V}$ CC (fonte do Projeto~2.3) \quad|\quad
+	\textbf{Materiais:} $1\times$ CI \texttt{74HC00} (DIP-14), $1\times$ capacitor cerâmico $100\,\mathrm{nF}$, $2\times$ botões \textit{push-button} NA, $2\times$ resistores $10\,\mathrm{k}\Omega$ (\textit{pull-down}), $1\times$ LED $5\,\mathrm{mm}$ + $1\times$ resistor $330\,\Omega$. \\
+	\textbf{Objetivo prático:} Ler a pinagem de um CI DIP-14 a partir do chanfro de referência, aplicar desacoplamento de alimentação, aterrar entradas CMOS não utilizadas e construir uma porta AND ligando duas NAND internas.
+\end{fichaProjeto}
+
+\begin{figure}[ht]
+	\centering
+	\resizebox{\textwidth}{!}{%
+	\begin{tikzpicture}[every node/.style={font=\footnotesize}]
+		% ===== (a) Pinagem DIP-14 do 74HC00 =====
+		\node[font=\small\bfseries, NavyBlue, align=center] at (3.1,6.15) {(a) Pinagem \texttt{74HC00}\\(vista superior)};
+
+		% Corpo do CI (mais largo para G1..G4 respirarem)
+		\draw[thick, fill=gray!14, rounded corners=2pt] (1.1,0.4) rectangle (5.1,5.25);
+		% Chanfro superior
+		\draw[thick, fill=white] (2.75,5.25) arc (180:360:0.35);
+		% Ponto do pino 1 (afastado do numero)
+		\fill[black] (2.05,4.98) circle (0.08);
+
+		% Pinos esquerda (1 a 7)
+		\foreach \p/\lbl/\y in {1/1A/4.75, 2/1B/4.08, 3/1Y/3.41, 4/2A/2.74, 5/2B/2.07, 6/2Y/1.40, 7/GND/0.73} {
+			\draw[thick] (0.7,\y) -- (1.1,\y);
+			\node[left, font=\scriptsize] at (0.65,\y) {\texttt{\lbl}};
+			\node[right, font=\tiny\bfseries] at (1.14,\y) {\p};
+		}
+		% Pinos direita (14 a 8)
+		\foreach \p/\lbl/\y in {14/$V_{CC}$/4.75, 13/4B/4.08, 12/4A/3.41, 11/4Y/2.74, 10/3B/2.07, 9/3A/1.40, 8/3Y/0.73} {
+			\draw[thick] (5.1,\y) -- (5.5,\y);
+			\node[right, font=\scriptsize] at (5.55,\y) {\lbl};
+			\node[left, font=\tiny\bfseries] at (5.06,\y) {\p};
+		}
+
+		% Blocos internos indicativos das 4 portas
+		\draw[NavyBlue, thick, rounded corners=1.5pt, fill=blue!8] (1.85,3.30) rectangle (2.95,4.78);
+		\node[NavyBlue, font=\tiny\bfseries, align=center] at (2.40,4.04) {G1\\NAND};
+		\draw[NavyBlue, thick, rounded corners=1.5pt, fill=blue!8] (1.85,1.28) rectangle (2.95,2.78);
+		\node[NavyBlue, font=\tiny\bfseries, align=center] at (2.40,2.03) {G2\\NAND};
+		\draw[gray!75!black, dashed, rounded corners=1.5pt, fill=gray!6] (3.25,2.62) rectangle (4.35,4.12);
+		\node[gray!60!black, font=\tiny\bfseries, align=center] at (3.80,3.37) {G4\\(livre)};
+		\draw[gray!75!black, dashed, rounded corners=1.5pt, fill=gray!6] (3.25,0.62) rectangle (4.35,2.12);
+		\node[gray!60!black, font=\tiny\bfseries, align=center] at (3.80,1.37) {G3\\(livre)};
+
+		% Desacoplamento 100 nF + nota de entradas livres (abaixo do CI)
+		\node[draw=orange!75!black, fill=orange!8, rounded corners=2pt, font=\scriptsize, align=left, text width=5.6cm] at (3.1,-1.05) {%
+			\textbf{Regra CMOS:} ligue $100\,\mathrm{nF}$ entre pino 14 ($+5\,\mathrm{V}$) e pino 7 (GND). Entradas não usadas (9, 10, 12, 13 --- e 4, 5 na Etapa 1) devem ir ao GND.
+		};
+
+		% ===== (b) Montagem de teste na protoboard =====
+		\begin{scope}[xshift=7.4cm]
+			\node[font=\small\bfseries, NavyBlue, align=center] at (5.2,6.15) {(b) Circuito de bancada\\(Etapa 1: NAND; Etapa 2: AND com G1+G2)};
+
+			% Barramento +5V e GND
+			\draw[thick, red!75!black] (0.0,5.20) -- (10.2,5.20) node[right, font=\scriptsize\bfseries]{$+5\,\mathrm{V}$};
+			\draw[thick, blue!75!black] (0.0,0.35) -- (10.2,0.35) node[right, font=\scriptsize\bfseries]{GND};
+
+			% Botao A + pull-down 10k
+			\draw[thick] (0.8,5.20) -- (0.8,4.60);
+			\draw[thick] (0.8,4.60) -- (1.15,4.20);
+			\draw[thick] (0.8,4.00) -- (0.8,3.10);
+			\node[left, font=\scriptsize\bfseries] at (0.72,4.35) {Botão $A$};
+			\draw[thick, fill=white] (0.65,2.20) rectangle (0.95,3.10);
+			\node[left, font=\tiny] at (0.60,2.65) {$10\,\mathrm{k}\Omega$};
+			\draw[thick] (0.8,2.20) -- (0.8,0.35);
+			\fill[black] (0.8,3.60) circle (0.06);
+			\draw[thick] (0.8,3.60) -- (4.0,3.60);
+			\node[above, font=\scriptsize] at (3.15,3.62) {pino 1 ($1A$)};
+
+			% Botao B + pull-down 10k
+			\draw[thick] (2.1,5.20) -- (2.1,4.60);
+			\draw[thick] (2.1,4.60) -- (2.45,4.20);
+			\draw[thick] (2.1,4.00) -- (2.1,2.00);
+			\node[right, font=\scriptsize\bfseries] at (2.38,4.35) {$B$};
+			\draw[thick, fill=white] (1.95,1.10) rectangle (2.25,2.00);
+			\node[left, font=\tiny] at (1.90,1.55) {$10\,\mathrm{k}\Omega$};
+			\draw[thick] (2.1,1.10) -- (2.1,0.35);
+			\fill[black] (2.1,2.60) circle (0.06);
+			\draw[thick] (2.1,2.60) -- (4.0,2.60);
+			\node[below, font=\scriptsize] at (3.15,2.56) {pino 2 ($1B$)};
+
+			% Bloco G1 (pinos 1,2 -> 3)
+			\draw[thick, fill=blue!10, draw=NavyBlue, rounded corners=2pt] (4.0,2.20) rectangle (5.6,4.00);
+			\node[NavyBlue, font=\footnotesize\bfseries, align=center] at (4.8,3.10) {G1\\NAND};
+			\draw[thick] (5.6,3.10) -- (6.85,3.10);
+			\node[above, font=\scriptsize] at (6.22,3.14) {pino 3};
+			\fill[black] (6.85,3.10) circle (0.06);
+
+			% Estagio G2 (Etapa 2 -> AND)
+			\draw[thick, dashed, teal!75!black] (6.85,3.10) -- (7.15,3.10) |- (7.45,3.50);
+			\draw[thick, dashed, teal!75!black] (7.15,3.10) |- (7.45,2.70);
+			\draw[thick, dashed, fill=teal!10, draw=teal!75!black, rounded corners=2pt] (7.45,2.20) rectangle (8.95,4.00);
+			\node[teal!75!black, font=\scriptsize\bfseries, align=center] at (8.20,3.10) {G2\\(4,5$\to$6)\\Etapa 2};
+
+			% Saida para LED + 330 ohm
+			\draw[thick] (8.95,3.10) -- (9.65,3.10) -- (9.65,2.65);
+			\draw[thick, fill=white] (9.50,1.75) rectangle (9.80,2.65);
+			\node[right, font=\tiny] at (9.85,2.20) {$330\,\Omega$};
+			\draw[thick] (9.65,1.75) -- (9.65,1.35);
+			\draw[thick, fill=red!65] (9.47,1.35) -- (9.83,1.35) -- (9.65,0.98) -- cycle;
+			\draw[thick] (9.47,0.98) -- (9.83,0.98);
+			\node[right, font=\tiny] at (9.85,1.16) {LED};
+			\draw[thick] (9.65,0.98) -- (9.65,0.35);
+
+			% Caixa explicativa bem abaixo do GND
+			\node[draw=teal!70!black, fill=teal!6, rounded corners=2pt, font=\scriptsize, align=left, text width=9.4cm] at (5.0,-1.05) {%
+				\textbf{Etapa 1 (NAND):} ligue $330\,\Omega$ + LED direto no pino 3 ($1Y$). O LED apaga apenas com $A = B = 1$.\\
+				\textbf{Etapa 2 (AND):} intercale G2 unindo os pinos 4 e 5 ao pino 3 e mova o LED para o pino 6 ($2Y$). O LED acende só com $A = B = 1$.
+			};
+		\end{scope}
+	\end{tikzpicture}%
+	}
+	\caption{Experimento~3.1: \textbf{(a)} pinagem DIP-14 do CI \texttt{74HC00} com capacitor de desacoplamento e \textbf{(b)} montagem de teste na protoboard como porta NAND (Etapa~1) e como porta AND usando duas NAND internas (Etapa~2).}
+	\label{fig:pinagem-74hc00}
+\end{figure}
+
+Com o multímetro em escala $20\,\mathrm{V}$ DC (ponta preta no pino 7), meça a saída da Etapa~1 (pino 3) nas quatro combinações de $(A, B)$: ao contrário do circuito RTL do Projeto~2.5 (em que $V_{OL}$ ficava em torno de $0{,}4\,\mathrm{V}$), a saída CMOS do \texttt{74HC00} desce a menos de $0{,}05\,\mathrm{V}$ no nível baixo e chega próximo de $5{,}0\,\mathrm{V}$ no nível alto sem carga. Repita a medição na Etapa~2 (pino 6) para comprovar na bancada a construção da porta AND da Figura~\ref{fig:nand-universal}b.
 
 \subsection{Entradas Reais na Bancada: Resistores de \textit{Pull-Up} e \textit{Pull-Down}}
 \label{subsec:pullup-pulldown}
@@ -345,20 +482,20 @@ Esse mesmo conceito reaparece diretamente no ESP32 (Capítulo~\ref{cap:esp32}), 
 
 Simplificar expressões booleanas na mão com os teoremas da Tabela~\ref{tab:teoremas-boole} funciona bem para duas ou três variáveis, mas fica rapidamente traiçoeiro a partir de quatro variáveis: é fácil deixar escapar uma absorção escondida ou gastar meia página de álgebra sem saber se a expressão já é mínima.
 
-O \textbf{Mapa de Karnaugh} (ou \textit{K-map}), proposto por Maurice Karnaugh em 1953, transforma a simplificação algébrica em um problema visual \cite{capuano2015eletronica,hexsel_sistemas_digitais}. O mapa nada mais é do que a tabela-verdade rearranjada em uma grade bidimensional, obedecendo a uma regra crítica: as etiquetas das linhas e colunas seguem o \textbf{Código de Gray} (\texttt{00, 01, 11, 10}), e \textbf{não} a contagem binária comum (\texttt{00, 01, 10, 11}).
+O \textbf{Mapa de Karnaugh} (ou \textit{K-map}), proposto por Maurice Karnaugh em 1953, transforma a simplificação algébrica em um problema visual \cite{capuano2015eletronica,hexsel_sistemas_digitais}. O mapa reorganiza a tabela-verdade em uma grade bidimensional, obedecendo a uma regra crítica: as etiquetas das linhas e colunas seguem o \textbf{Código de Gray} (\texttt{00, 01, 11, 10}), e não a contagem binária comum (\texttt{00, 01, 10, 11}).
 
-Por que essa troca entre \texttt{10} e \texttt{11} importa tanto? Porque no Código de Gray duas células vizinhas --- na horizontal, na vertical e também \textbf{entre bordas opostas} do mapa (como se o papel fosse dobrado em um cilindro ou toro) --- diferem em \textbf{exatamente uma variável}. Quando duas células vizinhas contêm \texttt{1}, essa única variável que muda de $0$ para $1$ é eliminada automaticamente pelo teorema $XY + X\overline{Y} = X$.
+No Código de Gray, duas células vizinhas --- na horizontal, na vertical e também entre bordas opostas do mapa (como se o papel fosse dobrado em cilindro ou toro) --- diferem em exatamente uma variável. Quando duas células vizinhas contêm \texttt{1}, essa única variável que muda de $0$ para $1$ é eliminada automaticamente pelo teorema $XY + X\overline{Y} = X$.
 
 \subsection{Regras Práticas de Agrupamento e Condições \textit{Don't Care}}
 
 Para obter uma expressão mínima na forma de Soma de Produtos (SoP) a partir de um mapa de Karnaugh de 3 ou 4 variáveis, siga este roteiro:
 \begin{enumerate}
-	\item Preencha o mapa transferindo os valores \texttt{1}, \texttt{0} e \texttt{X} (\textit{don't care}) diretamente da tabela-verdade. Confira duas vezes a ordem das colunas/linhas (\texttt{00, 01, 11, 10}) --- inverter as duas últimas colunas é o erro mais comum em provas e projetos!
-	\item Forme grupos retangulares contendo apenas células com \texttt{1} (ou \texttt{X}) cujo tamanho seja uma \textbf{potência de 2} ($1, 2, 4, 8$ ou $16$ células). Grupos de tamanho $3, 5, 6$ ou na diagonal não são válidos.
-	\item Faça cada grupo o \textbf{maior possível}: um grupo de $2$ células elimina $1$ variável; um grupo de $4$ elimina $2$; um grupo de $8$ elimina $3$.
+	\item Preencha o mapa transferindo os valores \texttt{1}, \texttt{0} e \texttt{X} (\textit{don't care}) diretamente da tabela-verdade. Confira duas vezes a ordem das colunas/linhas (\texttt{00, 01, 11, 10}) --- inverter as duas últimas colunas é o erro mais comum em provas e projetos.
+	\item Forme grupos retangulares contendo apenas células com \texttt{1} (ou \texttt{X}) cujo tamanho seja uma potência de 2 ($1, 2, 4, 8$ ou $16$ células). Grupos de tamanho $3, 5, 6$ ou na diagonal não são válidos.
+	\item Faça cada grupo o maior possível: um grupo de $2$ células elimina $1$ variável; um grupo de $4$ elimina $2$; um grupo de $8$ elimina $3$.
 	\item Todos os \texttt{1}s do mapa devem estar cobertos por pelo menos um grupo, e uma mesma célula com \texttt{1} pode participar de mais de um grupo se isso permitir ampliar outro agrupamento. Evite grupos redundantes (aqueles cujos \texttt{1}s já estão todos cobertos por outros grupos).
 	\item Trate as condições \textbf{\textit{don't care} (\texttt{X})} com pragmatismo: são combinações de entrada que nunca ocorrem no circuito real (como os códigos 10 a 15 em BCD) ou cuja saída não importa. Inclua um \texttt{X} no grupo \textit{somente} quando ele ajudar a formar um bloco maior; se um \texttt{X} sobrar isolado, simplesmente ignore-o (ele equivale a \texttt{0}).
-	\item Para cada grupo formado, escreva o termo produto mantendo apenas as variáveis que \textbf{não mudam de valor} dentro daquele bloco; por fim, some (OR) todos os termos.
+	\item Para cada grupo formado, escreva o termo produto mantendo apenas as variáveis que não mudam de valor dentro daquele bloco; por fim, some (OR) todos os termos.
 \end{enumerate}
 
 \begin{exemplo}
@@ -423,11 +560,11 @@ Para obter uma expressão mínima na forma de Soma de Produtos (SoP) a partir de
 \label{sec:combinacionais}
 % ==============================================================================
 
-Um \textbf{circuito lógico combinacional} é qualquer rede de portas lógicas sem laços de realimentação: em regime permanente, o valor das saídas depende \textit{exclusivamente} dos níveis presentes nas entradas naquele instante \cite{hexsel_sistemas_digitais}. Diferentemente do flip-flop biestável que montamos no Experimento~2.4B, circuitos combinacionais não possuem memória.
+Um \textbf{circuito lógico combinacional} é qualquer rede de portas lógicas sem laços de realimentação: em regime permanente, o valor das saídas depende \textit{exclusivamente} dos níveis presentes nas entradas naquele instante \cite{hexsel_sistemas_digitais}. Circuitos combinacionais não armazenam estado anterior, ao contrário do flip-flop biestável montado no Projeto~2.4B.
 
 Um cuidado herdado do Capítulo~\ref{cap:semicondutores}: embora a álgebra diga que a saída muda junto com a entrada, portas reais têm tempos de propagação $t_p$ diferentes conforme o número de estágios atravessados. Se dois caminhos de um mesmo sinal chegam a uma porta com atrasos distintos, podem surgir pulsos espúrios muito breves chamados \textit{hazards} (ou \textit{glitches}). Em sistemas digitais síncronos (controlados por \textit{clock}), esses transitórios são filtrados esperando-se o sinal estabilizar antes da borda de captura.
 
-A seguir, revisamos quatro blocos combinacionais que reaparecem em praticamente toda arquitetura de computador e microcontrolador.
+A seguir, estudamos três famílias combinacionais que reaparecem em toda arquitetura de computador e microcontrolador: somadores/subtratores, decodificadores e multiplexadores/demultiplexadores.
 
 \subsection{Meio-Somador, Somador Completo, Subtrator e \textit{Overflow}}
 
@@ -611,7 +748,7 @@ Um microcontrolador tem um número fixo e limitado de pinos. Em projetos embarca
 	\item \textbf{Demultiplexador (DEMUX — uma entrada, muitas saídas):} executa o papel inverso. Recebe um único sinal de entrada $E$ e o encaminha para uma dentre $2^n$ saídas conforme o código de seleção, funcionando como um decodificador habilitado pela entrada de dados. Em sistemas embarcados, usa-se DEMUX para gerar sinais de habilitação (\textit{chip select}) ou varrer múltiplos displays.
 \end{itemize}
 
-Em vez de tratar MUX e DEMUX apenas como caixas-pretas, vale enxergar como eles são montados com portas elementares. O caso mínimo é o \textbf{MUX $2:1$} e o \textbf{DEMUX $1:2$} (Figura~\ref{fig:mux-demux-interno}):
+Internamente, o \textbf{MUX $2:1$} e o \textbf{DEMUX $1:2$} resumem-se a poucas portas elementares (Figura~\ref{fig:mux-demux-interno}):
 \begin{equation}
 	Y_{\text{MUX}\,2:1} = \overline{S}\,D_0 + S\,D_1
 	\qquad \text{e} \qquad
@@ -748,15 +885,19 @@ Fatorando $S_1$ em evidência, obtemos $Y = \overline{S_1}(\overline{S_0}D_0 + S
 	\label{fig:mux-demux}
 \end{figure}
 
-\subsection{Circuitos Sequenciais: Latches, Flip-Flops e o Início das Memórias}
+% ==============================================================================
+\section{Circuitos Sequenciais e o Início da Memória}
+\label{sec:sequenciais}
 \label{subsec:sequenciais-barramentos}
+% ==============================================================================
 
-Até aqui, todas as redes de portas deste capítulo eram combinacionais: ao desligar ou alterar uma entrada, a saída mudava sem reter o passado. Para que um circuito \textit{lembre} um bit entre um instante e outro --- nascendo assim registradores e memórias RAM ---, precisamos introduzir \textbf{realimentação} (\textit{feedback}), levando as saídas de volta às entradas das portas lógicas \cite{hexsel_sistemas_digitais,games_programation_digital}.
+Todas as redes de portas da Seção~\ref{sec:combinacionais} são combinacionais: ao alterar uma entrada, a saída muda sem reter o passado. Para que um circuito \textit{armazene} um bit entre um instante e outro --- origem de registradores, contadores e memórias RAM ---, introduz-se \textbf{realimentação} (\textit{feedback}), ligando saídas de volta às entradas das portas lógicas \cite{hexsel_sistemas_digitais,games_programation_digital}.
 
-\paragraph{Do Latch SR ao Latch D (Memória Controlada de 1 Bit).}
-A Figura~\ref{fig:latch-sr-d}a mostra o \textbf{Latch SR} construído com duas portas NOR cruzadas --- a versão em portas lógicas do biestável a transistores montado no Experimento~2.4B. Quando $S=0$ e $R=0$, cada porta NOR age como um inversor mantendo o estado oposto da outra: o circuito \textbf{memoriza} o último bit gravado ($Q_{\text{ant}}$). Pulsar $S=1$ força $\overline{Q}=0$ e trava $Q=1$ (\textit{Set}); pulsar $R=1$ força $Q=0$ e $\overline{Q}=1$ (\textit{Reset}). A única restrição é evitar $S=R=1$ simultaneamente (estado proibido, pois força $Q = \overline{Q} = 0$ e gera corrida ao voltar para $00$).
+\subsection{Do Latch SR ao Flip-Flop D}
 
-Para eliminar o estado proibido e controlar exatamente \textit{quando} gravar, acrescentamos duas portas AND, um inversor e uma entrada de habilitação $E$ (\textit{Enable} ou \textit{Clock}), formando o \textbf{Latch D} (\textit{Data Latch}, Figura~\ref{fig:latch-sr-d}b). Enquanto $E = 0$, as entradas internas do SR ficam em $00$ e o bit armazenado permanece congelado, ignorando qualquer ruído em $D$. Quando $E = 1$, a saída $Q$ copia o valor de $D$. Acoplando dois latches D em série com relógios invertidos (\textit{Master--Slave}), obtém-se o \textbf{Flip-Flop D sensível à borda de subida do \textit{clock}}, unidade básica de quase todo registrador digital moderno.
+A Figura~\ref{fig:latch-sr-d}a mostra o \textbf{Latch SR} construído com duas portas NOR cruzadas. Essa topologia é a tradução direta, em portas lógicas, do biestável a transistores montado no Projeto~2.4B (Capítulo~\ref{cap:semicondutores}): lá, cada transistor NPN com seu resistor de coletor atuava como inversor e o coletor de um alimentava a base do outro; aqui, as duas portas NOR realizam o mesmo travamento cruzado, mas com níveis CMOS padronizados. Quando $S=0$ e $R=0$, cada porta NOR age como inversor mantendo o estado oposto da outra, de modo que o circuito memoriza o último bit gravado ($Q_{\text{ant}}$). Pulsar $S=1$ força $\overline{Q}=0$ e trava $Q=1$ (\textit{Set}); pulsar $R=1$ força $Q=0$ e $\overline{Q}=1$ (\textit{Reset}). A única restrição é evitar $S=R=1$ simultaneamente (estado proibido, pois força $Q = \overline{Q} = 0$ e produz condição de corrida ao retornar a $00$).
+
+Para eliminar o estado proibido e controlar \textit{quando} gravar, acrescentam-se duas portas AND, um inversor e uma entrada de habilitação $E$ (\textit{Enable} ou \textit{Clock}), formando o \textbf{Latch D} (\textit{Data Latch}, Figura~\ref{fig:latch-sr-d}b). Enquanto $E = 0$, as entradas internas do SR permanecem em $00$ e o bit armazenado fica congelado, ignorando variações em $D$. Quando $E = 1$, a saída $Q$ acompanha $D$. Acoplando dois latches D em série com sinais de relógio invertidos (\textit{Master--Slave}), obtém-se o \textbf{Flip-Flop D} sensível à borda de subida do \textit{clock}, célula fundamental dos registradores digitais modernos.
 
 \begin{figure}[ht]
 	\centering
@@ -818,7 +959,7 @@ Para eliminar o estado proibido e controlar exatamente \textit{quando} gravar, a
 	\label{fig:latch-sr-d}
 \end{figure}
 
-\paragraph{Do Latch D às Memórias, Barramentos e \textit{Shift Registers}.}
+\subsection{Registradores, Memória RAM Endereçável e \textit{Shift Registers}}
 Com o Latch D nas mãos, podemos enxergar como todos os blocos deste capítulo convergem na arquitetura de uma memória RAM ou de um banco de registradores (Figura~\ref{fig:memoria-ram-conceito}):
 \begin{enumerate}
 	\item \textbf{Registrador e Memória Endereçável:} agrupando 8 (ou 32) Latches/Flip-Flops D em paralelo sob o mesmo sinal de escrita, formamos uma \textbf{palavra de memória}. Empilhando várias palavras, um \textbf{Decodificador de Endereço} seleciona qual linha recebe o comando de escrita (\texttt{WE}) ou leitura (\texttt{RD}), enquanto \textbf{buffers de terceiro estado (\textit{High-Z})} garantem que apenas a palavra selecionada coloque seus bits no \textbf{barramento de dados} compartilhado.
@@ -1119,6 +1260,114 @@ Repetindo o procedimento dos mapas de Karnaugh para as demais saídas, chegamos 
 	\end{tabular}
 \end{table}
 
+\subsection{Passo 4: Montagem Física na Bancada com o CI \texttt{CD4511}}
+\label{subsec:montagem-cd4511}
+
+Montar as sete expressões da Tabela~\ref{tab:expressoes-7seg} com portas discretas exigiria cerca de dez circuitos integrados da série 74HC e dezenas de fios na protoboard. Na prática de bancada, o circuito inteiro já vem integrado em um único encapsulamento DIP-16: o \textbf{CD4511} (CMOS, para displays de cátodo comum, capaz de fornecer até $25\,\mathrm{mA}$ por segmento). A seguir, testamos o decodificador fisicamente na protoboard.
+
+\begin{fichaProjeto}[title={\faMicrochip\ \ Experimento 3.2 --- Decodificador BCD para 7 Segmentos com \texttt{CD4511}}]
+	\textbf{Alimentação:} $5\,\mathrm{V}$ CC (fonte do Projeto~2.3) \\
+	\textbf{Materiais:} $1\times$ CI \texttt{CD4511} (DIP-16), $1\times$ display de 7 segmentos cátodo comum, $7\times$ resistores $220\,\Omega$ ($1/4\,\mathrm{W}$), $4\times$ chaves DIP ou botões NA + $4\times$ resistores $10\,\mathrm{k}\Omega$ (\textit{pull-down}), $1\times$ capacitor cerâmico $100\,\mathrm{nF}$. \\
+	\textbf{Objetivo prático:} Montar o decodificador completo em protoboard, verificar os pinos de controle ($\overline{LT}$, $\overline{BI}$, $LE$) e conferir os dígitos decimais de $0$ a $9$ com o multímetro.
+\end{fichaProjeto}
+
+A Figura~\ref{fig:montagem-cd4511} apresenta a ligação completa dos 16 pinos do \texttt{CD4511}. Preste atenção aos três pinos auxiliares de controle: sem ligá-los corretamente, o display permanece apagado ou travado:
+\begin{itemize}
+	\item \textbf{Pino 3 ($\overline{LT}$ --- \textit{Lamp Test}):} ativo em baixo; ligue a $+5\,\mathrm{V}$ para operação normal (encostá-lo momentaneamente ao GND acende todos os sete segmentos, formando ``8'', útil para testar LEDs queimados).
+	\item \textbf{Pino 4 ($\overline{BI}$ --- \textit{Blanking Input}):} ativo em baixo; ligue a $+5\,\mathrm{V}$ para manter o visor aceso.
+	\item \textbf{Pino 5 ($LE$ --- \textit{Latch Enable}):} quando em \texttt{0} (GND), o chip acompanha as entradas $D, C, B, A$ em tempo real; quando vai a \texttt{1}, trava o último dígito exibido usando um latch interno.
+\end{itemize}
+
+\begin{figure}[ht]
+	\centering
+	\resizebox{\textwidth}{!}{%
+	\begin{tikzpicture}[every node/.style={font=\footnotesize}]
+		% Barramento +5V (topo) e GND (base)
+		\draw[thick, red!75!black] (0.0,6.35) -- (15.4,6.35) node[right, font=\scriptsize\bfseries]{$+5\,\mathrm{V}$};
+		\draw[thick, blue!75!black] (0.0,-0.45) -- (15.4,-0.45) node[right, font=\scriptsize\bfseries]{GND};
+
+		% ---- Bloco de 4 chaves BCD a esquerda ----
+		\draw[thick, fill=blue!6, draw=NavyBlue, rounded corners=2pt] (0.0,0.75) rectangle (2.6,5.55);
+		\node[NavyBlue, font=\scriptsize\bfseries, align=center] at (1.3,3.55) {Entradas BCD\\($0000\text{--}1001$)};
+		\node[font=\tiny, align=center] at (1.3,2.55) {4 chaves NA p/ $+5\,\mathrm{V}$\\+ $4\times 10\,\mathrm{k}\Omega$ \textit{pull-down}};
+		\draw[thick, red!75!black] (1.3,5.55) -- (1.3,6.35); \fill[red!75!black] (1.3,6.35) circle (0.06);
+		\draw[thick, blue!75!black] (1.3,0.75) -- (1.3,-0.45); \fill[blue!75!black] (1.3,-0.45) circle (0.06);
+
+		% Conexoes diretas sem cruzamento para B (pino 1), C (pino 2), D (pino 6), A (pino 7)
+		\draw[thick] (2.6,5.10) -- (4.7,5.10) node[midway, above, font=\scriptsize]{$B$ (peso 2)};
+		\draw[thick] (2.6,4.45) -- (4.7,4.45) node[midway, above, font=\scriptsize]{$C$ (peso 4)};
+		\draw[thick] (2.6,1.85) -- (4.7,1.85) node[midway, above, font=\scriptsize]{$D$ (peso 8)};
+		\draw[thick] (2.6,1.20) -- (4.7,1.20) node[midway, above, font=\scriptsize]{$A$ (peso 1)};
+
+		% Pinos de controle (3, 4 -> +5V; 5 -> GND) no vao central sem cruzamento
+		\draw[thick, red!75!black] (4.7,3.80) -- (3.85,3.80) node[left, font=\scriptsize\bfseries]{$+5\,\mathrm{V}$};
+		\draw[thick, red!75!black] (4.7,3.15) -- (3.85,3.15) node[left, font=\scriptsize\bfseries]{$+5\,\mathrm{V}$};
+		\draw[thick, blue!75!black] (4.7,2.50) -- (3.85,2.50) node[left, font=\scriptsize\bfseries]{GND};
+
+		% Pino 8 (VSS -> GND)
+		\draw[thick, blue!75!black] (4.7,0.55) -- (4.05,0.55) -- (4.05,-0.45);
+		\fill[blue!75!black] (4.05,-0.45) circle (0.06);
+
+		% ---- Corpo DIP-16 do CD4511 (mais largo para rotulo central respirar) ----
+		\draw[thick, fill=gray!14, rounded corners=2pt] (5.1,0.15) rectangle (9.1,5.75);
+		\draw[thick, fill=white] (6.75,5.75) arc (180:360:0.35);
+		\fill[black] (5.52,5.46) circle (0.08);
+		\node[font=\small\bfseries, NavyBlue] at (7.1,3.20) {CD4511};
+		\node[font=\scriptsize, gray!55!black] at (7.1,2.60) {DIP-16};
+
+		% Pinos esquerda (1 a 8)
+		\foreach \p/\lbl/\y in {1/B/5.10, 2/C/4.45, 3/{$\overline{\text{LT}}$}/3.80, 4/{$\overline{\text{BI}}$}/3.15, 5/LE/2.50, 6/D/1.85, 7/A/1.20, 8/{$V_{SS}$}/0.55} {
+			\draw[thick] (4.7,\y) -- (5.1,\y);
+			\node[right, font=\tiny\bfseries] at (5.13,\y) {\p};
+			\node[right, font=\scriptsize] at (5.45,\y) {\lbl};
+		}
+
+		% Pinos direita (16 a 9)
+		\foreach \p/\lbl/\y in {16/{$V_{DD}$}/5.10, 15/f/4.45, 14/g/3.80, 13/a/3.15, 12/b/2.50, 11/c/1.85, 10/d/1.20, 9/e/0.55} {
+			\draw[thick] (9.1,\y) -- (9.5,\y);
+			\node[left, font=\tiny\bfseries] at (9.07,\y) {\p};
+			\node[left, font=\scriptsize] at (8.65,\y) {\lbl};
+		}
+
+		% Pino 16 (VDD -> +5V) + Capacitor de desacoplamento 100 nF bem espacado acima
+		\draw[thick, red!75!black] (9.5,5.10) -- (10.0,5.10) -- (10.0,6.35);
+		\fill[red!75!black] (10.0,6.35) circle (0.06);
+		\draw[thick, orange!80!black] (10.0,5.85) -- (10.95,5.85) -- (10.95,5.60);
+		\draw[thick, orange!80!black] (10.70,5.60) -- (11.20,5.60);
+		\draw[thick, orange!80!black] (10.70,5.44) -- (11.20,5.44);
+		\draw[thick, orange!80!black] (10.95,5.44) -- (10.95,5.20);
+		\node[right, font=\scriptsize, orange!80!black] at (11.25,5.55) {$100\,\mathrm{nF}$ p/ GND};
+
+		% ---- Display de 7 segmentos (desenhado ANTES dos rotulos a..g para ficarem visiveis por cima) ----
+		\draw[thick, fill=red!6, draw=red!70!black, rounded corners=3pt] (12.45,0.20) rectangle (15.25,4.85);
+		\node[red!75!black, font=\scriptsize\bfseries, align=center] at (14.15,3.25) {Display\\7 Segmentos};
+		\node[font=\tiny, align=center] at (14.15,2.20) {Cátodo\\Comum};
+		\node[font=\tiny\bfseries, blue!75!black] at (13.85,0.45) {COM};
+		\draw[thick, blue!75!black] (13.85,0.20) -- (13.85,-0.45);
+		\fill[blue!75!black] (13.85,-0.45) circle (0.06);
+
+		% 7 trilhas de saida (f, g, a, b, c, d, e) com resistores de 220 ohm individuais
+		\foreach \seg/\y in {f/4.45, g/3.80, a/3.15, b/2.50, c/1.85, d/1.20, e/0.55} {
+			\draw[thick] (9.5,\y) -- (10.45,\y);
+			\draw[thick, fill=white] (10.45,\y-0.13) rectangle (11.45,\y+0.13);
+			\draw[thick] (11.45,\y) -- (12.45,\y);
+			\node[right, font=\scriptsize\bfseries, red!75!black] at (12.52,\y) {\seg};
+		}
+		\node[font=\scriptsize\bfseries, gray!45!black] at (10.95,0.02) {$7\times 220\,\Omega$};
+	\end{tikzpicture}%
+	}
+	\caption{Experimento~3.2: esquema completo de montagem do decodificador BCD para display de 7 segmentos com o CI \texttt{CD4511} (DIP-16), quatro chaves com \textit{pull-down}, capacitor de desacoplamento e sete resistores limitadores individuais de $220\,\Omega$.}
+	\label{fig:montagem-cd4511}
+\end{figure}
+
+\paragraph{Roteiro de verificação na bancada.}
+\begin{enumerate}
+	\item Com a fonte de $5\,\mathrm{V}$ ligada, encoste brevemente um fio do pino 3 ($\overline{LT}$) ao GND: todos os sete segmentos devem acender uniformemente formando o dígito ``8''. Retorne o pino 3 para $+5\,\mathrm{V}$.
+	\item Deixe todas as chaves abertas ($DCBA = \texttt{0000}$): o visor exibe ``0''. Com o multímetro (ponta preta no pino 8), meça antes dos resistores de $220\,\Omega$: os pinos $9, 10, 11, 12, 13$ e $15$ devem marcar cerca de $4{,}8\,\mathrm{V}$, enquanto o pino 14 (\textbf{g}) fica em $0\,\mathrm{V}$.
+	\item Feche as chaves $D$ e $A$ ($DCBA = \texttt{1001}$): o visor exibe ``9'' e o pino 9 (\textbf{e}) cai a $0\,\mathrm{V}$.
+	\item Teste uma entrada fora da faixa BCD, como $DCBA = \texttt{1010}$ ($10_{10}$): o \texttt{CD4511} apaga todos os segmentos automaticamente, confirmando o comportamento das combinações inválidas da Tabela~\ref{tab:bases-bcd}.
+\end{enumerate}
+
 \subsection{Estudo de Caso da Disciplina: Os Dígitos do CPF}
 
 Na atividade prática da disciplina \cite{proposta_atividade_cpf}, cada estudante recebeu o desafio de projetar um decodificador restrito aos dígitos únicos presentes em seu próprio CPF. Como estudo de caso, a Figura~\ref{fig:solucao-cpf} apresenta a resolução manuscrita original para o subconjunto formado pelos dígitos \textbf{0, 4, 6 e 9} \cite{solucao_atividade_cpf}.
@@ -1130,10 +1379,30 @@ Na atividade prática da disciplina \cite{proposta_atividade_cpf}, cada estudant
 	\label{fig:solucao-cpf}
 \end{figure}
 
-O ponto didático mais interessante dessa variação aparece na tabela-verdade reduzida: como o circuito só precisa responder corretamente para quatro entradas ($0, 4, 6$ e $9$), todos os outros doze códigos de 4 bits ($1, 2, 3, 5, 7, 8$ e $10\text{--}15$) passam a ser condições \textit{don't care}. Com isso, diversos segmentos passam a ter expressões idênticas e podem compartilhar exatamente o mesmo circuito físico --- note na Figura~\ref{fig:solucao-cpf} que o circuito do segmento \textbf{c} coincide com o de \textbf{f}, e o de \textbf{d} coincide com o de \textbf{a}, reduzindo drasticamente a contagem final de portas lógicas.
+A Tabela~\ref{tab:cpf-reduzida} mostra a tabela-verdade reduzida desse recorte: como o circuito só precisa responder às quatro entradas válidas ($0, 4, 6$ e $9$), todos os outros doze códigos de 4 bits ($1, 2, 3, 5, 7, 8$ e $10\text{--}15$) tornam-se condições \textit{don't care}. Comparando as colunas de saída linha a linha, verifica-se imediatamente que os segmentos \textbf{c} e \textbf{f} valem \texttt{1} nos quatro dígitos (podendo ser ligados diretamente em nível alto) e que as colunas \textbf{a} e \textbf{d} são idênticas (\texttt{1, 0, 1, 1}), compartilhando exatamente o mesmo circuito lógico --- o que reduz drasticamente o número final de portas na Figura~\ref{fig:solucao-cpf}.
+
+\begin{table}[ht]
+	\centering
+	\small
+	\renewcommand{\arraystretch}{1.15}
+	\caption{Tabela-verdade reduzida do estudo de caso (dígitos 0, 4, 6 e 9 do CPF), destacando a coincidência entre as colunas \textbf{a}/\textbf{d} e \textbf{c}/\textbf{f}.}
+	\label{tab:cpf-reduzida}
+	\begin{tabular}{c|cccc|ccccccc}
+		\toprule
+		\textbf{Dígito} & \textbf{D} & \textbf{C} & \textbf{B} & \textbf{A} & \textbf{a} & \textbf{b} & \textbf{c} & \textbf{d} & \textbf{e} & \textbf{f} & \textbf{g} \\
+		\midrule
+		0               & 0          & 0          & 0          & 0          & 1          & 1          & 1          & 1          & 1          & 1          & 0          \\
+		4               & 0          & 1          & 0          & 0          & 0          & 1          & 1          & 0          & 0          & 1          & 1          \\
+		6               & 0          & 1          & 1          & 0          & 1          & 0          & 1          & 1          & 1          & 1          & 1          \\
+		9               & 1          & 0          & 0          & 1          & 1          & 1          & 1          & 1          & 0          & 1          & 1          \\
+		\midrule
+		Demais 12 cód.  & \multicolumn{4}{c|}{(1, 2, 3, 5, 7, 8, 10--15)} & X          & X          & X          & X          & X          & X          & X          \\
+		\bottomrule
+	\end{tabular}
+\end{table}
 
 \begin{adendo}[title={\faPen\ \ Atividade Proposta ao Leitor}]
-	Para consolidar a técnica, parta da Tabela~\ref{tab:full_7seg}, desenhe no papel os mapas de Karnaugh 4$\times$4 dos segmentos \textbf{c, d, e, f} e \textbf{g}, extraia as expressões mínimas e confira seus resultados com a Tabela~\ref{tab:expressoes-7seg}. Como desafio extra, converta a expressão do segmento \textbf{e} ($e = \overline{C}\,\overline{A} + B\overline{A}$) para uma implementação usando exclusivamente portas \textbf{NAND} (aplicando dupla negação e De Morgan).
+	Parta da Tabela~\ref{tab:full_7seg}, desenhe os mapas de Karnaugh 4$\times$4 dos segmentos \textbf{c, d, e, f} e \textbf{g}, extraia as expressões mínimas e confira seus resultados com a Tabela~\ref{tab:expressoes-7seg}. Como exercício complementar, converta a expressão do segmento \textbf{e} ($e = \overline{C}\,\overline{A} + B\overline{A}$) para uma implementação usando exclusivamente portas NAND (aplicando dupla negação e De Morgan).
 \end{adendo}
 
 % ==============================================================================
@@ -1141,11 +1410,60 @@ O ponto didático mais interessante dessa variação aparece na tabela-verdade r
 \label{sec:fechamento-parte1}
 % ==============================================================================
 
-Com o decodificador de 7 segmentos, encerramos a Parte~I deste compêndio. Saímos da física das cargas e da Lei de Ohm (Capítulo~\ref{cap:eletricidade}), passamos pela dopagem do silício, transistores BJT e chaves complementares CMOS na bancada (Capítulo~\ref{cap:semicondutores}) e chegamos à síntese de circuitos digitais a partir de equações booleanas (Capítulo~\ref{cap:logica}).
+Com o decodificador de 7 segmentos, encerramos a Parte~I deste compêndio. Saímos da física das cargas e da Lei de Ohm (Capítulo~\ref{cap:eletricidade}), passamos pela dopagem do silício, transistores BJT e chaves complementares CMOS na bancada (Capítulo~\ref{cap:semicondutores}) e chegamos à síntese de circuitos combinacionais e sequenciais (Capítulo~\ref{cap:logica}).
 
-Fica clara, porém, uma limitação prática da lógica fixa: se amanhã quisermos que o circuito exiba letras hexadecimais no display, leia um sensor de luminosidade, filtre ruídos e envie o resultado pela rede Wi-Fi, teríamos de redesenhar mapas, comprar novos CIs e refazer toda a placa de fenolite. A saída encontrada pela arquitetura de computadores foi reunir os próprios blocos estudados aqui --- somadores e comparadores formando uma ULA, flip-flops formando um banco de registradores, decodificadores selecionando instruções na memória e barramentos interligando periféricos --- em um processador cuja operação é reconfigurada em software por meio de um conjunto de instruções (\textbf{ISA}).
+A lógica fixa tem, contudo, um limite prático imediato: se o mesmo projeto precisar exibir letras hexadecimais, ler um sensor de luminosidade, filtrar ruídos e enviar o resultado por Wi-Fi, seria necessário redesenhar mapas, comprar novos CIs e refazer toda a placa de fenolite. A arquitetura de computadores contorna essa rigidez reunindo os próprios blocos construídos na Parte~I --- somadores e comparadores formando uma ULA, flip-flops formando registradores e memórias, decodificadores selecionando instruções e barramentos interligando periféricos --- em um processador reconfigurável por software via conjunto de instruções (\textbf{ISA}), conforme resume a Figura~\ref{fig:ponte-parte1-riscv}.
 
-Na família \textbf{ESP32} da Espressif, essa ponte entre a lógica digital clássica e a arquitetura moderna de computadores aparece de forma explícita: enquanto o ESP32 original adotou núcleos proprietários Xtensa, a geração atual (\textbf{ESP32-C3, ESP32-C6, ESP32-H2 e ESP32-P4}) migrou para a arquitetura aberta \textbf{RISC-V} de 32 bits, e mesmo modelos híbridos como o ESP32-S3 trazem um coprocessador de ultrabaixo consumo baseado em RISC-V \cite{espressif_esp32c3_trm}. É esse ecossistema de sistemas embarcados, IoT e arquitetura interna do ESP32 que abrimos na Parte~II, no Capítulo~\ref{cap:esp32}.
+\begin{figure}[H]
+	\centering
+	\resizebox{\textwidth}{!}{%
+	\begin{tikzpicture}[
+		>=Stealth,
+		blk/.style={draw=#1!75!black, fill=#1!10, thick, rounded corners=3pt, minimum height=1.25cm, align=center, font=\scriptsize},
+		every node/.style={font=\scriptsize}
+	]
+		% Camada 1: Transistores
+		\node[blk=orange, text width=2.6cm] (tr) at (0,2.2) {\textbf{Transistores}\\BJT, MOSFET\\e CMOS \textit{(Cap.~2)}};
+
+		% Camada 2: Portas Logicas
+		\node[blk=blue, text width=2.5cm] (pl) at (3.7,2.2) {\textbf{Portas Lógicas}\\NOT, NAND, NOR, XOR\\\textit{(Cap.~3, §~3.3)}};
+
+		% Ramo superior: Combinacionais -> ULA
+		\node[blk=teal, text width=2.7cm] (comb) at (7.5,3.35) {\textbf{Combinacionais}\\Somador/Sub., MUX,\\Decodificador};
+		\node[blk=teal, text width=2.1cm] (ula) at (11.1,3.35) {\textbf{ULA}\\Aritmética e\\Lógica};
+
+		% Ramo inferior: Sequenciais -> Registradores / RAM
+		\node[blk=purple, text width=2.7cm] (seq) at (7.5,1.05) {\textbf{Sequenciais}\\Latch SR $\to$ Latch D\\$\to$ Flip-Flop D};
+		\node[blk=purple, text width=2.1cm] (mem) at (11.1,1.05) {\textbf{Registradores}\\e Memória\\RAM};
+
+		% Bloco Final: Processador RISC-V / ESP32
+		\node[blk=NavyBlue, fill=blue!16, minimum height=3.55cm, text width=2.85cm] (cpu) at (14.8,2.2) {%
+			\textbf{Processador}\\[2pt]
+			\textbf{RISC-V / ESP32}\\[4pt]
+			ISA 32 bits +\\
+			Periféricos + Wi-Fi\\[4pt]
+			\textit{(Cap.~4 e Cap.~5)}
+		};
+
+		% Setas de fluxo
+		\draw[thick, ->] (tr.east) -- (pl.west);
+		\draw[thick, ->] (pl.east) -- ++(0.35,0) |- (comb.west);
+		\draw[thick, ->] (pl.east) -- ++(0.35,0) |- (seq.west);
+		\draw[thick, ->] (comb.east) -- (ula.west);
+		\draw[thick, ->] (seq.east) -- (mem.west);
+		\draw[thick, ->] (ula.east) -- (cpu.west |- ula.east);
+		\draw[thick, ->] (mem.east) -- (cpu.west |- mem.east);
+
+		% Seta superior de controle por software
+		\node[draw=red!70!black, fill=red!6, rounded corners=2pt, font=\scriptsize\bfseries, text=red!75!black] (sw) at (14.8,4.75) {Software C/C++ (Cap.~5)};
+		\draw[thick, dashed, red!75!black, ->] (sw.south) -- (cpu.north);
+	\end{tikzpicture}%
+	}
+	\caption{Ponte estrutural da Parte~I para a Parte~II: dos transistores e portas lógicas aos blocos combinacionais (ULA) e sequenciais (registradores/RAM) que compõem o núcleo RISC-V do ESP32.}
+	\label{fig:ponte-parte1-riscv}
+\end{figure}
+
+Na família \textbf{ESP32} da Espressif, essa transição da lógica digital clássica para a arquitetura de computadores aparece de forma explícita: enquanto o ESP32 original adotou núcleos proprietários Xtensa, a geração atual (\textbf{ESP32-C3, ESP32-C6, ESP32-H2 e ESP32-P4}) migrou para a arquitetura aberta \textbf{RISC-V} de 32 bits, e modelos híbridos como o ESP32-S3 incluem um coprocessador de ultrabaixo consumo baseado em RISC-V \cite{espressif_esp32c3_trm}. É esse ecossistema de sistemas embarcados, IoT e arquitetura interna do ESP32 que abrimos na Parte~II, no Capítulo~\ref{cap:esp32}.
 
 % ==============================================================================
 \section{Lista de Exercícios}
