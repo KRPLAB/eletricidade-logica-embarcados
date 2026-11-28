@@ -13,26 +13,26 @@ Um \textbf{sistema embarcado} é um sistema computacional dedicado a uma funçã
 
 Na literatura de sistemas operacionais \cite{maziero_so}, essa exigência divide os sistemas de tempo real em duas categorias. Nos sistemas \textbf{\textit{Hard Real-Time}}, perder um prazo equivale a uma falha catastrófica: um airbag que infla meio segundo atrasado ou um controlador industrial que fecha uma válvula fora da janela de segurança falhou por completo, mesmo que o cálculo lógico estivesse exato. Já nos sistemas \textbf{\textit{Soft Real-Time}}, atrasos eventuais degradam a qualidade do serviço, mas não comprometem a integridade física do sistema (como um atraso breve no envio de telemetria climática ou em um fluxo de áudio). Em ambos os casos, quando o firmware cresce além de um laço único, recorre-se a um \textbf{RTOS} (\textit{Real-Time Operating System}, como o FreeRTOS), que assume os dois papéis clássicos de um sistema operacional: \textit{abstrair} o hardware por meio de drivers uniformes e \textit{gerenciar} o compartilhamento de CPU e memória entre tarefas concorrentes \cite{maziero_so,freertos_docs}.
 
-Enquanto um computador pessoal busca desempenho genérico para rodar qualquer aplicativo, um projeto embarcado é governado por restrições de custo, espaço em placa, confiabilidade contínua e consumo de energia. Essa engenharia das limitações explica a diferença prática entre dois tipos de chips frequentemente confundidos:
+Enquanto um computador pessoal busca desempenho genérico para rodar qualquer aplicativo, um projeto embarcado é governado por restrições de custo, espaço em placa, confiabilidade contínua e consumo de energia. Essas restrições explicam a diferença prática entre dois tipos de chips:
 
 \begin{itemize}
 	\item \textbf{Microprocessador (MPU):} contém basicamente os núcleos de processamento, caches e controladores de barramento; memória RAM principal, armazenamento e quase todos os periféricos ficam fora do chip, em placas mais complexas (como em PCs ou no Raspberry Pi).
 	\item \textbf{Microcontrolador (MCU):} integra no mesmo pedaço de silício a CPU, memória de programa (Flash/ROM), memória de dados (SRAM) e um conjunto de periféricos de entrada e saída (GPIOs, temporizadores, conversores ADC e interfaces seriais) \cite{almeida_embarcados,ppt_iot_microcontroladores}.
 \end{itemize}
 
-Essa integração monolítica barateia a fabricação, encurta as trilhas elétricas e derruba o consumo de energia. A contrapartida são recursos bem menores: em vez de gigabytes de RAM, trabalhamos com algumas centenas de kilobytes, o que exige atenção direta ao uso de memória e aos detalhes do hardware.
+Essa integração monolítica barateia a fabricação, encurta as trilhas elétricas e reduz o consumo de energia. A contrapartida são recursos menores: em vez de gigabytes de RAM, trabalhamos com algumas centenas de kilobytes, o que exige atenção direta ao uso de memória e aos detalhes do hardware.
 
 \subsection{Da Comunicação M2M à Internet das Coisas (IoT)}
 
-A \textbf{Internet das Coisas} (\textit{Internet of Things}, IoT) marca a transição de uma Internet voltada apenas a pessoas para uma infraestrutura massiva de comunicação máquina a máquina (\textbf{M2M}) integrada a serviços e interfaces humanas \cite{oliveira_redes_iot_2026}. Embora o termo só tenha sido cunhado em 1999 por Kevin Ashton ao propor etiquetas RFID para rastrear estoques na Procter \& Gamble, a ideia remonta a experimentos pioneiros como a máquina de refrigerantes conectada à ARPANET na Universidade Carnegie Mellon em 1982 (consultada via comando \texttt{finger}) e o conceito de computação ubíqua de Mark Weiser em 1991 \cite{oliveira_redes_iot_2026}. Hoje essa escala é concreta: levantamentos de mercado apontam dezenas de bilhões de dispositivos conectados no mundo --- com previsão próxima de 39 bilhões até 2030 --- e mais de 53,7 milhões de conexões IoT ativas no Brasil registradas pela Anatel em 2025, distribuídas entre agronegócio, indústria, cidades inteligentes, saúde e automação residencial \cite{claro_iot_2026,oliveira_redes_iot_2026}.
+A \textbf{Internet das Coisas} (\textit{Internet of Things}, IoT) marca a transição de uma Internet voltada apenas a pessoas para uma infraestrutura massiva de comunicação máquina a máquina (M2M) integrada a serviços e interfaces humanas \cite{oliveira_redes_iot_2026}. Embora o termo só tenha sido cunhado em 1999 por Kevin Ashton ao propor etiquetas RFID para rastrear estoques na Procter \& Gamble, a ideia remonta à máquina de refrigerantes conectada à ARPANET na Universidade Carnegie Mellon em 1982 (consultada via comando \texttt{finger}) e ao conceito de computação ubíqua de Mark Weiser em 1991 \cite{oliveira_redes_iot_2026}. Em 2025, a Anatel registrava mais de 53,7 milhões de conexões IoT ativas no Brasil, e projeções de mercado estimam cerca de 39 bilhões de dispositivos conectados no mundo até 2030, distribuídos entre agronegócio, indústria, cidades inteligentes, saúde e automação residencial \cite{claro_iot_2026,oliveira_redes_iot_2026}.
 
-Em campo, um nó IoT é um dispositivo restrito (\textit{constrained device}, conforme classificado pela RFC 7228 \cite{rfc7228_constrained}), equipado com \textbf{sensores} (que convertem grandezas físicas em sinais elétricos) e \textbf{atuadores} (que convertem comandos de rede em ação física, como relés, válvulas e motores). Colocar um microcontrolador na rede impõe quatro restrições permanentes de projeto \cite{oliveira_redes_iot_2026}:
+Em campo, um nó IoT é um dispositivo restrito (\textit{constrained device}, RFC 7228 \cite{rfc7228_constrained}), equipado com sensores (que convertem grandezas físicas em sinais elétricos) e atuadores (que convertem comandos em ação física, como relés, válvulas e motores). Conectar um microcontrolador à rede impõe quatro restrições permanentes de projeto \cite{oliveira_redes_iot_2026}:
 
 \begin{itemize}
-	\item \textbf{Orçamento energético e ciclos de trabalho:} rádios sem fio consomem picos de centenas de miliampères na transmissão; nós alimentados por bateria ou \textit{energy harvesting} precisam passar quase todo o tempo em sono profundo (\textit{deep sleep}).
-	\item \textbf{Memória limitada e fragmentação:} alocar e liberar blocos dinâmicos desordenadamente pode fragmentar os poucos kilobytes de SRAM até causar travamento. Por isso, firmwares embarcados privilegiam alocação estática ou blocos de tamanho fixo.
-	\item \textbf{Largura de banda e carga útil (\textit{payload}):} enlaces sem fio leves possuem MTU reduzido e taxas baixas; sempre que possível, usam-se payloads enxutos ou formatos binários compactos como \textbf{CBOR} (\textit{Concise Binary Object Representation}) e \textbf{SenML}, além de protocolos de cabeçalho mínimo.
-	\item \textbf{Segurança e atualização remota (OTA):} um nó exposto à rede precisa de criptografia acelerada por hardware (TLS/DTLS, AES, SHA), \textit{Secure Boot} e suporte a atualizações \textbf{OTA} (\textit{Over-The-Air}), pois sensores instalados em campo raramente podem ser recolhidos para gravação via cabo USB.
+	\item \textbf{Orçamento energético:} rádios sem fio consomem picos de centenas de miliampères na transmissão; nós alimentados por bateria ou \textit{energy harvesting} passam a maior parte do tempo em sono profundo (\textit{deep sleep}).
+	\item \textbf{Memória limitada e fragmentação:} alocar e liberar blocos dinâmicos desordenadamente pode fragmentar os poucos kilobytes de SRAM até causar travamento. Firmwares embarcados privilegiam alocação estática ou blocos de tamanho fixo.
+	\item \textbf{Largura de banda e \textit{payload}:} enlaces sem fio leves possuem MTU reduzido e taxas baixas; usam-se payloads enxutos ou formatos binários compactos como CBOR (\textit{Concise Binary Object Representation}) e SenML, com protocolos de cabeçalho mínimo.
+	\item \textbf{Segurança e atualização remota (OTA):} um nó exposto à rede requer criptografia acelerada por hardware (TLS/DTLS, AES, SHA), \textit{Secure Boot} e atualizações OTA (\textit{Over-The-Air}), pois sensores em campo raramente podem ser recolhidos para gravação via USB.
 \end{itemize}
 
 % ==============================================================================
@@ -135,9 +135,18 @@ A Tabela~\ref{tab:protocolos-iot} sintetiza os critérios de escolha entre esses
 \label{sec:esp32-arquitetura}
 % ==============================================================================
 
-Lançado originalmente pela Espressif Systems como sucessor do ESP8266, o \textbf{ESP32} popularizou os \textit{Systems-on-Chip} (SoCs) de baixo custo com conectividade Wi-Fi e Bluetooth integrada \cite{eletrogate_intro_esp32,espressif_esp32_trm}. Em vez de ser um único modelo fixo, o nome ESP32 hoje designa uma família inteira de microcontroladores que compartilham o mesmo ecossistema de software (\textbf{ESP-IDF}), mas diferem nos núcleos de CPU e nos rádios disponíveis.
+\begin{adendo}[title={\faBookOpen\ \ O que você precisa lembrar dos Capítulos 2 e 3}]
+	A arquitetura interna de um microcontrolador reutiliza diretamente os blocos construídos na Parte~I:
+	\begin{itemize}
+		\item \textbf{Registradores e memória:} cada registrador da CPU ou de um periférico é um conjunto de 32 Flip-Flops D em paralelo (Seção~\ref{sec:sequenciais}) acessado por um endereço hexadecimal (Seção~\ref{sec:sistemas-numeracao}).
+		\item \textbf{Barramentos e matrizes:} a seleção de qual memória ou periférico responde no barramento usa decodificadores, multiplexadores e buffers de alta impedância (Seções~\ref{sec:combinacionais} e~\ref{sec:sequenciais}).
+		\item \textbf{Limites elétricos:} as saídas digitais são estágios CMOS de $3{,}3\,\mathrm{V}$; acionar cargas de maior corrente exige transistores BJT ou MOSFET externos (Capítulo~\ref{cap:semicondutores}).
+	\end{itemize}
+\end{adendo}
 
-Um ponto central para este compêndio é a guinada arquitetural da Espressif rumo ao \textbf{RISC-V}. O ESP32 clássico (e as linhas S2/S3) utiliza núcleos proprietários \textbf{Xtensa LX6/LX7} licenciados da Cadence. Já as séries recentes (\textbf{ESP32-C3, ESP32-C6, ESP32-H2 e ESP32-P4}) adotam núcleos de 32 bits baseados na arquitetura aberta \textbf{RISC-V} (tipicamente extensões \texttt{RV32IMC} ou \texttt{RV32IMAC}), reduzindo custos de licenciamento, padronizando a cadeia de ferramentas (\textit{toolchain} GCC/LLVM) e abrindo o caminho para o estudo direto de \textit{assembly} RISC-V que faremos no Capítulo~\ref{cap:riscv} \cite{espressif_esp32c3_trm}. Mesmo no ESP32-S3, o coprocessador de ultrabaixo consumo (ULP) já é um núcleo RISC-V. A Tabela~\ref{tab:familia-esp32} compara os modelos mais comuns em laboratório.
+Lançado pela Espressif Systems como sucessor do ESP8266, o \textbf{ESP32} é um \textit{System-on-Chip} (SoC) de baixo custo que reúne processador, memórias, rádio Wi-Fi/Bluetooth e periféricos digitais e analógicos em um único invólucro \cite{eletrogate_intro_esp32,espressif_esp32_trm}. O nome ESP32 designa hoje uma família de chips que compartilham o mesmo framework de software (ESP-IDF), variando nos núcleos de CPU e nos rádios integrados.
+
+Enquanto o ESP32 clássico (e as linhas S2/S3) utiliza núcleos proprietários \textbf{Xtensa LX6/LX7} licenciados da Cadence, as séries mais recentes (ESP32-C3, ESP32-C6, ESP32-H2 e ESP32-P4) adotam núcleos de 32 bits baseados na arquitetura aberta \textbf{RISC-V} (extensões \texttt{RV32IMC} ou \texttt{RV32IMAC}), o que reduz custos de licenciamento, padroniza a \textit{toolchain} GCC/LLVM e conecta diretamente este capítulo ao estudo de \textit{assembly} RISC-V no Capítulo~\ref{cap:riscv} \cite{espressif_esp32c3_trm}. No ESP32-S3, o coprocessador de ultrabaixo consumo (ULP) também utiliza núcleo RISC-V. A Tabela~\ref{tab:familia-esp32} compara os modelos mais comuns em laboratório.
 
 \begin{table}[ht]
 	\centering
@@ -157,9 +166,9 @@ Um ponto central para este compêndio é a guinada arquitetural da Espressif rum
 	\end{tabularx}
 \end{table}
 
-\subsection{Diagrama de Blocos e Organização de Memória}
+\subsection{Diagrama de Blocos, Modelo Harvard Modificado e Mapa de Memória}
 
-Independentemente de o núcleo principal ser Xtensa ou RISC-V, a organização interna dos SoCs da família ESP32 segue o padrão de blocos mostrado na Figura~\ref{fig:arq-esp32}: os núcleos de CPU conversam com memórias, rádios e periféricos através de barramentos internos de 32 bits (herdeiros diretos dos barramentos e decodificadores estudados no Capítulo~\ref{cap:logica}), enquanto uma matriz interna de chaveamento digital conecta os periféricos aos pinos físicos do encapsulamento.
+Diferentemente de microcontroladores de 8 bits de núcleo único (como o ATmega328 do Arduino Uno), o ESP32 clássico e o ESP32-S3 integram \textbf{dois núcleos de 32 bits} (Core~0 / \texttt{PRO\_CPU} e Core~1 / \texttt{APP\_CPU}), cada qual com seu próprio banco de registradores e capacidade de executar um fluxo de instruções simultâneo. Todos os blocos do chip (CPUs, memórias, controlador DMA, rádios e periféricos) comunicam-se por meio de uma matriz interna de barramentos de 32 bits (Figura~\ref{fig:arq-esp32}), operando sob a mesma lógica de decodificadores e multiplexadores estudada no Capítulo~\ref{cap:logica}.
 
 \begin{figure}[ht]
 	\centering
@@ -172,7 +181,7 @@ Independentemente de o núcleo principal ser Xtensa ou RISC-V, a organização i
 		% Bloco CPU
 		\draw[thick, rounded corners=2pt, fill=blue!12, draw=NavyBlue] (0.2,4.55) rectangle (4.8,6.15);
 		\node[font=\footnotesize\bfseries, NavyBlue] at (2.5,5.72) {Núcleo(s) CPU 32 bits};
-		\node at (2.5,5.02) {Xtensa ou RISC-V\\+ Coprocessador ULP};
+		\node at (2.5,5.02) {Xtensa (Core 0 / Core 1)\\ou RISC-V + Coproc. ULP};
 
 		% Bloco Memoria Interna
 		\draw[thick, rounded corners=2pt, fill=teal!12, draw=teal!70!black] (5.2,4.55) rectangle (10.0,6.15);
@@ -186,7 +195,7 @@ Independentemente de o núcleo principal ser Xtensa ou RISC-V, a organização i
 
 		% Barramento de Sistema
 		\draw[thick, fill=gray!25, draw=black] (0.2,3.15) rectangle (14.8,3.9);
-		\node[font=\footnotesize\bfseries] at (7.5,3.52) {Barramento de Sistema / Matriz de Interconexão (32 bits) + DMA};
+		\node[font=\footnotesize\bfseries] at (7.5,3.52) {Matriz de Barramentos (32 bits --- Instruções + Dados) + DMA};
 
 		% Conexoes superiores ao barramento
 		\draw[<->, thick] (2.5,4.55) -- (2.5,3.9);
@@ -201,7 +210,7 @@ Independentemente de o núcleo principal ser Xtensa ou RISC-V, a organização i
 		% Perifericos Digitais e Analogicos
 		\draw[thick, rounded corners=2pt, fill=green!12, draw=green!50!black] (4.05,1.05) rectangle (9.75,2.55);
 		\node[font=\footnotesize\bfseries, green!50!black] at (6.9,2.15) {Periféricos Integrados};
-		\node at (6.9,1.5) {ADC (12b), LEDC (PWM), Timers\\UART, I$^2$C, SPI, Watchdog};
+		\node at (6.9,1.5) {ADC (12b), DAC (8b), LEDC (PWM)\\Timers, UART, I$^2$C, SPI, WDT};
 
 		% Matriz de GPIO
 		\draw[thick, rounded corners=2pt, fill=purple!10, draw=purple!70!black] (10.2,1.05) rectangle (14.8,2.55);
@@ -218,44 +227,67 @@ Independentemente de o núcleo principal ser Xtensa ou RISC-V, a organização i
 		\draw[->, thick, purple!70!black] (12.5,1.05) -- (12.5,-0.05) node[below, font=\footnotesize\bfseries]{Pinos físicos (3,3\,V)};
 	\end{tikzpicture}%
 	}
-	\caption{Visão simplificada em blocos da arquitetura interna de um SoC da família ESP32.}
+	\caption{Visão em blocos da arquitetura interna de um SoC da família ESP32.}
 	\label{fig:arq-esp32}
 \end{figure}
 
-Compreender onde o código e os dados residem evita bugs difíceis de depurar:
-\begin{itemize}
-	\item \textbf{ROM interna:} gravada de fábrica, abriga o \textit{bootloader} primário que inicializa o chip e carrega o programa da Flash (ou coloca o chip em modo de gravação via UART/USB quando o pino de boot é pressionado).
-	\item \textbf{Memória Flash externa (normalmente $4\,\mathrm{MB}$ a $16\,\mathrm{MB}$ via QSPI):} armazena o binário do firmware, a tabela de partições e a partição \textbf{NVS} (\textit{Non-Volatile Storage}), usada para salvar configurações (como credenciais Wi-Fi ou leituras de sensores) que sobrevivem ao desligamento da energia. O código na Flash é executado com auxílio de \textit{cache} interno.
-	\item \textbf{SRAM interna (IRAM e DRAM):} memória volátil de acesso ultrarrápido. A parte \textbf{DRAM} guarda variáveis globais, pilha (\textit{stack}) das tarefas e \textit{heap}; a parte \textbf{IRAM} (\textit{Instruction RAM}) guarda trechos críticos que não podem esperar leituras da Flash, motivo pelo qual rotinas de interrupção (ISRs) no ESP32 levam o atributo \texttt{IRAM\_ATTR} \cite{espressif_idf_docs}.
-	\item \textbf{Memória RTC e modos de energia:} uma pequena SRAM alimentada pelo domínio de baixa energia (RTC) preserva variáveis durante o modo \textbf{\textit{deep sleep}}, no qual CPU principal, SRAM comum e rádio Wi-Fi são desligados, derrubando o consumo de dezenas de miliampères para poucos microampères.
-\end{itemize}
+Internamente, o ESP32 segue um \textbf{modelo de Harvard modificado}: a CPU dispõe de barramentos separados para buscar instruções e acessar dados simultaneamente (aumentando a vazão de execução), mas ambos os barramentos enxergam um espaço de endereçamento unificado de 32 bits \cite{espressif_esp32_trm}. Saber em qual região de memória cada código ou variável reside explica diretamente comportamentos de firmware --- por exemplo, por que funções de interrupção exigem \texttt{IRAM\_ATTR} (o barramento da Flash externa fica bloqueado durante operações de escrita na NVS) ou por que variáveis comuns são perdidas ao entrar em \textit{deep sleep}. A Tabela~\ref{tab:mapa-memoria-esp32} resume as cinco regiões principais no ESP32 clássico.
+
+\begin{table}[ht]
+	\centering
+	\footnotesize
+	\renewcommand{\arraystretch}{1.2}
+	\caption{Mapa funcional das principais regiões de memória no ESP32 clássico \cite{espressif_esp32_trm,espressif_idf_docs}.}
+	\label{tab:mapa-memoria-esp32}
+	\begin{tabularx}{\textwidth}{lcl>{\raggedright\arraybackslash}X}
+		\toprule
+		\textbf{Região} & \textbf{Tamanho típico} & \textbf{Volatilidade} & \textbf{O que armazena e uso prático} \\
+		\midrule
+		ROM interna & $448\,\mathrm{KB}$ & Não volátil (fábrica) & \textit{Bootloader} primário e rotinas de partida/gravação serial \\
+		Flash externa (QSPI) & $4\,\mathrm{MB}$ a $16\,\mathrm{MB}$ & Não volátil & Código do firmware (executado via cache), partições, páginas HTML (\texttt{const}) e NVS \\
+		IRAM (\textit{Instruction RAM}) & $\sim 128\,\mathrm{KB}$ & Volátil & Trechos críticos e rotinas de interrupção (\texttt{IRAM\_ATTR}) executados sem acessar a Flash \\
+		DRAM (\textit{Data RAM}) & $\sim 320\,\mathrm{KB}$ & Volátil & Variáveis globais/estáticas, pilhas (\textit{stacks}) das tarefas FreeRTOS e \textit{heap} \\
+		RTC SRAM & $16\,\mathrm{KB}$ ($8+8\,\mathrm{KB}$) & Mantida em \textit{deep sleep} & Variáveis marcadas com \texttt{RTC\_DATA\_ATTR} e código do coprocessador ULP \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
 
 % ==============================================================================
 \section{Periféricos, Matriz de GPIO e Interfaces de Comunicação}
 \label{sec:esp32-perifericos}
 % ==============================================================================
 
-Um dos recursos mais engenhosos do ESP32 é a \textbf{Matriz de GPIO} (\textit{GPIO Matrix}), uma grande rede interna de multiplexadores e demultiplexadores digitais que permite redirecionar quase qualquer periférico (UART, I$^2$C, SPI, PWM) para praticamente qualquer pino GPIO livre \cite{espressif_esp32_trm}. Quando o sinal precisa de frequência muito alta (como SPI acima de $40\,\mathrm{MHz}$), é possível contornar a matriz e usar os pinos nativos do \textbf{IO MUX} para reduzir atrasos de propagação.
+A \textbf{Matriz de GPIO} (\textit{GPIO Matrix}) é uma rede interna de multiplexadores e demultiplexadores digitais (Seção~\ref{sec:combinacionais}) que roteia quase qualquer periférico (UART, I$^2$C, SPI, PWM) para quase qualquer pino GPIO disponível \cite{espressif_esp32_trm}. Quando um sinal exige frequência elevada (como SPI acima de $40\,\mathrm{MHz}$), utiliza-se o caminho direto do \textbf{IO MUX}, que contorna a matriz e reduz o atraso de propagação.
 
-\subsection{Limites Elétricos e Pinos com Restrições}
+\subsection{Limites Elétricos, Pinos com Restrições e Exemplo Mínimo de GPIO}
 
-Na bancada, a maioria dos problemas iniciais com ESP32 vem de ignorar peculiaridades elétricas e de inicialização de pinos específicos \cite{espressif_esp32_trm,eletrogate_intro_esp32}:
+Na bancada, a maioria dos problemas iniciais com ESP32 decorre de limites elétricos e funções especiais de inicialização de pinos específicos \cite{espressif_esp32_trm,eletrogate_intro_esp32}:
 
 \begin{itemize}
-	\item \textbf{Nível lógico de $3{,}3\,\mathrm{V}$ e limite de corrente:} como calculado no Capítulo~\ref{cap:eletricidade}, os pinos operam em $3{,}3\,\mathrm{V}$ (não são tolerantes a $5\,\mathrm{V}$!) e suportam no máximo $40\,\mathrm{mA}$ absolutos (recomenda-se projetar para até $12\text{--}20\,\mathrm{mA}$ por pino). Cargas maiores exigem transistores, MOSFETs ou relés (Capítulo~\ref{cap:semicondutores}).
-	\item \textbf{Pinos exclusivos da Flash SPI (ESP32 clássico: \texttt{GPIO 6} a \texttt{GPIO 11}):} já estão conectados internamente à memória Flash externa; utilizá-los no seu circuito trava o microcontrolador imediatamente.
-	\item \textbf{Pinos somente de entrada (ESP32 clássico: \texttt{GPIO 34, 35, 36 e 39}):} excelentes para leitura analógica de sensores, mas \textbf{não possuem estágio de saída nem resistores internos de \textit{pull-up} ou \textit{pull-down}}. Se conectar um botão a um deles, você precisa colocar um resistor externo (Seção~\ref{subsec:pullup-pulldown}).
-	\item \textbf{Pinos de \textit{strapping} (ex.: \texttt{GPIO 0, 2, 12, 15} no ESP32 clássico; \texttt{GPIO 2, 8, 9} no ESP32-C3):} são lidos pela ROM durante o \textit{reset} para decidir o modo de boot (execução normal ou gravação serial) e a tensão da Flash. Evite ligar periféricos que forcem níveis fixos nesses pinos durante a partida.
+	\item \textbf{Nível lógico de $3{,}3\,\mathrm{V}$ e limite de corrente:} os pinos operam em $3{,}3\,\mathrm{V}$ (não toleram $5\,\mathrm{V}$) e suportam no máximo $40\,\mathrm{mA}$ absolutos (projete para $12\text{--}20\,\mathrm{mA}$ por pino). Cargas maiores exigem transistores, MOSFETs ou relés (Capítulo~\ref{cap:semicondutores}).
+	\item \textbf{Pinos da Flash SPI (ESP32 clássico: \texttt{GPIO 6} a \texttt{11}):} conectados internamente à memória Flash externa; utilizá-los no circuito trava o microcontrolador.
+	\item \textbf{Pinos somente de entrada (ESP32 clássico: \texttt{GPIO 34, 35, 36 e 39}):} indicados para leitura analógica, mas não possuem estágio de saída nem resistores internos de \textit{pull-up} ou \textit{pull-down}. Botões ligados a eles exigem resistor externo (Seção~\ref{subsec:pullup-pulldown}).
+	\item \textbf{Pinos de \textit{strapping} (ex.: \texttt{GPIO 0, 2, 12, 15} no ESP32 clássico; \texttt{GPIO 2, 8, 9} no ESP32-C3):} lidos pela ROM no \textit{reset} para selecionar o modo de boot e a tensão da Flash. Evite periféricos que forcem níveis fixos nesses pinos durante a partida.
 \end{itemize}
 
-\subsection{ADC, PWM (LEDC), Timers e Interrupções}
+A configuração de um pino escreve nos registradores internos do controlador GPIO; no ESP-IDF, o driver \texttt{driver/gpio.h} encapsula esse acesso em chamadas diretas:
 
-Para dialogar com sensores analógicos e atuadores, o ESP32 oferece periféricos dedicados em hardware que trabalham em paralelo à CPU:
+\begin{lstlisting}[language=C, caption={Exemplo mínimo em ESP-IDF: configurando o \texttt{GPIO 2} como saída e acionando um LED.}]
+#include "driver/gpio.h"
+
+gpio_reset_pin(GPIO_NUM_2);
+gpio_set_direction(GPIO_NUM_2, GPIO_MODE_OUTPUT);
+gpio_set_level(GPIO_NUM_2, 1); // Nivel ALTO (3,3 V) no pino 2
+\end{lstlisting}
+
+\subsection{Periféricos Analógicos (ADC e DAC) e PWM em Hardware (LEDC)}
+
+Para ler sensores contínuos (LDR, termistor, potenciômetro) ou gerar sinais analógicos e de modulação, o ESP32 oferece blocos dedicados que operam em paralelo à CPU:
 
 \begin{itemize}
-	\item \textbf{Conversor Analógico-Digital (ADC de 12 bits):} converte tensões contínuas em inteiros de $0$ a $4095$ ($2^{12} - 1$). Um detalhe prático que costuma pegar muita gente de surpresa no ESP32 clássico: existem dois blocos, \textbf{ADC1} e \textbf{ADC2}, e o \textbf{ADC2 não pode ser usado enquanto o Wi-Fi estiver ativo} \cite{espressif_idf_docs}. Por isso, em projetos conectados, ligue sensores analógicos (como o LDR) sempre nos canais do ADC1, resumidos na Tabela~\ref{tab:pinos-adc1}. Por padrão, o ADC mede até $\approx 1{,}1\,\mathrm{V}$; para ler a faixa completa até $\approx 3{,}1\text{--}3{,}3\,\mathrm{V}$, configura-se a atenuação interna máxima (\texttt{ADC\_ATTEN\_DB\_12}, historicamente chamada \texttt{DB\_11}).
-	\item \textbf{PWM por hardware (periférico LEDC):} em vez de alternar pinos manualmente com atrasos bloqueantes no software, o controlador LEDC gera sinais PWM independentes (até 16 canais no ESP32 clássico; 6 no ESP32-C3) com frequência e resolução configuráveis (de 1 a 16 bits), consumindo zero ciclos da CPU após configurado \cite{a_projetos_engenharia_pwm}.
-	\item \textbf{Timers, Watchdog (WDT) e Interrupções Externas:} temporizadores de hardware de 54 ou 64 bits disparam eventos com precisão de microssegundos; o \textit{Watchdog Timer} reinicia o chip automaticamente caso uma tarefa trave em laço infinito; e qualquer pino GPIO de entrada pode disparar interrupções por borda (\texttt{RISING}, \texttt{FALLING}, \texttt{CHANGE}) ou nível, eliminando o desperdício de ciclos da sondagem contínua (\textit{polling}) \cite{makerhero_interrupcoes}.
+	\item \textbf{Conversor Analógico-Digital (ADC de 12 bits):} converte tensões contínuas em inteiros de $0$ a $4095$ ($2^{12} - 1$). Sem atenuação (\texttt{0 dB}), a faixa útil vai apenas até $\approx 1{,}1\,\mathrm{V}$; para medir sinais até $\approx 3{,}1\text{--}3{,}3\,\mathrm{V}$, configura-se o atenuador interno (\texttt{2,5 dB}, \texttt{6 dB} ou \texttt{ADC\_ATTEN\_DB\_12}, antes chamada \texttt{DB\_11}). No ESP32 clássico, o \textbf{ADC2 fica indisponível enquanto o Wi-Fi está ativo} \cite{espressif_idf_docs}; em projetos conectados, ligue sensores analógicos sempre aos canais do ADC1 (Tabela~\ref{tab:pinos-adc1}). Como o ADC do ESP32 apresenta ruído térmico e não linearidade perto das extremidades ($0\,\mathrm{V}$ e $3{,}3\,\mathrm{V}$), recomenda-se tirar a média de várias amostras e, para medições em milivolts, aplicar o driver de calibração (\texttt{esp\_adc/adc\_cali.h}).
+	\item \textbf{Conversor Digital-Analógico (DAC de 8 bits):} presente no ESP32 clássico (\texttt{GPIO 25} e \texttt{GPIO 26}), converte um byte ($0$ a $255$) em uma tensão analógica real entre $0\,\mathrm{V}$ e $3{,}3\,\mathrm{V}$, útil para gerar formas de onda, áudio simples ou tensões de referência.
+	\item \textbf{PWM por hardware (LEDC):} gera sinais PWM independentes (até 16 canais no ESP32 clássico; 6 no ESP32-C3) com frequência e resolução de 1 a 16 bits sem ocupar a CPU após a configuração \cite{a_projetos_engenharia_pwm}.
 \end{itemize}
 
 \begin{table}[ht]
@@ -274,17 +306,55 @@ Para dialogar com sensores analógicos e atuadores, o ESP32 oferece periféricos
 	{\scriptsize\itshape $^*$Os pinos GPIO 37 e 38 normalmente não são expostos em módulos DevKit padrão.}
 \end{table}
 
-\subsection{Barramentos Seriais e Modos Wi-Fi}
+O trecho abaixo ilustra a leitura mínima de um potenciômetro ligado ao \texttt{GPIO 34} (\texttt{ADC\_CHANNEL\_6} do ADC1) com a API moderna do ESP-IDF v5.x:
 
-Para conversar com sensores digitais, displays OLED, relógios de tempo real (RTC) e outros chips, o ESP32 implementa controladores de hardware para os três barramentos padrão da eletrônica embarcada:
+\begin{lstlisting}[language=C, caption={Exemplo mínimo de leitura analógica de 12 bits no \texttt{GPIO 34} (ADC1, atenuação máxima).}]
+#include "esp_adc/adc_oneshot.h"
+
+adc_oneshot_unit_handle_t adc1;
+adc_oneshot_unit_init_cfg_t unit_cfg = { .unit_id = ADC_UNIT_1 };
+adc_oneshot_new_unit(&unit_cfg, &adc1);
+
+adc_oneshot_chan_cfg_t chan_cfg = {
+    .atten = ADC_ATTEN_DB_12,
+    .bitwidth = ADC_BITWIDTH_12,
+};
+adc_oneshot_config_channel(adc1, ADC_CHANNEL_6, &chan_cfg);
+
+int leitura_bruta = 0;
+adc_oneshot_read(adc1, ADC_CHANNEL_6, &leitura_bruta); // 0 a 4095
+\end{lstlisting}
+
+\subsection{Timers, Watchdog (WDT) e Modos de Economia de Energia}
+
+Aplicações embarcadas que dependem apenas de \texttt{delay()} travam outros periféricos e desperdiçam bateria. O ESP32 reúne três mecanismos de hardware para controle temporal, resiliência e baixo consumo \cite{espressif_esp32_trm,makerhero_interrupcoes}:
 
 \begin{itemize}
-	\item \textbf{UART (assíncrono):} usa duas linhas principais (TX e RX) sem fio de \textit{clock} compartilhado; ambos os lados precisam combinar a mesma taxa de transmissão (\textit{baud rate}, tipicamente \texttt{115200 bps}). A \texttt{UART0} costuma ficar ligada ao conversor USB-Serial da placa para gravação de firmware e console de depuração.
-	\item \textbf{I$^2$C (síncrono, 2 fios):} utiliza apenas uma linha de dados bidirecional (\texttt{SDA}) e uma linha de relógio (\texttt{SCL}), ambas em dreno aberto com resistores de \textit{pull-up} (tipicamente $4{,}7\,\mathrm{k}\Omega$ para $3{,}3\,\mathrm{V}$). Permite conectar dezenas de dispositivos (como o RTC DS1307 ou sensores BMP280) no mesmo par de fios, cada um identificado por um endereço de 7 bits.
-	\item \textbf{SPI (síncrono, alta velocidade):} opera em \textit{full-duplex} com quatro linhas: \texttt{MOSI} (mestre para escravo), \texttt{MISO} (escravo para mestre), \texttt{SCLK} (\textit{clock}) e um pino de seleção (\texttt{CS}) por dispositivo. É a escolha padrão para cartões SD, displays TFT e memórias Flash rápidas.
+	\item \textbf{Timers de hardware e interrupções externas:} o ESP32 clássico inclui quatro temporizadores de 64 bits (54 bits no ESP32-C3) capazes de disparar eventos com resolução de microssegundos. Além disso, qualquer pino GPIO de entrada pode disparar uma interrupção por borda (\texttt{RISING}, \texttt{FALLING}, \texttt{CHANGE}) ou nível, evitando a sondagem contínua (\textit{polling}).
+	\item \textbf{Watchdog Timer (WDT):} contador de supervisão que reinicia o chip automaticamente caso o firmware trave em um laço infinito. O ESP-IDF ativa o \textit{Task Watchdog} (\texttt{TWDT}) para monitorar tarefas do FreeRTOS e o \textit{RTC Watchdog} para supervisionar a inicialização e o retorno do sono profundo. Uma tarefa monitorada registra-se com \texttt{esp\_task\_wdt\_add(NULL)} e precisa sinalizar periodicamente que segue operante chamando \texttt{esp\_task\_wdt\_reset()}.
+	\item \textbf{Modos de sono (\textit{Light Sleep} e \textit{Deep Sleep}):} no \textit{Light Sleep} ($\approx 0{,}8\,\mathrm{mA}$), a CPU pausa mantendo a SRAM preservada; no \textit{Deep Sleep} ($\approx 10\,\mu\mathrm{A}$), CPU principal, SRAM comum e rádio são desligados, permanecendo ativos apenas a RTC SRAM e o circuito de despertar (\textit{wake-up}) por temporizador RTC ou borda em pino dedicado.
 \end{itemize}
 
-Na camada de rede sem fio, o controlador Wi-Fi opera em três modos principais: \textbf{Station (STA)}, conectando-se a um roteador existente; \textbf{Soft Access Point (SoftAP)}, criando sua própria rede para configuração local; ou modo híbrido (\textbf{STA+AP}), permitindo ambos ao mesmo tempo.
+\begin{lstlisting}[language=C, caption={Exemplo mínimo de \textit{Deep Sleep} no ESP-IDF: acorda após 30 segundos via timer RTC.}]
+#include "esp_sleep.h"
+
+esp_sleep_enable_timer_wakeup(30ULL * 1000000ULL); // 30 s em microssegundos
+esp_deep_sleep_start(); // Desliga CPU/radio; ao acordar, reinicia em app_main()
+\end{lstlisting}
+
+\subsection{Barramentos Seriais e Pilhas Wi-Fi / Bluetooth (BLE)}
+
+Para conectar sensores digitais, displays OLED, relógios RTC e memórias externas, o ESP32 implementa controladores de hardware para os três barramentos seriais clássicos:
+
+\begin{itemize}
+	\item \textbf{UART (assíncrono):} usa duas linhas (TX e RX) sem fio de \textit{clock}; ambos os lados combinam a mesma taxa (\textit{baud rate}, tipicamente \texttt{115200 bps}). A \texttt{UART0} fica ligada ao conversor USB-Serial da placa para gravação e console de depuração.
+	\item \textbf{I$^2$C (síncrono, 2 fios):} usa uma linha de dados bidirecional (\texttt{SDA}) e uma de relógio (\texttt{SCL}) em dreno aberto com resistores de \textit{pull-up} (tipicamente $4{,}7\,\mathrm{k}\Omega$ para $3{,}3\,\mathrm{V}$). Conecta vários dispositivos (como o RTC DS1307 ou sensores BMP280) no mesmo par de fios, cada um com endereço de 7 bits.
+	\item \textbf{SPI (síncrono, alta velocidade):} opera em \textit{full-duplex} com quatro linhas: \texttt{MOSI}, \texttt{MISO}, \texttt{SCLK} e um pino de seleção (\texttt{CS}) por escravo. É o padrão para cartões SD, displays TFT e memórias Flash rápidas.
+\end{itemize}
+
+Na conectividade sem fio, a pilha \textbf{Wi-Fi} do ESP32 opera em três modos: \textbf{Station (STA)}, conectando-se a um roteador existente; \textbf{Soft Access Point (SoftAP)}, criando uma rede própria para configuração local; ou modo híbrido (STA+AP). Ao iniciar uma conexão em modo STA (seja via \texttt{esp\_wifi\_connect()} no ESP-IDF ou \texttt{WiFi.begin()} no Arduino Core), o firmware percorre uma cadeia em camadas: liga o rádio de $2{,}4\,\mathrm{GHz}$ (camada PHY), escaneia os canais em busca do SSID, associa-se ao ponto de acesso e autentica via WPA2/WPA3 (camada MAC), obtém endereço IPv4 por DHCP na pilha TCP/IP embarcada \textbf{lwIP} (\textit{Lightweight IP}) e só então libera os protocolos de aplicação (HTTP, MQTT ou CoAP).
+
+No rádio \textbf{Bluetooth}, o ESP32 clássico suporta tanto \textit{Bluetooth Classic} (voltado a fluxos contínuos como áudio e perfil serial SPP) quanto \textbf{BLE} (\textit{Bluetooth Low Energy}); já modelos recentes como o ESP32-C3 e o ESP32-S3 implementam exclusivamente BLE~5. Para telemetria de baixa energia, o BLE organiza os dados no perfil \textbf{GATT} (\textit{Generic Attribute Profile}) em uma hierarquia de \textit{Serviços} (por exemplo, um serviço de monitoramento ambiental) compostos por \textit{Características} individuais (como temperatura e umidade), que o celular ou gateway pode ler, escrever ou assinar por notificação.
 
 % ==============================================================================
 \section[Drivers, ESP-IDF e Configuração do Ambiente]{Arquitetura de Software, Drivers e Configuração do Ambiente}
@@ -365,9 +435,9 @@ idf.py build flash monitor  # compila, grava na Flash e abre o serial
 \end{minipage}
 \medskip
 
-Um projeto ESP-IDF segue uma organização modular simples: na raiz, o arquivo \texttt{CMakeLists.txt} coordena a compilação; o diretório \texttt{main/} guarda o código-fonte cuja função de entrada é \texttt{app\_main()}; e o arquivo \texttt{sdkconfig} (editado via \texttt{idf.py menuconfig}) registra quais drivers, protocolos de rede, tamanho de Flash e parâmetros do FreeRTOS entram no binário final. Para testar circuitos e códigos antes de montar na protoboard física (evitando queimar uma placa por ligação errada), simuladores como o \textbf{Wokwi} permitem emular tanto o ESP32 clássico quanto o ESP32-C3 (RISC-V) diretamente no navegador.
+Um projeto ESP-IDF organiza-se em três elementos centrais: o \texttt{CMakeLists.\allowbreak txt} na raiz coordena a compilação; o diretório \texttt{main/} concentra o código-fonte iniciado em \texttt{app\_main()}; e o arquivo \texttt{sdkconfig} (gerado pelo \texttt{menuconfig}) registra drivers ativos, parâmetros de rede, tamanho de Flash e ajustes do FreeRTOS. Para validar ligações e código antes da protoboard física, simuladores como o Wokwi emulam tanto o ESP32 clássico quanto o ESP32-C3 (RISC-V) no navegador.
 
-Com a arquitetura interna, os periféricos, os drivers e a \textit{toolchain} devidamente mapeados, estamos prontos para programar o hardware na prática em C e C++ no Capítulo~\ref{cap:programacao}.
+No Capítulo~\ref{cap:programacao}, passamos à programação prática em C e C++ sobre essa arquitetura.
 
 % ==============================================================================
 \section{Lista de Exercícios}
