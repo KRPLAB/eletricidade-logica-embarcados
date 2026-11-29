@@ -4,22 +4,43 @@
 \chapter[Programação em C/C++ para Embarcados]{Programação em C e C++ para Sistemas Embarcados}
 \label{cap:programacao}
 
-Escrever código em C ou C++ para um microcontrolador exige uma mudança de mentalidade em relação à programação em computadores pessoais. Em um desktop, gigabytes de memória RAM e um sistema operacional de propósito geral absorvem alocações descuidadas, laços ineficientes e vazamentos pontuais. Em um ESP32 operando com poucas centenas de kilobytes de SRAM e controlando hardware em tempo real, cada variável, tipo de dado, interrupção e chamada de biblioteca afeta diretamente a estabilidade, o consumo de memória e o tempo de resposta do equipamento \cite{almeida_embarcados,espressif_idf_docs}.
+Escrever código em C ou C++ para um microcontrolador exige disciplina diferente da programação em computadores pessoais. Em um desktop, gigabytes de memória RAM e um sistema operacional de propósito geral absorvem alocações descuidadas e vazamentos pontuais. Em um ESP32 operando com poucas centenas de kilobytes de SRAM (Tabela~\ref{tab:mapa-memoria-esp32}) e controlando hardware em tempo real, cada tipo de dado, ponteiro, interrupção e chamada de biblioteca afeta diretamente a estabilidade, o consumo de memória e o tempo de resposta \cite{almeida_embarcados,espressif_idf_docs}.
 
-Neste capítulo, construímos uma trilha prática e planejada: começamos pelos fundamentos de C/C++ voltados ao silício, entendemos na prática as diferenças e a migração da \textbf{Arduino IDE} para o \textbf{ESP-IDF}, e avançamos por projetos reais com contexto de engenharia, objetivos claros e fluxogramas de execução --- indo de displays multiplexados e interrupções até sistemas concorrentes em FreeRTOS com MQTT e CoAP.
+Este capítulo percorre os fundamentos de C/C++ voltados ao hardware, a migração da Arduino IDE para o ESP-IDF, sete projetos práticos em ordem crescente de complexidade (de displays multiplexados e interrupções até sistemas concorrentes em FreeRTOS com MQTT e CoAP) e o fluxo completo de compilação cruzada e depuração.
 
 % ==============================================================================
 \section{Fundamentos de C e C++ no Mundo Embarcado}
 \label{sec:c-embarcado}
 % ==============================================================================
 
-A linguagem C permanece como padrão industrial em firmware embarcado --- acompanhada por um subconjunto controlado de C++ --- por oferecer previsibilidade temporal, acesso direto à memória e tradução transparente para instruções de máquina. Antes de abrir a IDE, cinco fundamentos precisam estar claros.
+A linguagem C permanece como padrão industrial em firmware embarcado --- acompanhada por um subconjunto controlado de C++ --- por oferecer previsibilidade temporal, acesso direto à memória e tradução transparente para instruções de máquina.
 
-\subsection{Tipos de Largura Fixa e Manipulação Bit a Bit}
+\subsection{Tipos de Largura Fixa (\texttt{stdint.h}) e Manipulação Bit a Bit}
 
-Em C padrão, o tamanho de um \texttt{int} varia conforme a arquitetura (16, 32 ou 64 bits). Quando gravamos dados na Flash, montamos quadros I$^2$C ou manipulamos registradores de hardware, precisamos de tamanhos exatos, garantidos por \texttt{<stdint.h>}: \texttt{uint8\_t} (0 a 255), \texttt{int16\_t}, \texttt{uint32\_t} e \texttt{int64\_t}, além de \texttt{bool} em \texttt{<stdbool.h>}.
+Em C padrão, o tamanho de um \texttt{int} varia conforme a arquitetura (16, 32 ou 64 bits). Ao gravar dados na Flash, montar quadros I$^2$C ou acessar registradores de hardware, utilizam-se os tipos de largura fixa de \texttt{<stdint.h>} (Tabela~\ref{tab:stdint-esp32}), além de \texttt{bool} em \texttt{<stdbool.h>}.
 
-Da mesma forma, periféricos e protocolos empacotam vários sinais em um único byte ou palavra de 32 bits. As operações bit a bit em C aplicam no software as mesmas portas lógicas estudadas no Capítulo~\ref{cap:logica} (Tabela~\ref{tab:bitwise-c}). No ESP-IDF, a macro \texttt{BIT0} é simplesmente \texttt{(1U << 0)}, e testar um bit de evento resume-se a uma máscara com \texttt{\&}.
+\begin{table}[ht]
+	\centering
+	\footnotesize
+	\renewcommand{\arraystretch}{1.18}
+	\caption{Tipos inteiros de largura fixa de \texttt{<stdint.h>} e seu alinhamento natural no ESP32 (32 bits).}
+	\label{tab:stdint-esp32}
+	\begin{tabularx}{\textwidth}{lcc>{\raggedright\arraybackslash}X}
+		\toprule
+		\textbf{Tipo} & \textbf{Tamanho} & \textbf{Alinhamento} & \textbf{Faixa de valores e uso típico} \\
+		\midrule
+		\texttt{uint8\_t}  & 1 byte  & 1 byte  & $0$ a $255$ (bytes de protocolos, pinos, máscaras) \\
+		\texttt{int8\_t}   & 1 byte  & 1 byte  & $-128$ a $+127$ (RSSI Wi-Fi em dBm, deltas curtos) \\
+		\texttt{uint16\_t} & 2 bytes & 2 bytes & $0$ a $65\,535$ (portas TCP/UDP, leituras ADC) \\
+		\texttt{int16\_t}  & 2 bytes & 2 bytes & $-32\,768$ a $+32\,767$ (acelerômetros, áudio) \\
+		\texttt{uint32\_t} & 4 bytes & 4 bytes & $0$ a $4{,}29 \times 10^9$ (registradores 32 bits, \texttt{millis()}) \\
+		\texttt{int32\_t}  & 4 bytes & 4 bytes & $-2{,}14 \times 10^9$ a $+2{,}14 \times 10^9$ (valores NVS, contadores) \\
+		\texttt{int64\_t}  & 8 bytes & 8 bytes & Timestamps em microssegundos (\texttt{esp\_timer\_\allowbreak get\_time()}) \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+Periféricos e protocolos empacotam vários sinais em um único byte ou palavra de 32 bits. As operações bit a bit em C aplicam em software as mesmas portas lógicas estudadas no Capítulo~\ref{cap:logica} (Tabela~\ref{tab:bitwise-c}). No ESP-IDF, a macro \texttt{BIT0} vale \texttt{(1U << 0)}, e testar um bit de evento resume-se a uma máscara com \texttt{\&}.
 
 \begin{table}[ht]
 	\centering
@@ -40,29 +61,47 @@ Da mesma forma, periféricos e protocolos empacotam vários sinais em um único 
 	\end{tabularx}
 \end{table}
 
-\subsection{Qualificadores Críticos: \texttt{volatile}, \texttt{const}, \texttt{static} e \texttt{extern}}
+\subsection{Qualificadores \texttt{volatile}, \texttt{const}, \texttt{static} e \texttt{extern}}
 
-Quatro palavras-chave de C decidem frequentemente se um firmware funciona na bancada ou apresenta bugs intermitentes difíceis de rastrear:
+Quatro qualificadores da linguagem C controlam otimização do compilador, posicionamento em memória e visibilidade em firmware:
 
 \begin{itemize}
-	\item \textbf{\texttt{volatile}:} impede que o compilador otimize leituras repetidas mantendo uma cópia antiga em registrador da CPU. Toda variável alterada por uma rotina de interrupção (ISR) ou mapeada a um registrador de hardware precisa ser \texttt{volatile}; sem isso, com otimização \texttt{-O2}, o laço principal pode nunca perceber a mudança.
-	\item \textbf{\texttt{const} (e \texttt{PROGMEM}):} indica dados imutáveis, mantendo tabelas de consulta (como mapas de 7 segmentos ou páginas HTML) na memória \textbf{Flash} em vez de desperdiçar SRAM.
-	\item \textbf{\texttt{static}:} em variáveis ou funções no topo de um arquivo \texttt{.c}, restringe a visibilidade àquele módulo (encapsulamento em C); dentro de uma função, faz a variável local preservar seu valor entre chamadas sem poluir o escopo global.
-	\item \textbf{\texttt{extern}:} declara em um cabeçalho (\texttt{.h}) que uma variável global existe e foi definida em outro arquivo \texttt{.c}, permitindo compartilhar handles entre módulos sem duplicar símbolos no \textit{linker}.
+	\item \textbf{\texttt{volatile}:} impede que o compilador otimize leituras repetidas mantendo uma cópia antiga em registrador da CPU. Toda variável alterada por uma rotina de interrupção (ISR) ou mapeada a um registrador de hardware exige \texttt{volatile}; sem isso, sob otimização \texttt{-O2}, o laço principal pode nunca reler o valor atualizado.
+	\item \textbf{\texttt{const} (e \texttt{PROGMEM}):} indica dados imutáveis, mantendo tabelas de consulta (como mapas de 7 segmentos ou páginas HTML) na memória Flash em vez de ocupar DRAM.
+	\item \textbf{\texttt{static}:} no topo de um arquivo \texttt{.c}, restringe a visibilidade da variável ou função àquele módulo (encapsulamento em C); dentro de uma função, faz a variável local preservar seu valor entre chamadas sem poluir o escopo global.
+	\item \textbf{\texttt{extern}:} declara em um cabeçalho (\texttt{.h}) que uma variável global foi definida em outro arquivo \texttt{.c}, permitindo compartilhar handles entre módulos sem duplicar símbolos no \textit{linker}.
 \end{itemize}
+
+\subsection{Ponteiros, Alinhamento de Memória e Acesso a Registradores}
+
+Em sistemas embarcados, ponteiros não servem apenas para estruturas de dados: eles permitem acessar diretamente registradores mapeados em memória (Capítulo~\ref{cap:esp32}). Como os barramentos de 32 bits do ESP32 exigem \textbf{alinhamento natural}, um ponteiro \texttt{uint32\_t *} deve apontar para endereço múltiplo de 4 (terminado em \texttt{0, 4, 8} ou \texttt{C} em hexadecimal) e um \texttt{uint16\_t *} para endereço par; tentar ler um inteiro de 32 bits em um endereço desalinhado (por exemplo, convertendo diretamente um ponteiro \texttt{uint8\_t *} dentro de um pacote de rede) gera uma exceção de hardware (\texttt{LoadStoreAlignment}). Para extrair valores multibyte de buffers de bytes sem risco de desalinhamento, utiliza-se \texttt{memcpy()}.
+
+O exemplo mínimo abaixo mostra como um registrador físico de saída GPIO do ESP32 clássico (\texttt{GPIO\_OUT\_REG}, no endereço hexadecimal \texttt{0x3FF44004}) é acessado por um ponteiro \texttt{volatile uint32\_t *}:
+
+\begin{lstlisting}[language=C, caption={Acesso direto a registrador mapeado em memória com ponteiro alinhado e \texttt{volatile}.}]
+#include <stdint.h>
+
+// Endereco multiplo de 4 (alinhado a 32 bits); volatile impede cache em CPU
+volatile uint32_t *const GPIO_OUT_REG = (volatile uint32_t *)0x3FF44004;
+
+*GPIO_OUT_REG |=  (1U << 2);  // Forca bit 2 para 1 (liga GPIO 2)
+*GPIO_OUT_REG &= ~(1U << 2);  // Forca bit 2 para 0 (desliga GPIO 2)
+\end{lstlisting}
+
+Na prática diária, os drivers do ESP-IDF (\texttt{gpio\_set\_level}, etc.) executam operações equivalentes por meio da camada LL (\textit{Low-Level}, Figura~\ref{fig:pilha-espidf}), garantindo portabilidade entre ESP32 clássico, S3 e C3.
 
 \subsection{Disciplina de Memória, Estruturas C99 e Organização Modular}
 
-Em firmwares projetados para rodar 24 horas por dia, evita-se alocação dinâmica contínua (\texttt{malloc}/\texttt{free} ou concatenações repetidas de \texttt{String} em C++) dentro de laços infinitos para não fragmentar o \textit{heap} na SRAM. Dê preferência a buffers de tamanho fixo e, sempre que uma biblioteca alocar memória dinamicamente (como \texttt{cJSON\_PrintUnformatted}), libere o ponteiro imediatamente com \texttt{free()}.
+Em firmwares projetados para operar continuamente, evita-se alocação dinâmica repetida (\texttt{malloc}/\texttt{free} ou concatenações de \texttt{String} em C++) dentro de laços infinitos para não fragmentar o \textit{heap} na DRAM. Prefira buffers de tamanho fixo e, quando uma biblioteca alocar memória dinamicamente (como \texttt{cJSON\_PrintUnformatted}), libere o ponteiro imediatamente com \texttt{free()}.
 
-No ESP-IDF, drivers recebem ponteiros para \texttt{struct}s configuradas com \textbf{inicializadores designados do C99} (como \texttt{.mode = GPIO\_MODE\_OUTPUT}), que zeram automaticamente campos omitidos. Em projetos maiores, separa-se cada responsabilidade em pares \texttt{modulo.h} / \texttt{modulo.c}: o cabeçalho inclui apenas os tipos expostos na sua interface pública, deixando as dependências de implementação restritas ao \texttt{.c}.
+No ESP-IDF, drivers recebem ponteiros para \texttt{struct}s preenchidas com inicializadores designados do C99 (como \texttt{.mode = GPIO\_MODE\_OUTPUT}), que zeram automaticamente campos omitidos. Em projetos maiores, divide-se cada responsabilidade em pares \texttt{modulo.h} / \texttt{modulo.c}: o cabeçalho expõe apenas a interface pública e mantém os detalhes internos restritos ao \texttt{.c}.
 
 % ==============================================================================
 \section[Arduino IDE vs. ESP-IDF: Introdução e Migração]{Primeiros Passos no ESP32: Arduino IDE vs. ESP-IDF e Migração}
 \label{sec:arduino-vs-espidf}
 % ==============================================================================
 
-Quem começa a programar o ESP32 geralmente abre primeiro a \textbf{Arduino IDE} (ou o simulador Wokwi) e escreve duas funções: \texttt{setup()} e \texttt{loop()}. Embora essa interface pareça um mundo à parte, um detalhe arquitetural importante conecta os dois ecossistemas: no ESP32, o \textit{Arduino Core} roda \textbf{em cima do próprio ESP-IDF e do FreeRTOS} \cite{espressif_idf_docs}. Por baixo dos panos, existe uma função \texttt{app\_main()} invisível que inicializa o chip e cria uma tarefa FreeRTOS chamada \texttt{loopTask}, que chama \texttt{setup()} uma vez e executa \texttt{loop()} indefinidamente (Figura~\ref{fig:fluxo-arduino-espidf}).
+Quem inicia no ESP32 geralmente abre primeiro a Arduino IDE (ou o simulador Wokwi) e escreve duas funções: \texttt{setup()} e \texttt{loop()}. No ESP32, o \textit{Arduino Core} executa diretamente sobre o próprio ESP-IDF e o FreeRTOS \cite{espressif_idf_docs}: uma função \texttt{app\_main()} interna inicializa o chip e cria uma tarefa FreeRTOS chamada \texttt{loopTask}, que executa \texttt{setup()} uma vez e chama \texttt{loop()} em laço contínuo (Figura~\ref{fig:fluxo-arduino-espidf}).
 
 \begin{figure}[ht]
 	\centering
@@ -138,7 +177,7 @@ Compreender o que a Arduino IDE esconde facilita decidir quando ficar nela (test
 	\textbf{Objetivo prático:} Superar o erro clássico do \texttt{delay()} bloqueante na Arduino IDE usando temporização com \texttt{millis()} e, em seguida, enxergar exatamente como o mesmo controle de GPIO e temporização é reescrito em C nativo no ESP-IDF.
 \end{fichaProjeto}
 
-Um exercício clássico no início de Sistemas Embarcados pede para receber um dígito de \texttt{'1'} a \texttt{'9'} pela porta serial e ajustar o período de pisca de um LED. Quem tenta resolver apenas com \texttt{delay(periodo)} descobre um problema imediato: enquanto o LED pisca devagar (por exemplo, $900\,\mathrm{ms}$ ligado e $900\,\mathrm{ms}$ desligado), novos dígitos digitados no terminal ficam presos esperando o \texttt{delay()} acabar. O Código~\ref{lst:arduino-base} corrige isso usando \texttt{millis()} (temporização não bloqueante) e verificando \texttt{Serial.available()} antes de ler.
+Um exercício clássico no início de Sistemas Embarcados recebe um dígito de \texttt{'1'} a \texttt{'9'} pela porta serial para ajustar o período de pisca de um LED. Implementar essa lógica com \texttt{delay(periodo)} bloqueia a leitura serial durante toda a pausa: enquanto o LED pisca lentamente ($900\,\mathrm{ms}$), novos caracteres digitados ficam parados no buffer até o atraso terminar. O Código~\ref{lst:arduino-base} resolve isso usando \texttt{millis()} (temporização não bloqueante) e verificando \texttt{Serial.available()} a cada volta do laço.
 
 \begin{lstlisting}[language=C++, caption={Programa base na Arduino IDE: ajuste de frequência de LED via Serial sem bloquear o \texttt{loop()}.}, label={lst:arduino-base}]
 #include <Arduino.h>
@@ -175,7 +214,13 @@ void loop() {
 }
 \end{lstlisting}
 
-Agora observe o Código~\ref{lst:espidf-base}: a mesma lógica de controle de GPIO migrada para o \textbf{ESP-IDF em C}. Repare nas mudanças estruturais: entra \texttt{app\_main()}, a configuração do pino usa uma \texttt{struct} \texttt{gpio\_config\_t} com máscara de bits (\texttt{1ULL << PIN\_LED}), erros são validados por \texttt{ESP\_ERROR\_CHECK()}, os logs passam a usar \texttt{ESP\_LOGI()} com marcação de tempo automática, e o atraso \texttt{vTaskDelay()} cede a CPU ao FreeRTOS em vez de desperdiçar ciclos.
+\begin{adendo}[title={\faMicrochip\ \ O que acontece antes de \texttt{app\_main()} e o perigo do \texttt{while(1)} vazio}]
+	Ao energizar o ESP32, o código não salta diretamente para \texttt{app\_main()}. Primeiro, o \textit{bootloader} primário na ROM lê os pinos de \textit{strapping} e carrega o \textit{bootloader} de segundo estágio da Flash (\texttt{0x1000}); este consulta a tabela de partições (\texttt{0x8000}), carrega a aplicação, inicializa o \textit{heap} na DRAM e sobe o escalonador do FreeRTOS criando a tarefa \texttt{main\_task}, que então chama \texttt{app\_main()}.
+	\par\smallskip
+	Por isso, \textbf{nunca escreva um \texttt{while(1)} vazio sem \texttt{vTaskDelay()}} em uma tarefa de prioridade igual ou superior à \texttt{IDLE}: sem ceder a CPU, a tarefa ociosa nunca executa para alimentar o \textit{Task Watchdog} (Seção~\ref{sec:esp32-perifericos}) e o chip reinicia em poucos segundos.
+\end{adendo}
+
+O Código~\ref{lst:espidf-base} reescreve o controle de GPIO em C nativo no ESP-IDF: a entrada ocorre em \texttt{app\_main()}, a configuração do pino usa uma \texttt{struct} \texttt{gpio\_config\_t} com máscara de bits (\texttt{1ULL << PIN\_LED}), erros de driver são validados por \texttt{ESP\_ERROR\_CHECK()}, os logs usam \texttt{ESP\_LOGI()} com marcação temporal, e \texttt{vTaskDelay()} devolve a CPU ao FreeRTOS durante a espera.
 
 \begin{lstlisting}[language=C, caption={Migração do programa base para ESP-IDF nativo (C): \texttt{gpio\_config\_t}, \texttt{ESP\_LOGI} e \texttt{vTaskDelay}.}, label={lst:espidf-base}]
 #include <stdbool.h>
@@ -225,16 +270,16 @@ void app_main(void) {
 \label{sec:prototipagem-arduino}
 % ==============================================================================
 
-A partir daqui, cada projeto segue um roteiro fixo de engenharia: \textbf{contexto real e objetivo prático}, \textbf{fluxograma do algoritmo} e \textbf{implementação comentada}. Os três primeiros usam o Arduino Core para validar rapidamente eletrônica digital, tempo real e HTTP.
+Os três projetos a seguir empregam o Arduino Core para validar rapidamente eletrônica digital, interrupções de tempo real e comunicação HTTP antes da migração integral ao ESP-IDF na Seção~\ref{sec:espidf-drivers}.
 
 \subsection{Projeto 5.1: Displays de 7 Segmentos e Multiplexação por Software}
 
 \begin{fichaProjeto}[title={\faTools\ \ Projeto 5.1 --- Multiplexação de 3 Displays de 7 Segmentos}]
 	\textbf{Situação real:} Em painéis de senha, balanças comerciais, cronômetros esportivos e voltímetros digitais, precisamos exibir 3 ou 4 dígitos simultâneos sem gastar 28 pinos do microcontrolador. \\
-	\textbf{Objetivo prático:} Substituir o decodificador em hardware do Capítulo~\ref{cap:logica} por uma \textbf{tabela de máscaras de bits na Flash} e aplicar \textbf{multiplexação temporal} (usando apenas $7 + 3 = 10$ GPIOs) com decomposição decimal por \texttt{\% 10}.
+	\textbf{Objetivo prático:} Substituir o decodificador em hardware do Capítulo~\ref{cap:logica} por uma tabela de máscaras de bits na Flash e aplicar multiplexação temporal (usando apenas $7 + 3 = 10$ GPIOs) com decomposição decimal por \texttt{\% 10}.
 \end{fichaProjeto}
 
-Em vez de ligar 21 pinos individuais, todos os três displays compartilham os mesmos 7 pinos de segmento, enquanto 3 pinos de seleção habilitam apenas um dígito por vez durante $4\,\mathrm{ms}$ (Figura~\ref{fig:fluxo-mux-7seg}). Com um ciclo completo de $12\,\mathrm{ms}$ ($\approx 83\,\mathrm{Hz}$), a persistência visual do olho humano funde os três dígitos sem cintilação. Repare no Código~\ref{lst:mux-7seg} como a tabela \texttt{const uint8\_t TABELA\_7SEG[10]} elimina centenas de linhas de \texttt{if/else} ou \texttt{switch/case}.
+Em vez de ligar 21 pinos individuais, os três displays compartilham os mesmos 7 pinos de segmento, enquanto 3 pinos de seleção habilitam apenas um dígito por vez durante $4\,\mathrm{ms}$ (Figura~\ref{fig:fluxo-mux-7seg}). Com um ciclo completo de $12\,\mathrm{ms}$ ($\approx 83\,\mathrm{Hz}$), a persistência visual funde os três dígitos sem cintilação. No Código~\ref{lst:mux-7seg}, a tabela \texttt{const uint8\_t TABELA\_7SEG[10]} substitui blocos extensos de \texttt{if/else} ou \texttt{switch/case}.
 
 \begin{figure}[ht]
 	\centering
@@ -387,6 +432,25 @@ void loop() {
 }
 \end{lstlisting}
 
+\paragraph{Regras de segurança em ISRs e seções críticas.}
+Uma rotina de interrupção deve ser curta e nunca chamar funções bloqueantes ou lentas como \texttt{printf()}, \texttt{Serial.\allowbreak println()}, \texttt{delay()} ou \texttt{malloc()}: essas chamadas tentam adquirir travas internas ou acessar Flash/UART, provocando pânico do núcleo (\textit{Interrupt Watchdog} ou erro de cache). No ESP32 dual-core, quando o código principal lê e zera um contador (operação composta de leitura e escrita) ou acessa uma estrutura com vários campos alterados pela ISR, apenas \texttt{volatile} não basta: usa-se uma \textbf{seção crítica} protegida por \textit{spinlock} (\texttt{portMUX\_\allowbreak TYPE}):
+
+\begin{lstlisting}[language=C, caption={Proteção atômica de variável compartilhada entre ISR e tarefa principal via seção crítica.}]
+static portMUX_TYPE mux_botao = portMUX_INITIALIZER_UNLOCKED;
+
+void IRAM_ATTR tratarBotaoISR(void) {
+    portENTER_CRITICAL_ISR(&mux_botao);
+    contador_acionamentos++;
+    portEXIT_CRITICAL_ISR(&mux_botao);
+}
+
+// No codigo principal (leitura e reset atomicos):
+portENTER_CRITICAL(&mux_botao);
+uint32_t lote = contador_acionamentos;
+contador_acionamentos = 0;
+portEXIT_CRITICAL(&mux_botao);
+\end{lstlisting}
+
 \subsection{Projeto 5.3: PWM em Hardware (LEDC) e Controle RGB via Servidor Web}
 
 \begin{fichaProjeto}[title={\faTools\ \ Projeto 5.3 --- Luminária RGB Controlada por Servidor Web (SoftAP + LEDC)}]
@@ -472,7 +536,7 @@ A partir deste ponto, migramos integralmente para C nativo sobre o \textbf{ESP-I
 	\textbf{Objetivo prático:} Configurar o conversor analógico-digital moderno do ESP-IDF v5.x (\texttt{esp\_adc/adc\_oneshot.h}) no \textbf{ADC1} (compatível com Wi-Fi), persistir inteiros na partição \textbf{NVS} e proteger a vida útil da Flash gravando apenas em intervalos controlados via \texttt{xTaskGetTickCount()}.
 \end{fichaProjeto}
 
-A Figura~\ref{fig:circuito-ldr} apresenta a montagem no simulador Wokwi (LDR no \texttt{GPIO 33} / \texttt{ADC\_CHANNEL\_5} e LED no \texttt{GPIO 19}), e a Figura~\ref{fig:fluxo-ldr-nvs} detalha o fluxo lógico do firmware antes da implementação no Código~\ref{lst:ldr-nvs}. Note o cuidado de engenharia: memórias Flash possuem número finito de ciclos de escrita/apagamento ($\sim 10^4\text{--}10^5$ ciclos por setor); gravar na NVS dentro de um laço rápido sem temporização destruiria o setor em poucas horas, razão pela qual separamos a cadência de leitura ($500\,\mathrm{ms}$) da cadência de gravação ($10\,\mathrm{s}$).
+A Figura~\ref{fig:circuito-ldr} apresenta a montagem no simulador Wokwi (LDR no \texttt{GPIO 33} / \texttt{ADC\_CHANNEL\_5} e LED no \texttt{GPIO 19}), e a Figura~\ref{fig:fluxo-ldr-nvs} detalha o fluxo lógico do firmware implementado no Código~\ref{lst:ldr-nvs}. Memórias Flash suportam um número finito de ciclos de escrita/apagamento ($\sim 10^4\text{--}10^5$ ciclos por setor); gravar na NVS em um laço rápido desgastaria o setor em poucas horas, razão pela qual separamos a cadência de leitura ($500\,\mathrm{ms}$) da cadência de gravação ($10\,\mathrm{s}$).
 
 \begin{figure}[ht]
 	\centering
@@ -682,7 +746,43 @@ Quando um dispositivo precisa ler sensores continuamente, disparar alarmes locai
 	\item \textbf{Grupos de Eventos (\textit{Event Groups}):} máscaras de bits para aguardar condições combinadas, como esperar o Wi-Fi conectar \textit{e} receber endereço IPv4 via DHCP antes de subir protocolos de rede.
 \end{itemize}
 
-Os dois projetos integrados a seguir encerram a prática em C/ESP-IDF aplicando na íntegra os protocolos \textbf{MQTT} e \textbf{CoAP} discutidos no Capítulo~\ref{cap:esp32}.
+No ESP32 dual-core, o FreeRTOS opera em \textbf{SMP} (\textit{Symmetric Multiprocessing}): duas tarefas podem executar simultaneamente em núcleos distintos. Por convenção do ESP-IDF, o Core~0 (\texttt{PRO\_CPU}) concentra as pilhas de Wi-Fi e Bluetooth, enquanto tarefas de aplicação ou controle em tempo real podem ser fixadas no Core~1 (\texttt{APP\_CPU}) via \texttt{xTaskCreatePinnedToCore()}. O Código~\ref{lst:freertos-minimo} mostra o padrão mínimo produtor--consumidor com duas tarefas e uma fila segura antes de partirmos para os projetos completos de MQTT e CoAP.
+
+\begin{lstlisting}[language=C, caption={Exemplo mínimo em FreeRTOS: tarefa produtora fixada no Core~1 enviando leituras a uma tarefa consumidora via fila.}, label={lst:freertos-minimo}]
+#include <stdint.h>
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "freertos/queue.h"
+#include "esp_log.h"
+
+static QueueHandle_t fila_leituras;
+static const char *TAG = "RTOS_MIN";
+
+static void produtor_task(void *arg) {
+    uint32_t amostra = 0;
+    while (1) {
+        amostra++;
+        xQueueSend(fila_leituras, &amostra, pdMS_TO_TICKS(100));
+        vTaskDelay(pdMS_TO_TICKS(500));
+    }
+}
+
+static void consumidor_task(void *arg) {
+    uint32_t recebido = 0;
+    while (1) {
+        if (xQueueReceive(fila_leituras, &recebido, portMAX_DELAY) == pdTRUE) {
+            ESP_LOGI(TAG, "Amostra recebida da fila: %lu", (unsigned long)recebido);
+        }
+    }
+}
+
+void app_main(void) {
+    fila_leituras = xQueueCreate(8, sizeof(uint32_t));
+    // Core 1 (APP_CPU) para a leitura; Core 0 ou livre (tskNO_AFFINITY) para consumo
+    xTaskCreatePinnedToCore(produtor_task,   "prod", 2048, NULL, 2, NULL, 1);
+    xTaskCreatePinnedToCore(consumidor_task, "cons", 2048, NULL, 1, NULL, tskNO_AFFINITY);
+}
+\end{lstlisting}
 
 \subsection{Projeto 5.6: Detector IoT de Vazamento de Gás (MQ-5 + FreeRTOS + MQTT)}
 
@@ -698,7 +798,7 @@ Antes de escrever a primeira linha de C, o planejamento de um sistema de seguran
 	\item \textbf{Independência do alarme de borda:} o fluxo da Figura~\ref{fig:arq-gas-freertos} garante que o sensor (\texttt{mq5\_sensor\_\allowbreak init()}) e o buzzer (\texttt{buzzer\_control\_\allowbreak init()}) iniciem \textit{antes} mesmo de o ESP32 esperar pelo Wi-Fi. Se o provedor de Internet cair, o alarme local via PWM LEDC continua funcionando em tempo real; quando a rede volta, o nó sincroniza o relógio via SNTP, recupera seu \texttt{device\_uuid} da NVS (ou faz auto-registro no backend via MAC) e retoma o envio MQTT em JSON.
 \end{enumerate}
 
-Do ponto de vista crítico de engenharia, vale registrar ainda três limites reais de sensores MQ em campo: eles exigem tempo de aquecimento (\textit{warm-up}) incompatível com \textit{deep sleep} agressivo em bateria; atuam como \textbf{detectores qualitativos} de vazamento (não medidores calibrados em PPM sem compensação de temperatura/umidade); e instalações industriais reais em atmosferas explosivas exigem certificação de segurança intrínseca (normas ATEX/NEC).
+Em campo, sensores da família MQ apresentam três limites físicos: exigem tempo de aquecimento (\textit{warm-up}) incompatível com \textit{deep sleep} agressivo em bateria; atuam como detectores qualitativos de vazamento (não medidores calibrados em PPM sem compensação de temperatura e umidade); e instalações industriais em atmosferas explosivas exigem certificação de segurança intrínseca (normas ATEX/NEC).
 
 \begin{figure}[ht]
 	\centering
@@ -900,11 +1000,82 @@ coap_add_resource(ctx, s_res_umidade);
 \end{lstlisting}
 
 % ==============================================================================
+\section[Build, Compilação Cruzada e Depuração]{Compilação Cruzada, Tabela de Partições e Depuração de Hardware}
+\label{sec:build-depuracao}
+% ==============================================================================
+
+Quando compilamos um programa em C para o ESP32 no computador, o compilador executa em um processador x86-64 ou ARM64 (o \textit{host}), mas gera código de máquina para o núcleo Xtensa ou RISC-V do microcontrolador (o \textit{target}). Esse processo chama-se \textbf{compilação cruzada} (\textit{cross-compilation}).
+
+\subsection{Do Código-Fonte à Flash: ESP-IDF, Partições e PlatformIO}
+
+Ao executar \texttt{idf.py build flash}, a cadeia de build do ESP-IDF percorre cinco etapas encadeadas (Figura~\ref{fig:pipeline-build-esp32}):
+\begin{enumerate}
+	\item \textbf{CMake e Ninja:} o CMake lê os arquivos \texttt{CMakeLists.txt} e o \texttt{sdkconfig}, gerando o grafo de dependências que o sistema \textbf{Ninja} compila em paralelo.
+	\item \textbf{Compilador cruzado:} o \texttt{xtensa-\allowbreak esp32-\allowbreak elf-\allowbreak gcc} (ESP32 clássico) ou \texttt{riscv32-\allowbreak esp-\allowbreak elf-\allowbreak gcc} (ESP32-C3/C6) traduz cada arquivo \texttt{.c} em código objeto \texttt{.o}.
+	\item \textbf{Linker:} combina os objetos e bibliotecas estáticas (FreeRTOS, lwIP, drivers) seguindo os \textit{linker scripts} de IRAM/DRAM/Flash para produzir o executável \texttt{.elf} com símbolos de depuração.
+	\item \textbf{Conversão e gravação (\texttt{esptool.py}):} extrai a imagem binária enxuta (\texttt{.bin}) a partir do \texttt{.elf} e grava via UART/USB na memória Flash externa.
+	\item \textbf{Mapa da Flash e partições:} o \textit{bootloader} de segundo estágio fica gravado no endereço \texttt{0x1000} (\texttt{0x0} no ESP32-C3/S3), a \textbf{tabela de partições} em \texttt{0x8000} (dividindo a Flash em NVS, dados OTA e fábrica) e o firmware principal tipicamente a partir de \texttt{0x10000}.
+\end{enumerate}
+
+Quem prefere trabalhar integrado ao VS Code sem gerenciar manualmente caminhos de \textit{toolchain} costuma usar o \textbf{PlatformIO}: por baixo dos panos, ele baixa exatamente o mesmo compilador cruzado, o ESP-IDF (ou Arduino Core) e o \texttt{esptool.py}, centralizando placa, bibliotecas e flags de compilação no arquivo declarativo \texttt{platformio.ini}.
+
+\begin{figure}[H]
+	\centering
+	\resizebox{\textwidth}{!}{%
+	\begin{tikzpicture}[
+		>=Stealth,
+		box/.style={draw=#1!75!black, fill=#1!10, thick, rounded corners=3pt, minimum height=1.25cm, align=center, font=\scriptsize}
+	]
+		\node[box=blue, text width=2.2cm] (src) at (0,0) {\textbf{Código C/C++}\\\texttt{main.c}, \texttt{.h}\\\texttt{sdkconfig}};
+		\node[box=teal, text width=2.4cm] (cmk) at (3.2,0) {\textbf{CMake + Ninja}\\Grafo de build\\em paralelo};
+		\node[box=orange, text width=2.7cm] (gcc) at (6.65,0) {\textbf{GCC Cruzado}\\\texttt{xtensa-*} / \texttt{riscv32-*}\\gera objetos \texttt{.o}};
+		\node[box=purple, text width=2.3cm] (lnk) at (10.05,0) {\textbf{Linker + esptool}\\\texttt{.elf} $\to$ imagem\\\texttt{.bin} gravável};
+		\node[box=NavyBlue, fill=blue!16, text width=3.65cm] (fls) at (13.95,0) {\textbf{Flash Externa (QSPI)}\\\texttt{0x1000} Bootloader\\\texttt{0x8000} Partições (NVS)\\\texttt{0x10000} Firmware App};
+
+		\draw[thick, ->] (src.east) -- (cmk.west);
+		\draw[thick, ->] (cmk.east) -- (gcc.west);
+		\draw[thick, ->] (gcc.east) -- (lnk.west);
+		\draw[thick, ->] (lnk.east) -- (fls.west);
+	\end{tikzpicture}%
+	}
+	\caption{Pipeline de compilação cruzada e disposição das imagens na memória Flash do ESP32.}
+	\label{fig:pipeline-build-esp32}
+\end{figure}
+
+\subsection{Depuração via Monitor Serial, JTAG e Diagnóstico de Falhas Comuns}
+
+Um microcontrolador não possui tela própria; diagnosticar falhas depende de duas ferramentas complementares \cite{espressif_idf_docs}:
+\begin{itemize}
+	\item \textbf{Monitor Serial (\texttt{idf.py monitor}, $115200\,\mathrm{bps}$):} exibe mensagens estruturadas de log (\texttt{ESP\_LOGI}, \texttt{ESP\_LOGW} e \texttt{ESP\_LOGE}) e, em caso de exceção de hardware, decodifica automaticamente o \textit{backtrace} hexadecimal indicando o arquivo \texttt{.c} e a linha onde ocorreu a falha.
+	\item \textbf{Depuração por Hardware (JTAG + OpenOCD/GDB):} para pausar a CPU com \textit{breakpoints}, inspecionar registradores e avançar linha a linha, conecta-se um adaptador JTAG (como o ESP-PROG no ESP32 clássico, ou diretamente o cabo USB no controlador USB-JTAG nativo do ESP32-C3/S3) e executa-se \texttt{idf.py openocd} em um terminal e \texttt{idf.py gdb} em outro.
+\end{itemize}
+
+A Tabela~\ref{tab:falhas-esp32} reúne as quatro mensagens de erro mais frequentes no console serial durante o desenvolvimento e suas causas físicas ou de código.
+
+\begin{table}[ht]
+	\centering
+	\footnotesize
+	\renewcommand{\arraystretch}{1.2}
+	\caption{Guia rápido de diagnóstico das falhas mais comuns no console serial do ESP32.}
+	\label{tab:falhas-esp32}
+	\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
+		\toprule
+		\textbf{Mensagem no Monitor Serial} & \textbf{Causa provável} & \textbf{Correção imediata} \\
+		\midrule
+		\texttt{Guru Meditation Error:} \texttt{LoadProhibited} & Ponteiro nulo (\texttt{NULL}) ou endereço de memória inválido desreferenciado & Verificar retornos de \texttt{malloc}/\texttt{cJSON}, índices de vetor e inicialização de ponteiros \\
+		\texttt{Guru Meditation Error:} \texttt{LoadStoreAlignment} & Acesso \texttt{uint16\_t*}/\texttt{uint32\_t*} em endereço desalinhado (não múltiplo de 2/4) & Copiar bytes de buffers de rede com \texttt{memcpy()} para variável alinhada \\
+		\texttt{Task watchdog got} \texttt{triggered} & Laço \texttt{while(1)} sem \texttt{vTaskDelay()} ou tarefa travada impedindo a tarefa \texttt{IDLE} & Inserir \texttt{vTaskDelay()} ou bloqueio em fila/semáforo; evitar \texttt{delay()} em ISRs \\
+		\texttt{Brownout detector} \texttt{was triggered} & Queda momentânea de tensão de alimentação ($V_{DD}$) ao ligar o rádio Wi-Fi & Usar cabo USB curto/bom, fonte externa $5\,\mathrm{V}/1\,\mathrm{A}$ e capacitor $100\,\mu\mathrm{F}$ na entrada \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+% ==============================================================================
 \section[Do Código C ao SO e ao Assembly RISC-V]{Da Interrupção no ESP32 ao Sistema Operacional e ao \textit{Assembly} RISC-V}
 \label{sec:ponte-so-riscv}
 % ==============================================================================
 
-Os mecanismos programados em C ao longo deste capítulo --- interrupções de borda em GPIO, temporizadores de hardware, filas bloqueantes e troca de contexto no FreeRTOS --- não ficam restritos a microcontroladores: eles constituem o próprio núcleo de sistemas operacionais completos como o Linux \cite{ostep,maziero_so,patterson_riscv,sweetman_mips}.
+Os mecanismos programados em C ao longo deste capítulo --- interrupções de borda em GPIO, temporizadores de hardware, filas bloqueantes e troca de contexto no FreeRTOS --- são os mesmos mecanismos que formam o núcleo de sistemas operacionais completos como o Linux \cite{ostep,maziero_so,patterson_riscv,sweetman_mips}.
 
 Em primeiro lugar, a \textbf{assincronia por interrupções} escala diretamente do botão físico no \texttt{GPIO 5} para chamadas de sistema (\textit{syscalls}). Quando um programa em modo usuário no Linux solicita leitura de disco ou envio pela rede, ele executa uma instrução especial de interrupção de software (\texttt{ecall} na arquitetura \textbf{RISC-V}, ou \texttt{syscall} em x86-64), transferindo o controle ao \textit{kernel} do mesmo modo que uma borda de subida desvia a CPU para \texttt{tratarBotaoISR()}. Em segundo lugar, a \textbf{multitarefa preemptiva} tanto no FreeRTOS quanto no Linux é movida por interrupções periódicas de um temporizador de hardware (o \textit{tick}): a cada milissegundo, a ISR do timer salva os registradores da tarefa atual, chama o escalonador e restaura os registradores da próxima tarefa pronta. Por fim, dormir em \texttt{xQueueReceive(..., portMAX\_DELAY)} reproduz a E/S bloqueante de um sistema operacional moderno, eliminando a espera ativa enquanto dados não chegam.
 
@@ -928,4 +1099,6 @@ Até aqui, confiamos no compilador GCC para traduzir nossas máscaras bit a bit,
 	\item No Projeto~5.6 (detector de vazamento de gás), justifique: (a) por que usar um divisor de tensão entre o MQ-5 ($5\,\mathrm{V}$) e o ADC1 do ESP32; (b) por que iniciar \texttt{sensor\_task} e \texttt{buzzer\_task} antes de conectar ao Wi-Fi; e (c) o que aconteceria ao \textit{heap} se \texttt{free(json\_str)} fosse omitido.
 	\item No Projeto~5.7 (nó agrícola CoAP), qual é o papel de \texttt{s\_state\_mutex}, por que o código usa \texttt{strncmp} checando \texttt{len} em vez de \texttt{strcmp}, e qual a economia prática do mecanismo \textit{Observe} frente ao \textit{polling} contínuo?
 	\item Estabeleça a correspondência técnica entre uma interrupção de GPIO no ESP32, uma \textit{syscall} (\texttt{ecall} em RISC-V) no Linux e o \textit{tick} de temporizador responsável pela multitarefa preemptiva.
+	\item Explique por que fazer \textit{cast} direto de um ponteiro \texttt{uint8\_t *} em posição ímpar de um buffer para \texttt{uint32\_t *} pode disparar \texttt{LoadStoreAlignment} no ESP32, e como o uso de \texttt{memcpy()} evita o problema.
+	\item Um firmware ESP-IDF exibe \texttt{Brownout detector was triggered} sempre que o Wi-Fi tenta conectar, enquanto outro exibe \texttt{Task watchdog got triggered} após 5 segundos em um laço de espera. Identifique a causa distinta de cada falha e indique como corrigi-la.
 \end{enumerate}
