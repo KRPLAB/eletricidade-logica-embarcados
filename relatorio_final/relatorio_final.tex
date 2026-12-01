@@ -1,0 +1,418 @@
+\documentclass[12pt,a4paper]{article}
+
+% --- CODIFICAÇÃO, IDIOMA E TIPOGRAFIA ABNT/IFPR (Arial 12 pt) ---
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{tgheros} % Fonte compatível com Arial 12 pt (ABNT/IFPR)
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{microtype}
+\usepackage{setspace}
+\usepackage{indentfirst}
+
+% --- MARGENS ABNT/IFPR: esquerda e superior 3 cm; direita e inferior 2 cm ---
+\usepackage[
+	a4paper,
+	left=3cm,
+	right=2cm,
+	top=3cm,
+	bottom=2cm,
+	headheight=1.65cm,
+	headsep=0.55cm,
+	footskip=0.9cm
+]{geometry}
+
+% --- ELEMENTOS GRÁFICOS, TABELAS E SEÇÕES ---
+\usepackage{graphicx}
+\graphicspath{{relatorio_modelo_ifpr/}{../apostila/imagens/}{./}}
+\usepackage{float}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage[dvipsnames,table]{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{caption}
+\usepackage{titlesec}
+\usepackage{tocloft}
+\usepackage{fancyhdr}
+
+% --- HYPERREF E BIBLIOGRAFIA ABNT (hyperref antes de abntex2cite) ---
+\usepackage[
+	hidelinks,
+	bookmarksnumbered=true,
+	pdftitle={Relatório de Atividades de Extensão - Apostila de Eletricidade, Semicondutores e Lógica Digital},
+	pdfauthor={Kauan da Rosa Paulino}
+]{hyperref}
+\usepackage[alf]{abntex2cite}
+
+% --- FORMATAÇÃO ABNT DE PARÁGRAFOS, TÍTULOS E LEGENDAS ---
+\onehalfspacing
+\setlength{\parindent}{1.5cm}
+\setlength{\parskip}{0pt}
+\raggedbottom
+
+% Títulos em Arial 12 pt (ABNT NBR 14724)
+\titleformat{\section}{\normalfont\fontsize{12}{14.4}\selectfont\bfseries}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\normalfont\fontsize{12}{14.4}\selectfont\bfseries}{\thesubsection}{0.8em}{}
+\titlespacing*{\section}{0pt}{0pt}{12pt}
+\titlespacing*{\subsection}{0pt}{12pt}{6pt}
+
+% Sumário padronizado em caixa alta, sem numeração visível e com cabeçalho IFPR+MEC
+\addto\captionsbrazil{\renewcommand{\contentsname}{SUMÁRIO}}
+\tocloftpagestyle{pretextual}
+\renewcommand{\cfttoctitlefont}{\hfill\normalfont\fontsize{12}{14.4}\selectfont\bfseries}
+\renewcommand{\cftaftertoctitle}{\hfill}
+\renewcommand{\cftsecfont}{\normalfont\fontsize{12}{14.4}\selectfont\bfseries}
+\renewcommand{\cftsubsecfont}{\normalfont\fontsize{12}{14.4}\selectfont}
+\renewcommand{\cftsecpagefont}{\normalfont\fontsize{12}{14.4}\selectfont}
+\renewcommand{\cftsubsecpagefont}{\normalfont\fontsize{12}{14.4}\selectfont}
+\renewcommand{\cftsecleader}{\cftdotfill{\cftdotsep}}
+
+% Ambiente dedicado para Quadros (texto) distinto de Tabelas (dados numéricos — ABNT/IFPR)
+\floatstyle{plaintop}
+\newfloat{quadro}{H}{loq}
+\floatname{quadro}{Quadro}
+
+% Legendas em cima (Arial 12 pt, espaçamento simples) conforme normas do IFPR
+\captionsetup{
+	font={normalsize,singlespacing},
+	labelfont=bf,
+	labelsep=endash,
+	justification=centering,
+	position=top,
+	skip=6pt
+}
+\newcommand{\fontefigura}[1]{%
+	\par\vspace{4pt}%
+	{\singlespacing\fontsize{10}{12}\selectfont\noindent Fonte: #1\par}%
+}
+
+% --- CABEÇALHO INSTITUCIONAL (IFPR À ESQUERDA, MEC À DIREITA) ---
+\fancypagestyle{pretextual}{
+	\fancyhf{}
+	\lhead{\includegraphics[height=1.22cm]{ifpr_logo.png}}
+	\rhead{\includegraphics[height=1.42cm]{ministerio_educacao_logo.png}}
+	\renewcommand{\headrulewidth}{0.4pt}
+	\renewcommand{\footrulewidth}{0pt}
+}
+
+\fancypagestyle{textual}{
+	\fancyhf{}
+	\lhead{\includegraphics[height=1.22cm]{ifpr_logo.png}}
+	\rhead{\includegraphics[height=1.42cm]{ministerio_educacao_logo.png}}
+	\rfoot{\fontsize{10}{12}\selectfont\thepage}
+	\renewcommand{\headrulewidth}{0.4pt}
+	\renewcommand{\footrulewidth}{0pt}
+}
+
+\pagestyle{textual}
+
+\begin{document}
+
+% ==============================================================================
+% CAPA (não contada na numeração ABNT)
+% ==============================================================================
+\begin{titlepage}
+	\thispagestyle{pretextual}
+	\begin{center}
+		\singlespacing
+		{\bfseries CURSO BACHARELADO EM CIÊNCIA DA COMPUTAÇÃO}\\[2.2cm]
+
+		{\bfseries KAUAN DA ROSA PAULINO}\\[3.4cm]
+
+		{\bfseries RELATÓRIO DE ATIVIDADES DE EXTENSÃO:}\\[0.3cm]
+		{\bfseries ELABORAÇÃO DA APOSTILA ``ELETRICIDADE, SEMICONDUTORES E LÓGICA DIGITAL: NOTAS DE UMA INTRODUÇÃO PRÁTICA''}\\[0.5cm]
+
+		\vfill
+
+		{\bfseries PINHAIS}\\
+		{\bfseries 2026}
+	\end{center}
+\end{titlepage}
+
+% ==============================================================================
+% FOLHA DE ROSTO (página 1 na contagem ABNT, numeração oculta)
+% ==============================================================================
+\clearpage
+\setcounter{page}{1}
+\thispagestyle{pretextual}
+\begin{center}
+	\singlespacing
+	{\bfseries KAUAN DA ROSA PAULINO}\\[3.2cm]
+
+	{\bfseries RELATÓRIO DE ATIVIDADES DE EXTENSÃO:}\\[0.3cm]
+	{\bfseries ELABORAÇÃO DA APOSTILA ``ELETRICIDADE, SEMICONDUTORES E LÓGICA DIGITAL: NOTAS DE UMA INTRODUÇÃO PRÁTICA''}
+\end{center}
+
+\vspace{2.4cm}
+
+\noindent\hfill\begin{minipage}{8.9cm}
+	\singlespacing
+	\fontsize{11}{13.5}\selectfont
+	Relatório de atividades extensionistas, apresentado à disciplina de Práticas de Extensão~I, do curso de Bacharelado em Ciência da Computação do Instituto Federal do Paraná, Campus Pinhais, sob a orientação do professor Guilherme Werneck de Oliveira.
+
+	\vspace{0.5cm}
+	\noindent\textbf{Matrícula:} 20251pin10020017\\
+	\textbf{E-mail:} 20251pin10020017@estudantes.ifpr.edu.br
+\end{minipage}
+
+\vfill
+
+\begin{center}
+	\singlespacing
+	{\bfseries PINHAIS}\\
+	{\bfseries 2026}
+\end{center}
+
+% ==============================================================================
+% SUMÁRIO (página 2 na contagem ABNT, numeração oculta)
+% ==============================================================================
+\clearpage
+\thispagestyle{pretextual}
+\tableofcontents
+
+% ==============================================================================
+% 1 INTRODUÇÃO (a partir daqui exibe numeração no canto inferior direito)
+% ==============================================================================
+\clearpage
+\pagestyle{textual}
+\section{INTRODUÇÃO}
+
+O presente relatório descreve a execução, a metodologia e os resultados obtidos no projeto de extensão voltado à elaboração do material didático intitulado \textit{Eletricidade, Semicondutores e Lógica Digital: Notas de Uma Introdução Prática}. A proposta surgiu da necessidade de integrar, em um único compêndio acessível e gratuito, os fundamentos físicos da eletricidade, o funcionamento de componentes eletrônicos discretos e circuitos integrados, a álgebra booleana e a programação de sistemas embarcados modernos.
+
+A formação em Ciência da Computação frequentemente concentra o percurso inicial em abstrações de alto nível, deixando lacunas na compreensão de como sinais elétricos se convertem em operações lógicas e instruções executadas por microcontroladores. Nesse contexto, a ação extensionista articula o conhecimento científico de base com o compromisso social da instituição pública de ensino, ao disponibilizar um material estruturado em formato aberto para estudo autônomo e apoio a disciplinas introdutórias.
+
+O público-alvo do projeto compreende estudantes de graduação em Ciência da Computação, Engenharia da Computação, cursos técnicos em Eletrônica e Informática, além de membros da comunidade externa interessados em iniciação à eletrônica e a sistemas embarcados. As atividades foram conduzidas durante o segundo semestre letivo de 2026 (entre agosto e novembro de 2026, com pontos de checagem em 31 de agosto a 2 de setembro, 28 de setembro a 5 de outubro e 30 de novembro de 2026), tendo como sede o Instituto Federal do Paraná (IFPR), Campus Pinhais. A execução ficou sob responsabilidade do estudante extensionista Kauan da Rosa Paulino (matrícula \texttt{20251pin10020017}, e-mail institucional \texttt{20251pin10020017@estudantes.ifpr.edu.br}), sob orientação do professor Guilherme Werneck de Oliveira.
+
+A construção do texto didático apoiou-se em referências consolidadas de física, microeletrônica, sistemas digitais, sistemas operacionais e documentação de fabricantes, estabelecendo continuidade entre a teoria de eletromagnetismo \cite{tipler2006fisica2,villate_eletricidade}, a análise de dispositivos semicondutores \cite{malvino2016eletronica,sedra2015microeletronica}, a síntese de circuitos digitais \cite{hexsel_sistemas_digitais,capuano2015eletronica}, os protocolos de redes para Internet das Coisas \cite{oliveira_redes_iot_2026,rfc7252_coap,oasis_mqtt5} e a documentação técnica oficial da família ESP32 \cite{espressif_esp32_trm,espressif_esp32c3_trm,espressif_idf_docs}. Essa base bibliográfica permitiu manter unidade conceitual entre os cinco capítulos produzidos.
+
+% ==============================================================================
+% 2 DELIMITAÇÃO DO PROBLEMA
+% ==============================================================================
+\clearpage
+\section{DELIMITAÇÃO DO PROBLEMA}
+
+Estudantes ingressantes em Ciência da Computação e áreas correlatas enfrentam uma descontinuidade recorrente entre a teoria física ensinada em disciplinas isoladas e a prática de montagem de circuitos ou programação de microcontroladores. Manuais clássicos de física e microeletrônica costumam ser extensos e voltados à engenharia elétrica, enquanto tutoriais encontrados na internet frequentemente apresentam códigos prontos sem explicar limites elétricos, leitura de esquemáticos ou funcionamento interno do hardware.
+
+Diante desse cenário, definiu-se a seguinte pergunta-problema: \textit{como estruturar e produzir um material didático aberto, rigoroso e progressivo que conduza o leitor desde a física da carga elétrica até a programação concorrente em C/C++ para microcontroladores ESP32, reduzindo barreiras financeiras de bancada e mantendo progressão pedagógica consistente?}
+
+A partir dessa questão central, quatro aspectos orientaram a condução da atividade:
+\begin{itemize}
+	\item \textbf{Questões-chave:} qual sequência de conteúdos evita saltos abruptos entre eletricidade analógica, lógica digital e firmware embarcado, e quais experimentos de baixo custo (inclusive com aproveitamento de sucata eletrônica e simulação gratuita) permitem validar a teoria na prática?
+	\item \textbf{Implicações práticas:} a produção de um compêndio padronizado, com diagramas vetoriais legíveis, listas de componentes e códigos comentados, viabiliza o uso direto em estudos individuais, grupos de extensão e oficinas presenciais no campus.
+	\item \textbf{Lacunas identificadas durante o desenvolvimento:} revisões intermediárias revelaram saltos pedagógicos iniciais --- como a ausência de um guia de leitura de esquemáticos no Capítulo~2, a necessidade de circuitos físicos com CIs (\texttt{74HC00} e \texttt{CD4511}) no Capítulo~3 e o nivelamento sobre mapa de memória, compilação cruzada e depuração nos Capítulos~4 e~5 ---, exigindo reestruturações sucessivas.
+	\item \textbf{Desafios de escopo e prazo:} o planejamento original contemplava seis capítulos, encerrando com uma introdução à arquitetura RISC-V e à programação em \textit{assembly} (Capítulo~6). Em virtude do volume técnico demandado pela reestruturação pedagógica e pela validação completa dos cinco primeiros capítulos dentro do prazo letivo, confirmou-se a possibilidade já comunicada previamente à orientação: o Capítulo~6 não integrou esta entrega final, sendo reservado para a próxima fase de continuidade do compêndio.
+\end{itemize}
+
+% ==============================================================================
+% 3 JUSTIFICATIVA
+% ==============================================================================
+\clearpage
+\section{JUSTIFICATIVA}
+
+O domínio dos fundamentos elétricos e digitais constitui requisito direto para áreas como arquitetura de computadores, sistemas operacionais, redes de dispositivos restritos e Internet das Coisas (IoT). Quando esse alicerce não é consolidado, o estudante encontra dificuldade para diagnosticar falhas reais de hardware, como pinos digitais flutuantes, excesso de corrente em portas de microcontroladores, corrupção de memória por acesso desalinhado ou reinicializações provocadas por quedas de tensão na alimentação.
+
+A realização desta ação extensionista justifica-se sob três dimensões complementares. No plano \textbf{acadêmico}, o material reúne em língua portuguesa conteúdos que normalmente se encontram dispersos entre livros de física básica, manuais de eletrônica analógica, apostilas de sistemas digitais e documentações em inglês de fabricantes de silício. No plano \textbf{social e econômico}, o compêndio prioriza experimentos de baixo custo, incorporando o reaproveitamento de componentes retirados de fontes de computador descartadas (fontes ATX) e o uso de simuladores gratuitos via navegador (como o Wokwi), diminuindo o custo de entrada para estudantes sem laboratório próprio.
+
+No plano \textbf{institucional}, a ausência dessa iniciativa manteria a dependência exclusiva de referências fragmentadas ou materiais proprietários em disciplinas iniciais e oficinas de hardware do IFPR Campus Pinhais. Com a disponibilização do compêndio estruturado em \LaTeX{} sob controle de versão, docentes e discentes passam a contar com uma base técnica auditável, atualizável e passível de ampliação coletiva em ciclos futuros de extensão.
+
+% ==============================================================================
+% 4 OBJETIVO
+% ==============================================================================
+\clearpage
+\section{OBJETIVO}
+
+Os objetivos do projeto foram definidos na proposta inicial e acompanhados ao longo dos pontos de checagem da disciplina de Práticas de Extensão~I, dividindo-se em objetivo geral e objetivos específicos.
+
+\subsection{OBJETIVO GERAL}
+
+Elaborar um material didático aprofundado em formato de apostila sobre Eletricidade, Semicondutores, Lógica Digital e Sistemas Embarcados com ESP32, articulando fundamentação teórica, projetos experimentais de bancada e programação em C/C++ para estudantes de Ciência da Computação, áreas afins e comunidade externa.
+
+\subsection{OBJETIVOS ESPECÍFICOS}
+
+\begin{itemize}
+	\item Realizar levantamento bibliográfico e documental em livros-texto de física, eletrônica analógica e digital, normas técnicas (RFC/ISO) e manuais oficiais de fabricantes de microcontroladores;
+	\item Estruturar o conteúdo de forma didática, progressiva e modular em \LaTeX{}, estabelecendo ponte explícita entre fenômenos elétricos, dispositivos semicondutores, circuitos lógicos e arquitetura de microcontroladores;
+	\item Desenvolver esquemáticos vetoriais, diagramas de blocos, mapas de Karnaugh, fluxogramas e listas de componentes para projetos práticos em protoboard e placa de fenolite;
+	\item Implementar e documentar exemplos graduais de firmware em C e C++ para ESP32, abrangendo a transição da Arduino IDE para o ESP-IDF, o uso de periféricos de hardware, a concorrência com FreeRTOS e os protocolos IoT (MQTT e CoAP);
+	\item Conduzir revisão técnica, tipográfica e pedagógica dos capítulos concluídos, assegurando compilação limpa sem erros ou avisos e consistência bibliográfica segundo as normas da ABNT.
+\end{itemize}
+
+% ==============================================================================
+% 5 METODOLOGIA
+% ==============================================================================
+\clearpage
+\section{METODOLOGIA}
+
+Esta seção detalha os materiais técnicos empregados na produção do compêndio e os procedimentos metodológicos adotados durante a execução do projeto de extensão.
+
+\subsection{MATERIAIS}
+
+A produção do material didático utilizou exclusivamente ferramentas abertas ou gratuitas de documentação científica, desenho vetorial, versionamento e simulação de hardware, resumidas no Quadro~\ref{quad:materiais}.
+
+\begin{quadro}[H]
+	\centering
+	\caption{Especificação técnica das ferramentas e materiais empregados na elaboração da apostila.}
+	\label{quad:materiais}
+	{\singlespacing\fontsize{10}{12}\selectfont
+	\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{4.0cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{4.2cm}}
+		\toprule
+		\textbf{Recurso / Ferramenta} & \textbf{Especificação técnica} & \textbf{Finalidade no projeto} \\
+		\midrule
+		Distribuição \TeX{} Live 2023 & Compilador \texttt{pdflatex}, \texttt{bibtex}, pacotes \texttt{abntex2cite}, \texttt{tcolorbox}, \texttt{listings} e \texttt{microtype} & Editoração científica, citações ABNT e geração do PDF final \\
+		Desenho vetorial & Pacotes \texttt{TikZ}, \texttt{CircuiTikZ} e \texttt{pgfplots} & Criação de esquemáticos elétricos, portas lógicas, gráficos e diagramas \\
+		Automação de build & Script Shell (\texttt{scripts/compilar.sh}) e utilitários \texttt{pdftoppm}/\texttt{pdfinfo} & Compilação em múltiplas passagens, diagnóstico de avisos e inspeção visual \\
+		Controle de versão & Git (repositório local e remoto com padrão semântico de commits) & Rastreamento histórico de versões, revisões e backups \\
+		Ecossistema ESP32 & Frameworks Arduino Core para ESP32, ESP-IDF v5.x (CMake/Ninja/FreeRTOS) e simulador Wokwi & Validação lógica de códigos C/C++ e circuitos de bancada \\
+		Referencial físico de bancada & Resistores, capacitores, diodos, transistores BJT/MOSFET, CIs (\texttt{CD4007}, \texttt{74HC00}, \texttt{CD4511}), display 7 segmentos, placas ESP32 e componentes de sucata ATX & Especificação de listas de materiais (BOM) e roteiros de medição com multímetro \\
+		\bottomrule
+	\end{tabularx}}
+	\fontefigura{Elaborado pelo autor (2026).}
+\end{quadro}
+
+Para assegurar reprodutibilidade na geração da apostila, o projeto foi estruturado de forma modular: o arquivo orquestrador \texttt{apostila/main.tex} concentra o preâmbulo e carrega os capítulos individuais (\texttt{cap01} a \texttt{cap05}), enquanto o script \texttt{scripts/\allowbreak compilar.sh} executa automaticamente as passagens do \texttt{pdflatex} e do \texttt{bibtex}, inspeciona o log em busca de erros ou avisos tipográficos e remove os arquivos auxiliares temporários ao término do processo, conforme ilustrado na Figura~\ref{fig:fluxo-producao}.
+
+\begin{figure}[H]
+	\centering
+	\caption{Fluxo técnico de autoria, compilação automatizada e validação visual adotado na construção da apostila.}
+	\label{fig:fluxo-producao}
+	\resizebox{\textwidth}{!}{%
+	\begin{tikzpicture}[
+		>=Stealth,
+		etapa/.style={draw=#1!75!black, fill=#1!10, thick, rounded corners=3pt, minimum height=1.35cm, align=center, font=\scriptsize}
+	]
+		\node[etapa=blue, text width=2.7cm] (e1) at (0,0) {\textbf{Pesquisa e Roteiro}\\Livros, RFCs,\\datasheets e aulas};
+		\node[etapa=teal, text width=2.9cm] (e2) at (3.65,0) {\textbf{Autoria em \LaTeX{}}\\Capítulos modulares,\\TikZ e códigos C/C++};
+		\node[etapa=orange, text width=2.8cm] (e3) at (7.35,0) {\textbf{Compilação}\\ \texttt{compilar.sh}\\(0 erros / 0 avisos)};
+		\node[etapa=purple, text width=2.8cm] (e4) at (11.0,0) {\textbf{Validação Visual}\\Renderização PNG\\e revisão pedagógica};
+		\node[etapa=NavyBlue, fill=blue!16, text width=2.6cm] (e5) at (14.45,0) {\textbf{Entrega}\\ \texttt{main.pdf}\\e versionamento Git};
+
+		\draw[thick, ->] (e1.east) -- (e2.west);
+		\draw[thick, ->] (e2.east) -- (e3.west);
+		\draw[thick, ->] (e3.east) -- (e4.west);
+		\draw[thick, ->] (e4.east) -- (e5.west);
+		\draw[thick, dashed, gray!70!black, ->] (e4.south) -- ++(0,-0.55) -| (e2.south) node[pos=0.25, below, font=\scriptsize]{Ajustes de estilo, diagramas e lacunas};
+	\end{tikzpicture}%
+	}
+	\fontefigura{Elaborado pelo autor (2026).}
+\end{figure}
+
+Os circuitos digitais e embarcados documentados no Capítulo~5 apoiaram-se ainda em protótipos simulados no ambiente Wokwi e em projetos desenvolvidos em disciplinas do curso, como o circuito de leitura de luminosidade (LDR) com persistência em memória não volátil (NVS), apresentado na Figura~\ref{fig:circuito-ldr-relatorio}.
+
+\begin{figure}[H]
+	\centering
+	\caption{Exemplo de protótipo de bancada virtual (sensor LDR no ADC1 e LED indicador no ESP32) utilizado na documentação do Capítulo~5.}
+	\label{fig:circuito-ldr-relatorio}
+	\includegraphics[width=0.58\textwidth]{circuito_ldr.png}
+	\fontefigura{Elaborado pelo autor no simulador Wokwi (2026).}
+\end{figure}
+
+\subsection{MÉTODOS}
+
+Quanto à classificação metodológica, a atividade caracteriza-se como uma ação de \textbf{extensão aplicada}, pois direciona conhecimentos científicos e tecnológicos consolidados para a criação de um artefato educacional concreto destinado à comunidade acadêmica e externa. A abordagem é predominantemente \textbf{qualitativa}, centrada na coerência didática, na progressão conceitual e na clareza expositiva do material, complementada por levantamento \textbf{quantitativo} de métricas estruturais do documento produzido (páginas, figuras, tabelas, projetos e referências). Em relação aos objetivos, o trabalho combina caráter \textbf{exploratório} (no levantamento de normas, referências de bancada e ferramentas modernas de firmware) e \textbf{descritivo} (na sistematização passo a passo de circuitos, equações e códigos).
+
+Os procedimentos metodológicos dividiram-se em quatro etapas sequenciais, executadas entre agosto e novembro de 2026:
+\begin{enumerate}
+	\item \textbf{Levantamento bibliográfico e arquitetura documental:} seleção de livros-base, manuais de componentes, especificações de protocolos IoT e anotações de disciplinas do IFPR, com catalogação em BibTeX (\texttt{apostila/referencias.bib}) e definição da divisão em Parte~I (Fundamentos de Eletricidade e Eletrônica Digital) e Parte~II (Sistemas Embarcados).
+	\item \textbf{Redação iterativa por capítulo:} escrita incremental dos Capítulos~1 a~5, acompanhada da construção de circuitos em \texttt{CircuiTikZ}, gráficos em \texttt{pgfplots}, tabelas-verdade, mapas de Karnaugh e listagens comentadas em C/C++.
+	\item \textbf{Revisão técnica, pedagógica e estilística:} auditoria sistemática de cada capítulo para eliminar saltos de pré-requisito (incluindo leitura de esquemáticos, projetos introdutórios, CIs na bancada, mapa de memória Harvard modificado, alinhamento de ponteiros e depuração JTAG/Serial), remover repetições e verificar visualmente cada figura gerada.
+	\item \textbf{Consolidação da entrega e ajuste de escopo:} remoção temporária da inclusão do Capítulo~6 no arquivo orquestrador \texttt{apostila/main.tex}, recompilação integral com diagnóstico limpo e elaboração do presente Relatório Final.
+\end{enumerate}
+
+O Quadro~\ref{quad:cronograma} compara o cronograma previsto nos marcos oficiais da disciplina com a execução efetiva registrada ao longo do semestre.
+
+\begin{quadro}[H]
+	\centering
+	\caption{Acompanhamento entre o cronograma previsto e as atividades executadas no segundo semestre de 2026.}
+	\label{quad:cronograma}
+	{\singlespacing\fontsize{10}{12}\selectfont
+	\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}X}
+		\toprule
+		\textbf{Período} & \textbf{Atividade prevista} & \textbf{Situação} & \textbf{Registro de execução} \\
+		\midrule
+		31/08 a 02/09 & Checagem 1: estrutura do repositório e bibliografia & Concluído & Estrutura modular em \LaTeX{}, \texttt{.gitignore} e \texttt{referencias.bib} configurados \\
+		03/09 a 27/09 & Migração de rascunhos e redação do Capítulo~1 & Concluído & Capítulo~1 finalizado com figuras, exemplos resolvidos e exercícios \\
+		28/09 a 05/10 & Checagem 2: Relatório Parcial e Apresentação & Concluído & Relatório Parcial e slides Beamer entregues e apresentados \\
+		06/10 a 20/11 & Redação dos Capítulos~2, 3, 4 e 5 & Concluído & Semicondutores/CMOS, Lógica Digital, Arquitetura ESP32/IoT e Programação C/C++ finalizados \\
+		21/11 a 29/11 & Revisão técnica/pedagógica e Capítulo~6 (RISC-V) & Parcial (Cap.~1--5 revisados) & Revisão profunda e validação visual dos Capítulos~1 a~5; Capítulo~6 adiado por restrição de prazo \\
+		30/11 & Checagem 3: entrega do Relatório Final e consolidação & Concluído & Apostila v1.0 (Cap.~1--5) compilada sem avisos e Relatório Final entregue \\
+		\bottomrule
+	\end{tabularx}}
+	\fontefigura{Elaborado pelo autor com base no cronograma da disciplina (2026).}
+\end{quadro}
+
+% ==============================================================================
+% 6 RESULTADOS E DISCUSSÕES
+% ==============================================================================
+\clearpage
+\section{RESULTADOS E DISCUSSÕES}
+
+Como resultado principal da atividade extensionista, foi produzida e compilada a versão final da apostila \textit{Eletricidade, Semicondutores e Lógica Digital: Notas de Uma Introdução Prática} (\texttt{apostila/main.pdf}), totalizando \textbf{174 páginas}, \textbf{61 figuras}, \textbf{35 tabelas}, \textbf{18 blocos de código-fonte}, \textbf{18 fichas de projetos e experimentos práticos} e \textbf{66 referências bibliográficas} organizadas no padrão ABNT. A compilação automatizada por meio do script \texttt{scripts/compilar.sh} encerrou com \textbf{0 erros e 0 avisos (\textit{warnings})}.
+
+A Tabela~\ref{tab:resultados-capitulos} apresenta a distribuição quantitativa de conteúdo por capítulo, evidenciando o escopo entregue e a situação do Capítulo~6.
+
+\begin{table}[H]
+	\centering
+	\caption{Síntese quantitativa e situação dos capítulos da apostila ao término da disciplina.}
+	\label{tab:resultados-capitulos}
+	{\singlespacing\fontsize{10}{12}\selectfont
+	\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{4.3cm}cccc>{\raggedright\arraybackslash}X}
+		\toprule
+		\textbf{Capítulo} & \textbf{Págs.} & \textbf{Figs.} & \textbf{Tabs.} & \textbf{Códigos} & \textbf{Situação / Destaques} \\
+		\midrule
+		Cap.~1 -- Eletricidade Fundamental & 52 & 18 & 5 & 0 & Concluído (carga, Lei de Ohm, Kirchhoff, potência, CA/CC e indução) \\
+		Cap.~2 -- Semicondutores e CMOS & 32 & 17 & 14 & 0 & Concluído (40 símbolos IEEE/IEC e 8 projetos progressivos, incluindo sucata ATX e CMOS) \\
+		Cap.~3 -- Portas Lógicas e Circuitos Digitais & 26 & 16 & 8 & 0 & Concluído (bases, Karnaugh, somador/subtrator, MUX, latches, CIs \texttt{74HC00}/\texttt{CD4511} e estudo de caso CPF) \\
+		Cap.~4 -- Arquitetura do ESP32 e Periféricos & 16 & 3 & 4 & 6 & Concluído (redes IoT CoAP/MQTT, Harvard modificado, memória, ADC/DAC, WDT, \textit{deep sleep} e BLE) \\
+		Cap.~5 -- Programação C/C++ para Embarcados & 29 & 7 & 4 & 12 & Concluído (Arduino IDE $\to$ ESP-IDF, \texttt{stdint.h}, alinhamento, ISRs, FreeRTOS SMP, MQTT, CoAP e JTAG) \\
+		Cap.~6 -- Arquitetura RISC-V e \textit{Assembly} & --- & --- & --- & --- & Não incluído nesta entrega devido ao prazo; mantido apenas o arquivo-base para continuidade \\
+		\midrule
+		\textbf{Total (com pré/pós-textuais)} & \textbf{174} & \textbf{61} & \textbf{35} & \textbf{18} & \textbf{Compilação limpa (0 erros e 0 warnings); 66 referências} \\
+		\bottomrule
+	\end{tabularx}}
+	\fontefigura{Elaborado pelo autor com base nos dados de compilação de \texttt{apostila/main.pdf} (2026).}
+\end{table}
+
+Os números da Tabela~\ref{tab:resultados-capitulos} demonstram equilíbrio entre fundamentação física (Parte~I, Capítulos~1 a~3, com 110 páginas e 51 figuras) e aplicação em sistemas embarcados conectados (Parte~II, Capítulos~4 e~5, com 45 páginas e 18 listagens de código). Essa estrutura responde diretamente à pergunta-problema formulada na Seção~2, evitando que o estudante salte da matemática abstrata para códigos prontos sem compreender o substrato físico.
+
+Durante o desenvolvimento, análises críticas sucessivas revelaram dificuldades concretas que motivaram ajustes substanciais no texto e nos diagramas:
+\begin{itemize}
+	\item \textbf{Progressão pedagógica no Capítulo~2:} a primeira versão apresentava um amplificador com três transistores logo no primeiro projeto e não ensinava leitura de esquemáticos. A revisão introduziu seções dedicadas a circuito elétrico versus eletrônico, referências de terra (GND), 40 símbolos padronizados (IEEE e IEC) e reordenou os oito projetos do mais simples (LED e resistor) ao inversor CMOS (\texttt{CD4007}).
+	\item \textbf{Integração teórica e prática no Capítulo~3:} identificou-se que os circuitos sequenciais estavam subordinados à seção de combinacionais e faltavam montagens físicas com circuitos integrados. Promoveu-se uma seção própria para circuitos sequenciais e memória, além da inclusão dos Experimentos~3.1 (\texttt{74HC00}) e~3.2 (\texttt{CD4511}), da tabela-verdade reduzida do estudo de caso dos dígitos do CPF e do diagrama de fechamento da Parte~I rumo à arquitetura RISC-V.
+	\item \textbf{Nivelamento de baixo nível nos Capítulos~4 e~5:} para evitar pressupostos implícitos comuns em materiais de microcontroladores, acrescentaram-se caixas de nivelamento conectando a Parte~I aos registradores do ESP32, tabela do mapa de memória (modelo de Harvard modificado), exemplos mínimos imediatos de GPIO, ADC e \textit{deep sleep}, tabela de alinhamento de \texttt{<stdint.h>}, seções críticas em ISRs, exemplo mínimo produtor--consumidor em FreeRTOS SMP e uma seção dedicada à compilação cruzada, partições da Flash e diagnóstico de falhas (\texttt{LoadProhibited}, \texttt{LoadStoreAlignment}, \texttt{Watchdog} e \texttt{Brownout}).
+	\item \textbf{Recorte de escopo referente ao Capítulo~6:} conforme possibilidade previamente sinalizada ao orientador, o aprofundamento exigido pela revisão técnica e pedagógica dos Capítulos~1 a~5 consumiu a janela temporal disponível até a data limite da disciplina. Por critério de qualidade editorial, decidiu-se retirar temporariamente o Capítulo~6 (RISC-V e \textit{Assembly}) do arquivo orquestrador \texttt{apostila/main.tex} --- mantendo seu esqueleto salvo no repositório ---, evitando entregar um capítulo incompleto e preservando a consistência da obra finalizada.
+\end{itemize}
+
+Em comparação com a literatura de referência utilizada \cite{hexsel_sistemas_digitais,malvino2016eletronica,almeida_embarcados}, a principal contribuição do compêndio produzido reside na costura vertical entre conteúdos tipicamente separados: o mesmo leitor que calcula um divisor de tensão no Capítulo~1 utiliza-o para condicionar o sensor de gás MQ-5 ($5\,\mathrm{V} \to 3{,}3\,\mathrm{V}$) no Capítulo~5; e os conceitos de código BCD, multiplexação e latches do Capítulo~3 reaparecem diretamente na leitura do relógio RTC DS1307 via I$^2$C e na matriz de GPIO do ESP32.
+
+% ==============================================================================
+% 7 CONSIDERAÇÕES FINAIS E SUGESTÕES
+% ==============================================================================
+\clearpage
+\section{CONSIDERAÇÕES FINAIS E SUGESTÕES}
+
+O projeto de extensão cumpriu seu propósito central ao entregar um compêndio didático estruturado, revisado e compilado sem erros ou avisos, abrangendo cinco capítulos completos que conectam eletricidade fundamental, semicondutores, lógica digital, arquitetura do ESP32, redes IoT e programação embarcada em C/C++. Embora o Capítulo~6 (Introdução à Arquitetura RISC-V e Programação em \textit{Assembly}) tenha ficado fora desta versão em razão do prazo de fechamento da disciplina --- cenário já previsto como contingência durante o acompanhamento ---, a escolha por priorizar a solidez pedagógica, a correção visual de todos os esquemáticos e a revisão de estilo dos Capítulos~1 a~5 resultou em um documento pronto para uso acadêmico imediato.
+
+Do ponto de vista da formação técnica e profissional do discente proponente, a atividade proporcionou consolidação prática de conhecimentos transversais ao Bacharelado em Ciência da Computação. Redigir explicações rigorosas, desenhar circuitos vetoriais, auditar pinagens em \textit{datasheets} oficiais, validar códigos em ESP-IDF/FreeRTOS e organizar um repositório versionado com compilação automatizada fortaleceu competências diretamente aplicáveis a disciplinas futuras (como Arquitetura de Computadores, Sistemas Operacionais e Redes de Computadores) e à atuação profissional em engenharia de sistemas embarcados.
+
+Como sugestões e encaminhamentos para etapas posteriores de continuidade do projeto, propõem-se quatro frentes:
+\begin{enumerate}
+	\item \textbf{Elaboração do Capítulo~6 (RISC-V e \textit{Assembly}):} retomar o arquivo-base \texttt{apostila/capitulos/cap06-riscv.tex} em um ciclo subsequente, apresentando o conjunto de instruções \texttt{RV32I}, convenção de chamadas, modelo \textit{load/store} e experimentos práticos com o núcleo RISC-V do ESP32-C3;
+	\item \textbf{Aplicação piloto em oficinas presenciais:} utilizar os projetos experimentais dos Capítulos~2, 3 e~5 em minicursos de extensão no IFPR Campus Pinhais, coletando avaliações de estudantes iniciantes para calibrar a dificuldade dos exercícios;
+	\item \textbf{Publicação em repositório aberto com licença livre:} disponibilizar o PDF compilado, os códigos-fonte C/C++ testados e os arquivos \LaTeX{} sob licença aberta (como Creative Commons), permitindo contribuições e correções colaborativas;
+	\item \textbf{Produção de gabarito comentado e apêndice de bancada:} adicionar um caderno de soluções selecionadas para as listas de exercícios de cada capítulo e fichas impressas em escala real (1:1) para confecção das placas de fenolite do Capítulo~2.
+\end{enumerate}
+
+% ==============================================================================
+% 8 REFERÊNCIAS BIBLIOGRÁFICAS
+% ==============================================================================
+\clearpage
+\section{REFERÊNCIAS BIBLIOGRÁFICAS}
+
+{\singlespacing\raggedright
+\renewcommand{\section}[2]{}% Suprime título duplicado gerado por abntex2cite
+\bibliography{referencias}
+}
+
+\end{document}
