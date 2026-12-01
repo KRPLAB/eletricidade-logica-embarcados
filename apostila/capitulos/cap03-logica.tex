@@ -564,7 +564,494 @@ Um \textbf{circuito lógico combinacional} é qualquer rede de portas lógicas s
 
 Um cuidado herdado do Capítulo~\ref{cap:semicondutores}: embora a álgebra diga que a saída muda junto com a entrada, portas reais têm tempos de propagação $t_p$ diferentes conforme o número de estágios atravessados. Se dois caminhos de um mesmo sinal chegam a uma porta com atrasos distintos, podem surgir pulsos espúrios muito breves chamados \textit{hazards} (ou \textit{glitches}). Em sistemas digitais síncronos (controlados por \textit{clock}), esses transitórios são filtrados esperando-se o sinal estabilizar antes da borda de captura.
 
-A seguir, estudamos três famílias combinacionais que reaparecem em toda arquitetura de computador e microcontrolador: somadores/subtratores, decodificadores e multiplexadores/demultiplexadores.
+A seguir, percorremos a construção progressiva dos blocos combinacionais da arquitetura de computadores: começamos pela síntese direta a partir de tabelas-verdade (múltiplos de 3, paridade e comparador), passamos por multiplexadores, decodificadores, demultiplexadores e memórias ROM físicas com transistores, e chegamos aos somadores, subtratores e detectores de \textit{overflow}.
+
+\subsection{Síntese a partir da Tabela-Verdade: Múltiplos de 3, Paridade e Comparador}
+\label{subsec:sintese-combinacional}
+
+Antes de montar blocos aritméticos maiores, convém praticar o caminho completo que leva uma especificação verbal até o diagrama de portas lógicas: escrever a tabela-verdade, extrair os mintermos onde a saída vale \texttt{1}, simplificar e desenhar o circuito. Três problemas clássicos ilustram bem essa metodologia:
+
+\begin{enumerate}
+	\item \textbf{Detector de múltiplos de 3 (com 3 bits):} dado um número binário de 3 bits $(q, r, s)$ entre $0$ e $7$, queremos saída $P = 1$ apenas para os múltiplos não nulos de $3$, isto é, $3$ (\texttt{011}) e $6$ (\texttt{110}), conforme a Tabela~\ref{tab:mult3-paridade}. Como os dois mintermos não são adjacentes no mapa de Karnaugh, a expressão já é mínima:
+	\begin{equation}
+		P_{\text{mult3}} = \overline{q}\,r\,s + q\,r\,\overline{s} = r\,(q \oplus s),
+	\end{equation}
+	implementada diretamente com dois inversores, duas portas AND de 3 entradas e uma porta OR (Figura~\ref{fig:circuitos-iniciais}a).
+	\item \textbf{Gerador de paridade ímpar (3 bits):} muito usado para detectar erros de 1 bit em transmissões seriais UART e memórias, ativa a saída sempre que a quantidade de bits \texttt{1} na entrada é ímpar --- linhas $1$ (\texttt{001}), $2$ (\texttt{010}), $4$ (\texttt{100}) e $7$ (\texttt{111}) da Tabela~\ref{tab:mult3-paridade}. A soma canônica de quatro mintermos ($\overline{q}\overline{r}s + \overline{q}r\overline{s} + q\overline{r}\overline{s} + qrs$) não forma grupos no mapa de Karnaugh padrão (padrão em tabuleiro de xadrez), mas fatora-se exatamente em duas portas XOR em cascata (Figura~\ref{fig:circuitos-iniciais}b):
+	\begin{equation}
+		P_{\text{ímpar}} = q \oplus r \oplus s.
+	\end{equation}
+	\item \textbf{Comparador de igualdade de 2 bits ($a_1 a_0 = b_1 b_0$):} a tabela-verdade completa de quatro entradas possui 16 linhas, com saída \texttt{1} apenas nas quatro combinações idênticas (\texttt{0000}, \texttt{0101}, \texttt{1010} e \texttt{1111}). Traduzir esses quatro mintermos literalmente exigiria quatro inversores, quatro portas AND de 4 entradas e uma porta OR de 4 entradas. Explorando a porta XNOR como detector de igualdade bit a bit, o circuito inteiro encolhe para apenas \textbf{duas portas XNOR e uma porta AND} (Figura~\ref{fig:circuitos-iniciais}c), base das instruções de desvio condicional (\texttt{beq}/\texttt{bne}) em processadores:
+	\begin{equation}
+		S_{\text{eq}} = (\overline{a_1 \oplus b_1}) \cdot (\overline{a_0 \oplus b_0}).
+	\end{equation}
+\end{enumerate}
+
+\begin{table}[ht]
+	\centering
+	\footnotesize
+	\caption{Tabela-verdade combinada dos circuitos detectores de múltiplos de 3 e de paridade ímpar (3 bits).}
+	\label{tab:mult3-paridade}
+	\begin{tabular}{c|ccc|cc}
+		\toprule
+		\textbf{Decimal} & $q$ & $r$ & $s$ & \textbf{$P_{\text{mult3}}$} & \textbf{$P_{\text{ímpar}}$ (\# bits 1 ímpar)} \\
+		\midrule
+		0 & 0 & 0 & 0 & 0 & 0 \\
+		1 & 0 & 0 & 1 & 0 & 1 \\
+		2 & 0 & 1 & 0 & 0 & 1 \\
+		3 & 0 & 1 & 1 & \textbf{1} ($\overline{q}rs$) & 0 \\
+		4 & 1 & 0 & 0 & 0 & 1 \\
+		5 & 1 & 0 & 1 & 0 & 0 \\
+		6 & 1 & 1 & 0 & \textbf{1} ($qr\overline{s}$) & 0 \\
+		7 & 1 & 1 & 1 & 0 & 1 \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+	\centering
+	\begin{subfigure}[b]{0.36\textwidth}
+		\centering
+		\ctikzset{logic ports=ieee}
+		\resizebox{\linewidth}{!}{%
+			\begin{circuitikz}[scale=0.72, transform shape]
+				\node[not port, scale=0.65] (nq) at (1.5,3.2) {};
+				\node[not port, scale=0.65] (ns) at (1.5,0.0) {};
+				\node[and port, number inputs=3] (a1) at (4.4,2.6) {};
+				\node[and port, number inputs=3] (a2) at (4.4,0.6) {};
+				\node[or port] (o1) at (7.0,1.6) {};
+
+				% Entradas q, r, s
+				\draw (0,3.2) node[left]{$q$} -- (nq.in);
+				\draw (0.4,3.2) to[short, *-] (0.4,0.88) -- (a2.in 1);
+				\draw (nq.out) |- (a1.in 1);
+
+				\draw (0,1.6) node[left]{$r$} -- (2.6,1.6) |- (a1.in 2);
+				\draw (2.6,1.6) to[short, *-] (2.6,0.6) -- (a2.in 2);
+
+				\draw (0,0.0) node[left]{$s$} -- (ns.in);
+				\draw (0.8,0.0) to[short, *-] (0.8,2.32) -- (a1.in 3);
+				\draw (ns.out) |- (a2.in 3);
+
+				\draw (a1.out) |- (o1.in 1);
+				\draw (a2.out) |- (o1.in 2);
+				\draw (o1.out) -- ++(0.5,0) node[right]{$P_{\text{mult3}}$};
+			\end{circuitikz}%
+		}
+		\caption{Múltiplos de 3 ($3$ e $6$).}
+	\end{subfigure}
+	\hfill
+	\begin{subfigure}[b]{0.29\textwidth}
+		\centering
+		\ctikzset{logic ports=ieee}
+		\resizebox{\linewidth}{!}{%
+			\begin{circuitikz}[scale=0.72, transform shape]
+				\node[xor port] (x1) at (2.4,2.2) {};
+				\node[xor port] (x2) at (5.2,1.2) {};
+				\draw (0,2.48) node[left]{$q$} -- (x1.in 1);
+				\draw (0,1.92) node[left]{$r$} -- (x1.in 2);
+				\draw (0,0.92) node[left]{$s$} -- (x2.in 2);
+				\draw (x1.out) |- (x2.in 1);
+				\draw (x2.out) -- ++(0.45,0) node[right]{$P_{\text{ímpar}}$};
+			\end{circuitikz}%
+		}
+		\caption{Paridade ímpar (3 bits).}
+	\end{subfigure}
+	\hfill
+	\begin{subfigure}[b]{0.31\textwidth}
+		\centering
+		\ctikzset{logic ports=ieee}
+		\resizebox{\linewidth}{!}{%
+			\begin{circuitikz}[scale=0.72, transform shape]
+				\node[xnor port] (xn1) at (2.3,2.4) {};
+				\node[xnor port] (xn0) at (2.3,0.4) {};
+				\node[and port] (aeq) at (5.2,1.4) {};
+				\draw (0,2.68) node[left]{$a_1$} -- (xn1.in 1);
+				\draw (0,2.12) node[left]{$b_1$} -- (xn1.in 2);
+				\draw (0,0.68) node[left]{$a_0$} -- (xn0.in 1);
+				\draw (0,0.12) node[left]{$b_0$} -- (xn0.in 2);
+				\draw (xn1.out) |- (aeq.in 1);
+				\draw (xn0.out) |- (aeq.in 2);
+				\draw (aeq.out) -- ++(0.45,0) node[right]{$S_{\text{eq}}$};
+			\end{circuitikz}%
+		}
+		\caption{Comparador $a_1a_0 = b_1b_0$.}
+	\end{subfigure}
+	\caption{Circuitos combinacionais clássicos sintetizados a partir de tabelas-verdade: \textbf{(a)} detector de múltiplos de 3; \textbf{(b)} paridade ímpar em cascata XOR; \textbf{(c)} comparador de igualdade de 2 bits com portas XNOR.}
+	\label{fig:circuitos-iniciais}
+\end{figure}
+
+\subsection{Multiplexadores (MUX-2, MUX-3 e MUX-4) e Universalidade do MUX}
+
+Um microcontrolador tem número fixo de pinos, e dentro de uma CPU dezenas de unidades disputam os mesmos barramentos. O \textbf{Multiplexador (MUX)} atua como um funil digital seletor: um MUX $2^n:1$ recebe $2^n$ entradas de dados, $n$ linhas de seleção e entrega na saída única a entrada escolhida \cite{hexsel_sistemas_digitais,almeida_embarcados}. Em termos de software, um \textbf{MUX $2:1$} (ou MUX-2) com entradas $(D_0, D_1)$ e seleção $S$ traduz literalmente um comando condicional \texttt{if (S == 1) Y = D1; else Y = D0;}.
+
+Na prática com o ESP32, um MUX $8:1$ (como o CI \texttt{CD4051}) permite ler 8 sensores analógicos usando apenas 1 pino ADC e 3 pinos digitais de seleção ($2^3 = 8$). Internamente, o MUX $2:1$ (e seu dual, o DEMUX $1:2$, detalhado na subseção seguinte) resume-se às equações (Figura~\ref{fig:mux-demux-interno}):
+\begin{equation}
+	Y_{\text{MUX}\,2:1} = \overline{S}\,D_0 + S\,D_1
+	\qquad \text{e} \qquad
+	Y_0 = \overline{S}\,E,\quad Y_1 = S\,E.
+\end{equation}
+Quando $S = 0$, a primeira porta AND fica habilitada ($\overline{S} = 1$) e deixa passar $D_0$ (ou envia $E$ para $Y_0$), bloqueando a segunda porta AND; quando $S = 1$, os papéis se invertem. Aplicando De Morgan à porta OR final, o MUX $2:1$ também pode ser montado usando exclusivamente quatro portas NAND (como um único CI \texttt{74HC00}).
+
+\begin{figure}[ht]
+	\centering
+	\begin{subfigure}[b]{0.52\textwidth}
+		\centering
+		\ctikzset{logic ports=ieee}
+		\resizebox{\linewidth}{!}{%
+			\begin{circuitikz}[scale=0.80, transform shape]
+				\node[and port] (a0) at (3.2,2.2) {};
+				\node[and port] (a1) at (3.2,0.4) {};
+				\node[or port]  (o1) at (5.6,1.3) {};
+				\node[not port, scale=0.7] (ns) at (1.5,1.5) {};
+
+				\draw (0,2.48) node[left]{$D_0$} -- (a0.in 1);
+				\draw (0,0.68) node[left]{$D_1$} -- (a1.in 1);
+				\draw (0,-0.3) node[left]{$S$} -- (0.7,-0.3) |- (ns.in);
+				\draw (0.7,-0.3) to[short, *-] (2.0,-0.3) |- (a1.in 2);
+				\draw (ns.out) |- (a0.in 2);
+
+				\draw (a0.out) |- (o1.in 1);
+				\draw (a1.out) |- (o1.in 2);
+				\draw (o1.out) -- ++(0.6,0) node[right]{$Y$};
+			\end{circuitikz}%
+		}
+		\caption{Construção interna de um MUX $2:1$.}
+	\end{subfigure}
+	\hfill
+	\begin{subfigure}[b]{0.44\textwidth}
+		\centering
+		\ctikzset{logic ports=ieee}
+		\resizebox{\linewidth}{!}{%
+			\begin{circuitikz}[scale=0.80, transform shape]
+				\node[and port] (d0) at (3.6,2.2) {};
+				\node[and port] (d1) at (3.6,0.4) {};
+				\node[not port, scale=0.7] (nd) at (1.8,1.5) {};
+
+				\draw (0,2.48) node[left]{$E$} -- (d0.in 1);
+				\draw (0.6,2.48) to[short, *-] (0.6,0.68) -- (d1.in 1);
+				\draw (0,-0.3) node[left]{$S$} -- (1.0,-0.3) |- (nd.in);
+				\draw (1.0,-0.3) to[short, *-] (2.3,-0.3) |- (d1.in 2);
+				\draw (nd.out) |- (d0.in 2);
+
+				\draw (d0.out) -- ++(0.6,0) node[right]{$Y_0$};
+				\draw (d1.out) -- ++(0.6,0) node[right]{$Y_1$};
+			\end{circuitikz}%
+		}
+		\caption{Construção interna de um DEMUX $1:2$.}
+	\end{subfigure}
+	\caption{Implementação em portas lógicas básicas (NOT, AND e OR) de \textbf{(a)} um MUX $2:1$ e \textbf{(b)} um DEMUX $1:2$.}
+	\label{fig:mux-demux-interno}
+\end{figure}
+
+\paragraph{Expansão Hierárquica: MUX-3, MUX-4 e Universalidade do MUX.}
+Combinando unidades elementares MUX $2:1$, escalamos a seleção para qualquer número de entradas. Dois blocos MUX $2:1$ em cascata formam um \textbf{MUX $3:1$} (Figura~\ref{fig:mux3-universal}a), equivalente a um bloco encadeado \texttt{if ($c_1$) $z$; else if ($c_2$) $y$; else $x$;}. Acrescentando um terceiro MUX $2:1$ na primeira coluna, obtemos o \textbf{MUX $4:1$} (Figura~\ref{fig:mux-demux}a), cuja equação fatorada revela a árvore hierárquica:
+\begin{equation}
+	Y = \overline{S_1}(\overline{S_0}D_0 + S_0 D_1) + S_1(\overline{S_0}D_2 + S_0 D_3).
+\end{equation}
+
+Além de selecionar fios, o MUX é \textbf{funcionalmente completo}: ligando constantes (\texttt{0} e \texttt{1}) ou sinais às suas entradas de dados, um único MUX $2:1$ implementa as portas NOT, AND e OR (Figura~\ref{fig:mux3-universal}b). De forma geral, qualquer tabela-verdade de $n$ variáveis pode ser implementada diretamente em um MUX $2^n:1$ conectando os bits da coluna de saída às entradas de dados e as $n$ variáveis às linhas de seleção --- exatamente o princípio das \textit{Look-Up Tables} (LUTs) que formam os chips programáveis FPGA modernos.
+
+\begin{figure}[ht]
+	\centering
+	\resizebox{\textwidth}{!}{%
+	\begin{tikzpicture}[every node/.style={font=\footnotesize, align=center}]
+		% ---- (a) MUX-3 via dois MUX-2 ----
+		\draw[dashed, thick, NavyBlue!55, rounded corners=4pt, fill=blue!3] (-0.7,-0.4) rectangle (6.8,4.0);
+		\node[font=\footnotesize\bfseries, NavyBlue] at (3.05,3.62) {(a) MUX $3:1$ (dois blocos MUX $2:1$)};
+
+		\draw[thick, fill=blue!12, draw=NavyBlue] (0.7,1.45) -- (1.9,1.70) -- (1.9,2.85) -- (0.7,3.10) -- cycle;
+		\node[font=\scriptsize\bfseries, NavyBlue] at (1.30,2.28) {MUX\\2:1};
+		\node[font=\tiny] at (0.88,2.75) {0};
+		\node[font=\tiny] at (0.88,1.80) {1};
+		\draw[thick] (-0.1,2.75) node[left]{$x$} -- (0.7,2.75);
+		\draw[thick] (-0.1,1.80) node[left]{$y$} -- (0.7,1.80);
+
+		\draw[thick, fill=blue!18, draw=NavyBlue] (3.7,0.85) -- (4.9,1.10) -- (4.9,2.25) -- (3.7,2.50) -- cycle;
+		\node[font=\scriptsize\bfseries, NavyBlue] at (4.30,1.68) {MUX\\2:1};
+		\node[font=\tiny] at (3.88,2.15) {0};
+		\node[font=\tiny] at (3.88,1.20) {1};
+
+		\draw[thick] (1.9,2.28) -- (2.75,2.28) |- (3.7,2.15);
+		\draw[thick] (-0.1,0.55) node[left]{$z$} -- (2.95,0.55) |- (3.7,1.20);
+		\draw[thick, ->] (4.9,1.68) -- (5.95,1.68) node[right]{$S$};
+
+		\draw[thick, red!75!black] (1.30,-0.80) node[below]{$c_2$} -- (1.30,1.58);
+		\draw[thick, red!75!black] (4.30,-0.80) node[below]{$c_1$} -- (4.30,0.98);
+
+		% ---- (b) Portas NOT, AND e OR com MUX-2 ----
+		\begin{scope}[xshift=7.9cm]
+			\draw[dashed, thick, purple!60!black, rounded corners=4pt, fill=purple!3] (-0.75,-0.4) rectangle (8.85,4.0);
+			\node[font=\footnotesize\bfseries, purple!70!black] at (4.05,3.62) {(b) Portas básicas usando apenas um MUX $2:1$};
+
+			% NOT
+			\draw[thick, fill=purple!12, draw=purple!70!black] (0.5,1.05) -- (1.5,1.28) -- (1.5,2.42) -- (0.5,2.65) -- cycle;
+			\node[font=\tiny] at (0.68,2.30) {0}; \node[font=\tiny] at (0.68,1.40) {1};
+			\draw[thick] (-0.05,2.30) node[left]{\texttt{1}} -- (0.5,2.30);
+			\draw[thick] (-0.05,1.40) node[left]{\texttt{0}} -- (0.5,1.40);
+			\draw[thick, ->] (1.5,1.85) -- (2.05,1.85) node[right]{$\overline{a}$};
+			\draw[thick, red!75!black] (1.0,0.45) node[below]{$a$} -- (1.0,1.16);
+			\node[font=\scriptsize\bfseries] at (1.0,2.98) {NOT};
+
+			% AND
+			\begin{scope}[xshift=2.9cm]
+				\draw[thick, fill=purple!12, draw=purple!70!black] (0.5,1.05) -- (1.5,1.28) -- (1.5,2.42) -- (0.5,2.65) -- cycle;
+				\node[font=\tiny] at (0.68,2.30) {0}; \node[font=\tiny] at (0.68,1.40) {1};
+				\draw[thick] (-0.05,2.30) node[left]{\texttt{0}} -- (0.5,2.30);
+				\draw[thick] (-0.05,1.40) node[left]{$b$} -- (0.5,1.40);
+				\draw[thick, ->] (1.5,1.85) -- (2.05,1.85) node[right]{$ab$};
+				\draw[thick, red!75!black] (1.0,0.45) node[below]{$a$} -- (1.0,1.16);
+				\node[font=\scriptsize\bfseries] at (1.0,2.98) {AND};
+			\end{scope}
+
+			% OR
+			\begin{scope}[xshift=5.75cm]
+				\draw[thick, fill=purple!12, draw=purple!70!black] (0.5,1.05) -- (1.5,1.28) -- (1.5,2.42) -- (0.5,2.65) -- cycle;
+				\node[font=\tiny] at (0.68,2.30) {0}; \node[font=\tiny] at (0.68,1.40) {1};
+				\draw[thick] (-0.05,2.30) node[left]{$b$} -- (0.5,2.30);
+				\draw[thick] (-0.05,1.40) node[left]{\texttt{1}} -- (0.5,1.40);
+				\draw[thick, ->] (1.5,1.85) -- (2.0,1.85) node[right]{$a{+}b$};
+				\draw[thick, red!75!black] (1.0,0.45) node[below]{$a$} -- (1.0,1.16);
+				\node[font=\scriptsize\bfseries] at (1.0,2.98) {OR};
+			\end{scope}
+		\end{scope}
+	\end{tikzpicture}%
+	}
+	\caption{\textbf{(a)} Expansão de dois MUX $2:1$ para formar um MUX $3:1$; \textbf{(b)} implementação das portas NOT, AND e OR com um único MUX $2:1$ (universalidade do multiplexador).}
+	\label{fig:mux3-universal}
+\end{figure}
+
+\subsection{Decodificadores e Demultiplexadores (DEMUX)}
+
+Um \textbf{decodificador} recebe um código binário de $n$ bits na entrada e ativa exatamente uma entre até $2^n$ saídas correspondentes \cite{hexsel_sistemas_digitais}. Em um decodificador $2 \to 4$, as entradas $(S_1, S_0)$ acionam individualmente $Y_0 = \overline{S_1}\,\overline{S_0}$, $Y_1 = \overline{S_1}\,S_0$, $Y_2 = S_1\,\overline{S_0}$ e $Y_3 = S_1\,S_0$. A Figura~\ref{fig:decod-2x4} mostra a implementação interna economizando inversores ao compartilhar $\overline{S_1}$ e $\overline{S_0}$ em barramentos comuns. Dentro de um computador, decodificadores traduzem endereços binários na seleção de linhas de memória RAM/ROM ou na escolha do periférico ativo no barramento --- além da aplicação em displays numéricos vista na Seção~\ref{sec:display-7seg}.
+
+\begin{figure}[ht]
+	\centering
+	\begin{minipage}[c]{0.56\textwidth}
+		\centering
+		\ctikzset{logic ports=ieee}
+		\resizebox{0.96\linewidth}{!}{%
+			\begin{circuitikz}[scale=0.76, transform shape]
+				% Barramentos verticais S1, S1', S0, S0'
+				\node[not port, rotate=-90, scale=0.6] (n1) at (1.1,4.6) {};
+				\node[not port, rotate=-90, scale=0.6] (n0) at (3.1,4.6) {};
+
+				\draw (0.2,5.6) node[above]{$S_1$} -- (0.2,0.2);
+				\draw (0.2,5.3) to[short, *-] (1.1,5.3) -- (n1.in);
+				\draw (n1.out) -- (1.1,0.2) node[below, font=\scriptsize]{$\overline{S_1}$};
+
+				\draw (2.2,5.6) node[above]{$S_0$} -- (2.2,0.2);
+				\draw (2.2,5.3) to[short, *-] (3.1,5.3) -- (n0.in);
+				\draw (n0.out) -- (3.1,0.2) node[below, font=\scriptsize]{$\overline{S_0}$};
+
+				% 4 portas AND (Y3 no topo ate Y0 na base)
+				\node[and port] (y3) at (5.6,4.2) {};
+				\node[and port] (y2) at (5.6,3.0) {};
+				\node[and port] (y1) at (5.6,1.8) {};
+				\node[and port] (y0) at (5.6,0.6) {};
+
+				% Y3 = S1 S0
+				\draw (0.2,4.48) to[short, *-] (y3.in 1);
+				\draw (2.2,3.92) to[short, *-] (y3.in 2);
+				% Y2 = S1 S0'
+				\draw (0.2,3.28) to[short, *-] (y2.in 1);
+				\draw (3.1,2.72) to[short, *-] (y2.in 2);
+				% Y1 = S1' S0
+				\draw (1.1,2.08) to[short, *-] (y1.in 1);
+				\draw (2.2,1.52) to[short, *-] (y1.in 2);
+				% Y0 = S1' S0'
+				\draw (1.1,0.88) to[short, *-] (y0.in 1);
+				\draw (3.1,0.32) to[short, *-] (y0.in 2);
+
+				\draw (y3.out) -- ++(0.5,0) node[right]{$Y_3 = S_1 S_0$};
+				\draw (y2.out) -- ++(0.5,0) node[right]{$Y_2 = S_1 \overline{S_0}$};
+				\draw (y1.out) -- ++(0.5,0) node[right]{$Y_1 = \overline{S_1} S_0$};
+				\draw (y0.out) -- ++(0.5,0) node[right]{$Y_0 = \overline{S_1}\,\overline{S_0}$};
+			\end{circuitikz}%
+		}
+	\end{minipage}
+	\hfill
+	\begin{minipage}[c]{0.40\textwidth}
+		\centering
+		\footnotesize
+		\begin{tabular}{cc|cccc}
+			\toprule
+			$S_1$ & $S_0$ & $Y_3$ & $Y_2$ & $Y_1$ & $Y_0$ \\
+			\midrule
+			0 & 0 & 0 & 0 & 0 & \textbf{1} \\
+			0 & 1 & 0 & 0 & \textbf{1} & 0 \\
+			1 & 0 & 0 & \textbf{1} & 0 & 0 \\
+			1 & 1 & \textbf{1} & 0 & 0 & 0 \\
+			\bottomrule
+		\end{tabular}
+	\end{minipage}
+	\caption{Construção interna de um decodificador $2 \to 4$ com dois inversores compartilhados e sua tabela-verdade (\textit{one-hot}).}
+	\label{fig:decod-2x4}
+\end{figure}
+
+O \textbf{Demultiplexador (DEMUX)} executa o papel inverso do MUX: se o multiplexador funciona como um funil, o demultiplexador atua como um regador que recebe um único sinal de dados $E$ e o encaminha para uma dentre $2^n$ saídas conforme o código de seleção --- equivalendo a um decodificador habilitado pela entrada de dados. Três blocos DEMUX $1:2$ em árvore formam um \textbf{DEMUX $1:4$} (Figura~\ref{fig:mux-demux}b), e a mesma recursão com mais um nível de quatro blocos gera um \textbf{DEMUX $1:8$}, ou escala até a \textit{GPIO Matrix} inteira de um ESP32.
+
+\begin{figure}[ht]
+	\centering
+	\resizebox{\textwidth}{!}{%
+	\begin{tikzpicture}[every node/.style={font=\footnotesize, align=center}]
+		% ---- Lado esquerdo: MUX 4:1 via arvore de MUX 2:1 ----
+		\draw[dashed, thick, NavyBlue!55, rounded corners=4pt, fill=blue!3] (-0.8,-0.5) rectangle (7.0,4.9);
+		\node[font=\footnotesize\bfseries, NavyBlue] at (3.1,4.5) {(a) MUX $4:1$ (três blocos MUX $2:1$)};
+
+		% MUX 2:1 superior esquerdo
+		\draw[thick, fill=blue!12, draw=NavyBlue] (0.8,2.45) -- (2.1,2.7) -- (2.1,3.75) -- (0.8,4.0) -- cycle;
+		\node[font=\scriptsize\bfseries, NavyBlue] at (1.45,3.22) {MUX\\2:1};
+		\draw[thick] (0.0,3.65) node[left]{$D_0$} -- (0.8,3.65);
+		\draw[thick] (0.0,2.8) node[left]{$D_1$} -- (0.8,2.8);
+
+		% MUX 2:1 inferior esquerdo
+		\draw[thick, fill=blue!12, draw=NavyBlue] (0.8,0.45) -- (2.1,0.7) -- (2.1,1.75) -- (0.8,2.0) -- cycle;
+		\node[font=\scriptsize\bfseries, NavyBlue] at (1.45,1.22) {MUX\\2:1};
+		\draw[thick] (0.0,1.65) node[left]{$D_2$} -- (0.8,1.65);
+		\draw[thick] (0.0,0.8) node[left]{$D_3$} -- (0.8,0.8);
+
+		% MUX 2:1 final
+		\draw[thick, fill=blue!18, draw=NavyBlue] (4.0,1.45) -- (5.3,1.7) -- (5.3,2.75) -- (4.0,3.0) -- cycle;
+		\node[font=\scriptsize\bfseries, NavyBlue] at (4.65,2.22) {MUX\\2:1};
+
+		% Conexoes internas
+		\draw[thick] (2.1,3.22) -- (3.0,3.22) |- (4.0,2.65);
+		\draw[thick] (2.1,1.22) -- (3.0,1.22) |- (4.0,1.8);
+		\draw[thick, ->] (5.3,2.22) -- (6.3,2.22) node[right]{$Y$};
+
+		% Linhas de selecao S0 e S1
+		\draw[thick, red!75!black] (1.45,-0.95) node[below]{$S_0$} -- (1.45,0.57);
+		\draw[thick, red!75!black] (1.45,-0.15) to[short, *-] (2.55,-0.15) |- (2.55,2.2) -| (1.45,2.57);
+		\draw[thick, red!75!black] (4.65,-0.95) node[below]{$S_1$} -- (4.65,1.57);
+
+		% ---- Lado direito: DEMUX 1:4 via arvore de DEMUX 1:2 ----
+		\begin{scope}[xshift=8.9cm]
+			\draw[dashed, thick, teal!65!black, rounded corners=4pt, fill=teal!3] (-0.8,-0.5) rectangle (7.0,4.9);
+			\node[font=\footnotesize\bfseries, teal!70!black] at (3.1,4.5) {(b) DEMUX $1:4$ (três blocos DEMUX $1:2$)};
+
+			% DEMUX 1:2 entrada
+			\draw[thick, fill=teal!18, draw=teal!70!black] (0.8,1.7) -- (2.1,1.45) -- (2.1,3.0) -- (0.8,2.75) -- cycle;
+			\node[font=\scriptsize\bfseries, teal!70!black] at (1.45,2.22) {DEMUX\\1:2};
+			\draw[thick] (0.0,2.22) node[left]{$E$} -- (0.8,2.22);
+
+			% DEMUX 1:2 superior direito
+			\draw[thick, fill=teal!12, draw=teal!70!black] (4.0,2.7) -- (5.3,2.45) -- (5.3,4.0) -- (4.0,3.75) -- cycle;
+			\node[font=\scriptsize\bfseries, teal!70!black] at (4.65,3.22) {DEMUX\\1:2};
+			\draw[thick, ->] (5.3,3.65) -- (6.2,3.65) node[right]{$Y_0$};
+			\draw[thick, ->] (5.3,2.8) -- (6.2,2.8) node[right]{$Y_1$};
+
+			% DEMUX 1:2 inferior direito
+			\draw[thick, fill=teal!12, draw=teal!70!black] (4.0,0.7) -- (5.3,0.45) -- (5.3,2.0) -- (4.0,1.75) -- cycle;
+			\node[font=\scriptsize\bfseries, teal!70!black] at (4.65,1.22) {DEMUX\\1:2};
+			\draw[thick, ->] (5.3,1.65) -- (6.2,1.65) node[right]{$Y_2$};
+			\draw[thick, ->] (5.3,0.8) -- (6.2,0.8) node[right]{$Y_3$};
+
+			% Conexoes internas
+			\draw[thick] (2.1,2.65) -- (3.0,2.65) |- (4.0,3.22);
+			\draw[thick] (2.1,1.8) -- (3.0,1.8) |- (4.0,1.22);
+
+			% Linhas de selecao S1 e S0
+			\draw[thick, red!75!black] (1.45,-0.95) node[below]{$S_1$} -- (1.45,1.57);
+			\draw[thick, red!75!black] (4.65,-0.95) node[below]{$S_0$} -- (4.65,0.57);
+			\draw[thick, red!75!black] (4.65,-0.15) to[short, *-] (3.55,-0.15) |- (3.55,2.2) -| (4.65,2.57);
+		\end{scope}
+	\end{tikzpicture}%
+	}
+	\caption{Construção hierárquica de \textbf{(a)} um MUX $4:1$ e \textbf{(b)} um DEMUX $1:4$ a partir de unidades elementares $2:1$ e $1:2$.}
+	\label{fig:mux-demux}
+\end{figure}
+
+\subsection{Memória ROM Combinacional com Transistores (ROM \texorpdfstring{$4\times 1$}{4x1} e Matriz 2D)}
+\label{subsec:rom-combinacional}
+
+Diferentemente da RAM (que precisa alterar e reter dados em tempo de execução), uma memória somente de leitura --- \textbf{ROM} (\textit{Read-Only Memory}) --- é um \textbf{circuito puramente combinacional}: para um mesmo endereço de entrada $a_1 a_0$, a saída $d$ entrega sempre o mesmo valor gravado fisicamente no hardware. O modelo clássico com conexões fixas em máscara (\textit{Mask ROM}) foi amplamente empregado na década de 1980 em cartuchos de videogame, microcomputadores e BIOS; hoje ele continua presente no ensino por tornar transparente a relação entre decodificadores e memória, além de subsistir em \textit{bootloaders} imutáveis gravados em fábrica (como a ROM de $448\,\mathrm{KB}$ do ESP32 no Capítulo~\ref{cap:esp32}).
+
+A Figura~\ref{fig:rom-4x1}a ilustra uma \textbf{ROM $4 \times 1$} clássica construída unindo o decodificador $2 \to 4$ a quatro chaves de passagem (transistores MOSFET): cada linha de saída do decodificador aciona o \textit{Gate} de um único transistor, conectando à linha de dados $d$ o nível físico fixo (\texttt{0} = GND ou \texttt{1} = $V_{DD}$) soldado naquela posição. No exemplo da figura, os bits gravados nos endereços $0, 1, 2$ e $3$ são \texttt{0, 1, 1, 0} --- reproduzindo fisicamente a tabela-verdade de uma porta \textbf{XOR} ($d = a_1 \oplus a_0$) sem usar uma única porta XOR! Replicando colunas de transistores em paralelo (uma coluna por bit de saída), obtém-se uma \textbf{ROM $4 \times 3$} capaz de armazenar simultaneamente três funções distintas (por exemplo, $d_2 = \overline{a_1 \oplus a_0}$, $d_1 = \overline{a_0}$ e $d_0 = a_1 \oplus a_0$).
+
+Em memórias reais de maior capacidade, um decodificador linear único ficaria longo e lento demais (uma ROM de $1024$ endereços exigiria um decodificador $10 \to 1024$). Por isso, o silício organiza as células em uma \textbf{matriz bidimensional $N \times M$} (Figura~\ref{fig:rom-4x1}b): em uma ROM $16 \times 1$, os bits mais significativos $(a_3, a_2)$ alimentam um \textbf{decodificador de linha} ($2 \to 4$) que ativa quatro células de uma vez, enquanto os bits menos significativos $(a_1, a_0)$ comandam um \textbf{multiplexador de coluna} ($4:1$) que seleciona o bit final $d$. Essa separação distingue a \textit{organização interna} (matriz quadrada otimizada para área e velocidade) da \textit{interface externa} vista pelo processador ($P$ palavras de $8, 16$ ou $32$ bits).
+
+\begin{figure}[ht]
+	\centering
+	\resizebox{\textwidth}{!}{%
+	\begin{tikzpicture}[every node/.style={font=\footnotesize, align=center}]
+		% ---- (a) ROM 4x1 com decodificador + 4 transistores de passagem ----
+		\draw[dashed, thick, NavyBlue!55, rounded corners=4pt, fill=blue!3] (-1.15,-0.80) rectangle (7.65,5.55);
+		\node[font=\scriptsize\bfseries, NavyBlue] at (3.25,5.18) {(a) ROM $4 \times 1$ (gravada com \texttt{0, 1, 1, 0} = XOR)};
+
+		% Bloco Decodificador 2->4
+		\draw[thick, rounded corners=2pt, fill=purple!12, draw=purple!70!black] (0.4,0.3) rectangle (2.2,4.3);
+		\node[purple!70!black, font=\scriptsize\bfseries] at (1.3,2.3) {Decod.\\$2 \to 4$};
+		\draw[thick] (-0.35,2.85) node[left]{$a_1$} -- (0.4,2.85);
+		\draw[thick] (-0.35,1.75) node[left]{$a_0$} -- (0.4,1.75);
+
+		% 4 linhas do decodificador -> 4 transistores NMOS de passagem
+		\foreach \idx/\val/\y in {0/0/3.8, 1/1/2.8, 2/1/1.8, 3/0/0.8} {
+			% Linha do decodificador ate o Gate
+			\draw[thick] (2.2,\y) -- (4.35,\y) -- (4.35,\y-0.25);
+			\node[above, font=\tiny, purple!70!black] at (2.5,\y) {\idx};
+			% Simbolo limpo de chave NMOS de passagem (Gate horizontal + canal)
+			\draw[thick] (4.05,\y-0.25) -- (4.65,\y-0.25);
+			\draw[thick] (4.05,\y-0.36) -- (4.65,\y-0.36);
+			\draw[thick] (4.05,\y-0.36) -- (4.05,\y-0.58) -- (3.55,\y-0.58);
+			\draw[thick] (4.65,\y-0.36) -- (4.65,\y-0.58) -- (6.0,\y-0.58);
+			% Valor fisico gravado (0 ou 1)
+			\node[left, font=\scriptsize\bfseries, text=red!75!black] at (3.52,\y-0.58) {\texttt{\val}};
+			\fill[black] (6.0,\y-0.58) circle (0.06);
+		}
+		% Linha vertical comum de dados d
+		\draw[thick, NavyBlue] (6.0,0.22) -- (6.0,3.22);
+		\draw[thick, NavyBlue, ->] (6.0,3.22) -- (6.85,3.22) node[right, font=\footnotesize\bfseries]{$d$};
+
+		% ---- (b) ROM 16x1 em matriz 4x4 (decod. linha + mux coluna) ----
+		\begin{scope}[xshift=9.3cm]
+			\draw[dashed, thick, teal!65!black, rounded corners=4pt, fill=teal!3] (-1.15,-0.80) rectangle (7.75,5.55);
+			\node[font=\scriptsize\bfseries, teal!70!black] at (3.30,5.18) {(b) Matriz 2D de ROM $16 \times 1$ (linha $\times$ coluna)};
+
+			% Decodificador de linha (a3, a2)
+			\draw[thick, rounded corners=2pt, fill=purple!12, draw=purple!70!black] (0.3,1.5) rectangle (1.9,4.3);
+			\node[purple!70!black, font=\scriptsize\bfseries] at (1.1,2.9) {Decod.\\Linha\\$2 \to 4$};
+			\draw[thick] (-0.35,3.3) node[left]{$a_3$} -- (0.3,3.3);
+			\draw[thick] (-0.35,2.5) node[left]{$a_2$} -- (0.3,2.5);
+
+			% Matriz 4x4 de celulas
+			\draw[thick, fill=white, draw=teal!70!black, rounded corners=2pt] (2.6,1.5) rectangle (6.9,4.3);
+			\foreach \r/\ry in {0/3.95, 1/3.25, 2/2.55, 3/1.85} {
+				\draw[thick] (1.9,\ry) -- (2.6,\ry);
+				\draw[gray!50] (2.6,\ry) -- (6.9,\ry);
+			}
+			\foreach \c/\cx in {0/3.25, 1/4.30, 2/5.35, 3/6.40} {
+				\draw[gray!50] (\cx,1.5) -- (\cx,4.3);
+				\draw[thick, teal!75!black] (\cx,1.5) -- (\cx,0.92);
+				\foreach \ry in {3.95, 3.25, 2.55, 1.85} {
+					\fill[teal!75!black] (\cx,\ry) circle (0.065);
+				}
+			}
+			\node[font=\tiny\bfseries, teal!75!black, fill=white, inner sep=1pt] at (4.82,4.45) {Matriz $4 \times 4$ (16 bits)};
+
+			% Multiplexador de coluna (a1, a0) na base
+			\draw[thick, fill=blue!14, draw=NavyBlue] (2.8,0.92) -- (6.8,0.92) -- (6.2,0.18) -- (3.4,0.18) -- cycle;
+			\node[NavyBlue, font=\scriptsize\bfseries] at (4.8,0.55) {MUX Coluna $4:1$};
+			\draw[thick] (-0.35,0.72) node[left]{$a_1$} -- (3.0,0.72);
+			\draw[thick] (-0.35,0.35) node[left]{$a_0$} -- (3.25,0.35);
+			\draw[thick, NavyBlue, ->] (4.8,0.18) -- (4.8,-0.25) node[below, font=\footnotesize\bfseries]{$d$};
+		\end{scope}
+	\end{tikzpicture}%
+	}
+	\caption{Memória ROM como circuito combinacional: \textbf{(a)} ROM $4 \times 1$ física com decodificador $2 \to 4$ e transistores de passagem armazenando a função XOR; \textbf{(b)} organização matricial 2D ($4 \times 4$) de uma ROM $16 \times 1$ com decodificador de linha e multiplexador de coluna.}
+	\label{fig:rom-4x1}
+\end{figure}
+
+\begin{adendo}[unbreakable, title={\faMicrochip\ \ Da Mask ROM dos Anos 1980 à EEPROM e à Memória Flash}]
+	A ROM da Figura~\ref{fig:rom-4x1} ilustra uma \textbf{Mask ROM}, padrão nos anos 1970 e 1980: os bits \texttt{0} e \texttt{1} eram definidos na litografia da fábrica e nunca podiam ser alterados --- corrigir um único erro exigia descartar o lote inteiro de chips. Para superar essa rigidez, a eletrônica digital evoluiu em etapas:
+	\begin{itemize}
+		\item \textbf{PROM} (\textit{Programmable ROM}): gravada uma única vez pelo usuário queimando microfusíveis internos;
+		\item \textbf{EPROM} (\textit{Erasable PROM}): apagável por exposição à luz ultravioleta através de uma janela de quartzo no encapsulamento, permitindo regravação em bancada;
+		\item \textbf{EEPROM} (\textit{Electrically Erasable PROM}): substituindo a ligação fixa a GND/$V_{DD}$ por um MOSFET de \textbf{porta flutuante} (\textit{floating-gate}), cada byte passou a ser apagado e regravado eletricamente, sem remover o chip da placa --- solução padrão hoje para salvar calibrações, configurações e parâmetros persistentes em sistemas embarcados;
+		\item \textbf{Memória Flash}: derivada direta da EEPROM que apaga e grava em blocos inteiros para alcançar altíssima densidade e baixo custo, equipando SSDs, pendrives, chips de BIOS/UEFI modernos e a memória de programa de microcontroladores como o ESP32.
+	\end{itemize}
+	Apesar da troca da célula física (de fios fixos para transistores de porta flutuante), a \textbf{organização matricial 2D} da Figura~\ref{fig:rom-4x1}b --- decodificador de linha mais multiplexador de coluna --- permanece exatamente a mesma nas EEPROMs e memórias Flash atuais.
+\end{adendo}
 
 \subsection{Meio-Somador, Somador Completo, Subtrator e \textit{Overflow}}
 
@@ -667,18 +1154,18 @@ Um processador não constrói dois circuitos aritméticos separados para somar e
 \begin{equation}
 	A - B = A + (-B) = A + \overline{B} + 1.
 \end{equation}
-Para implementar essa chave soma/subtração no hardware com custo mínimo, inserimos uma porta \textbf{XOR} na entrada $B_i$ de cada somador completo, todas ligadas a um único pino de controle $\text{SUB}$ (Figura~\ref{fig:somador-subtrator-4b}):
+Para implementar essa chave soma/subtração no hardware com custo mínimo, inserimos uma porta XOR na entrada $B_i$ de cada somador completo, todas ligadas a um único pino de controle $\text{SUB}$ (Figura~\ref{fig:somador-subtrator-4b}):
 \begin{itemize}
 	\item Quando $\text{SUB} = 0$ (\textbf{modo soma}): $B_i \oplus 0 = B_i$ e o \textit{carry} inicial recebe $C_0 = 0$. O circuito calcula exatamente $A + B$.
-	\item Quando $\text{SUB} = 1$ (\textbf{modo subtração}): $B_i \oplus 1 = \overline{B_i}$ (inversor controlado!) e o \textit{carry} inicial recebe $C_0 = 1$, somando automaticamente o ``$+1$'' exigido pelo complemento de 2. O circuito calcula $A + \overline{B} + 1 = A - B$.
+	\item Quando $\text{SUB} = 1$ (\textbf{modo subtração}): $B_i \oplus 1 = \overline{B_i}$ (inversor controlado) e o \textit{carry} inicial recebe $C_0 = 1$, somando automaticamente o ``$+1$'' exigido pelo complemento de 2. O circuito calcula $A + \overline{B} + 1 = A - B$.
 \end{itemize}
-Vale notar a dualidade com a porta \textbf{XNOR}: como $B_i \odot 1 = B_i$ e $B_i \odot 0 = \overline{B_i}$, poderíamos obter exatamente o mesmo inversor controlado usando portas XNOR caso o sinal de controle fosse ativo em nível baixo ($\overline{\text{SUB}}$), invertendo também a ligação de $C_0$.
+Pela dualidade com a porta XNOR ($B_i \odot 1 = B_i$ e $B_i \odot 0 = \overline{B_i}$), o mesmo inversor controlado pode ser obtido com portas XNOR caso o sinal de controle seja ativo em nível baixo ($\overline{\text{SUB}}$), invertendo também a ligação de $C_0$.
 
 \paragraph{Detecção de \textit{Overflow} e \textit{Underflow} no Hardware.}
 Como a palavra tem tamanho fixo (por exemplo, 4 bits), o resultado pode ultrapassar os limites representáveis:
 \begin{itemize}
-	\item \textbf{Números sem sinal (\textit{unsigned}, $0$ a $15$ em 4 bits):} na soma, o estouro (\textit{overflow}) ocorre diretamente quando $C_4 = 1$ (resultado $\ge 16$). Na subtração, ocorre \textbf{\textit{underflow}} (empréstimo faltante, quando $A < B$) sempre que $C_4 = 0$.
-	\item \textbf{Números com sinal em complemento de 2 (\textit{signed}, $-8$ a $+7$ em 4 bits):} o bit mais significativo ($S_3$) indica o sinal. Se somarmos dois números positivos e o resultado ultrapassar $+7$, o sinal vira negativo --- exemplo: $(+5) + (+4) = \texttt{0101}_2 + \texttt{0100}_2 = \texttt{1001}_2$ ($-7$)! De modo simétrico, somar dois negativos cujo resultado caia abaixo de $-8$ produz um positivo (\textbf{\textit{underflow}} negativo) --- exemplo: $(-5) + (-4) = \texttt{1011}_2 + \texttt{1100}_2 = \texttt{0111}_2$ ($+7$). Em ambos os casos, os dois últimos \textit{carries} ($C_3$, que entra no bit de sinal, e $C_4$, que sai dele) \textbf{são diferentes}. Portanto, basta uma única porta XOR conectada a $C_3$ e $C_4$ para gerar a flag de estouro com sinal:
+	\item \textbf{Números sem sinal (\textit{unsigned}, $0$ a $15$ em 4 bits):} na soma, o estouro (\textit{overflow}) ocorre diretamente quando $C_4 = 1$ (resultado $\ge 16$). Na subtração, ocorre \textit{underflow} (empréstimo faltante, quando $A < B$) sempre que $C_4 = 0$.
+	\item \textbf{Números com sinal em complemento de 2 (\textit{signed}, $-8$ a $+7$ em 4 bits):} o bit mais significativo ($S_3$) indica o sinal. Se somarmos dois números positivos e o resultado ultrapassar $+7$, o sinal vira negativo --- exemplo: $(+5) + (+4) = \texttt{0101}_2 + \texttt{0100}_2 = \texttt{1001}_2$ ($-7$). De modo simétrico, somar dois negativos cujo resultado caia abaixo de $-8$ produz um positivo (\textit{underflow} negativo) --- exemplo: $(-5) + (-4) = \texttt{1011}_2 + \texttt{1100}_2 = \texttt{0111}_2$ ($+7$). Em ambos os casos, os dois últimos \textit{carries} ($C_3$, que entra no bit de sinal, e $C_4$, que sai dele) são diferentes. Basta uma única porta XOR conectada a $C_3$ e $C_4$ para gerar a flag de estouro com sinal:
 	\begin{equation}
 		\text{OVF} = C_3 \oplus C_4 \qquad (\text{em } N \text{ bits: } \text{OVF} = C_{N-1} \oplus C_N).
 	\end{equation}
@@ -733,158 +1220,6 @@ Como a palavra tem tamanho fixo (por exemplo, 4 bits), o resultado pode ultrapas
 	\label{fig:somador-subtrator-4b}
 \end{figure}
 
-\subsection{Decodificadores}
-
-Um \textbf{decodificador} recebe um código binário de $n$ bits na entrada e ativa exatamente uma entre até $2^n$ saídas correspondentes \cite{hexsel_sistemas_digitais}. Em um decodificador 2 para 4, por exemplo, as entradas $(S_1, S_0)$ acionam individualmente as saídas $Y_0 = \overline{S_1}\,\overline{S_0}$, $Y_1 = \overline{S_1}\,S_0$, $Y_2 = S_1\,\overline{S_0}$ e $Y_3 = S_1\,S_0$.
-
-Dentro de um computador, decodificadores são usados o tempo todo para traduzir endereços binários na seleção de linhas de memória RAM/ROM ou na escolha de qual periférico vai responder no barramento. Outra aplicação clássica --- que projetaremos do zero na Seção~\ref{sec:display-7seg} --- é converter dígitos BCD em sinais de acionamento de displays numéricos.
-
-\subsection{Multiplexadores (MUX) e Demultiplexadores (DEMUX): Por Dentro e Expansão}
-
-Um microcontrolador tem um número fixo e limitado de pinos. Em projetos embarcados reais, é comum ter mais sensores ou atuadores do que pinos disponíveis. Dois circuitos combinacionais resolvem esse gargalo \cite{hexsel_sistemas_digitais,almeida_embarcados}:
-
-\begin{itemize}
-	\item \textbf{Multiplexador (MUX — muitas entradas, uma saída):} funciona como uma chave seletora digital. Um MUX $2^n:1$ recebe $2^n$ linhas de entrada de dados, $n$ linhas de seleção e entrega na única saída o sinal da entrada escolhida. Na prática com o ESP32, um MUX $8:1$ (como o CI \texttt{CD4051}) permite ler \textbf{8 sensores analógicos usando apenas 1 pino ADC} e 3 pinos digitais de seleção ($2^3 = 8$).
-	\item \textbf{Demultiplexador (DEMUX — uma entrada, muitas saídas):} executa o papel inverso. Recebe um único sinal de entrada $E$ e o encaminha para uma dentre $2^n$ saídas conforme o código de seleção, funcionando como um decodificador habilitado pela entrada de dados. Em sistemas embarcados, usa-se DEMUX para gerar sinais de habilitação (\textit{chip select}) ou varrer múltiplos displays.
-\end{itemize}
-
-Internamente, o \textbf{MUX $2:1$} e o \textbf{DEMUX $1:2$} resumem-se a poucas portas elementares (Figura~\ref{fig:mux-demux-interno}):
-\begin{equation}
-	Y_{\text{MUX}\,2:1} = \overline{S}\,D_0 + S\,D_1
-	\qquad \text{e} \qquad
-	Y_0 = \overline{S}\,E,\quad Y_1 = S\,E.
-\end{equation}
-Quando $S = 0$, a primeira porta AND fica habilitada ($\overline{S} = 1$) e deixa passar $D_0$ (ou envia $E$ para $Y_0$), enquanto a segunda porta AND fica bloqueada ($0$). Quando $S = 1$, os papéis se invertem.
-
-\begin{figure}[ht]
-	\centering
-	\begin{subfigure}[b]{0.52\textwidth}
-		\centering
-		\ctikzset{logic ports=ieee}
-		\resizebox{\linewidth}{!}{%
-			\begin{circuitikz}[scale=0.80, transform shape]
-				\node[and port] (a0) at (3.2,2.2) {};
-				\node[and port] (a1) at (3.2,0.4) {};
-				\node[or port]  (o1) at (5.6,1.3) {};
-				\node[not port, scale=0.7] (ns) at (1.5,1.5) {};
-
-				\draw (0,2.48) node[left]{$D_0$} -- (a0.in 1);
-				\draw (0,0.68) node[left]{$D_1$} -- (a1.in 1);
-				\draw (0,-0.3) node[left]{$S$} -- (0.7,-0.3) |- (ns.in);
-				\draw (0.7,-0.3) to[short, *-] (2.0,-0.3) |- (a1.in 2);
-				\draw (ns.out) |- (a0.in 2);
-
-				\draw (a0.out) |- (o1.in 1);
-				\draw (a1.out) |- (o1.in 2);
-				\draw (o1.out) -- ++(0.6,0) node[right]{$Y$};
-			\end{circuitikz}%
-		}
-		\caption{Construção interna de um MUX $2:1$.}
-	\end{subfigure}
-	\hfill
-	\begin{subfigure}[b]{0.44\textwidth}
-		\centering
-		\ctikzset{logic ports=ieee}
-		\resizebox{\linewidth}{!}{%
-			\begin{circuitikz}[scale=0.80, transform shape]
-				\node[and port] (d0) at (3.6,2.2) {};
-				\node[and port] (d1) at (3.6,0.4) {};
-				\node[not port, scale=0.7] (nd) at (1.8,1.5) {};
-
-				\draw (0,2.48) node[left]{$E$} -- (d0.in 1);
-				\draw (0.6,2.48) to[short, *-] (0.6,0.68) -- (d1.in 1);
-				\draw (0,-0.3) node[left]{$S$} -- (1.0,-0.3) |- (nd.in);
-				\draw (1.0,-0.3) to[short, *-] (2.3,-0.3) |- (d1.in 2);
-				\draw (nd.out) |- (d0.in 2);
-
-				\draw (d0.out) -- ++(0.6,0) node[right]{$Y_0$};
-				\draw (d1.out) -- ++(0.6,0) node[right]{$Y_1$};
-			\end{circuitikz}%
-		}
-		\caption{Construção interna de um DEMUX $1:2$.}
-	\end{subfigure}
-	\caption{Implementação em portas lógicas básicas (NOT, AND e OR) de \textbf{(a)} um MUX $2:1$ e \textbf{(b)} um DEMUX $1:2$.}
-	\label{fig:mux-demux-interno}
-\end{figure}
-
-\paragraph{Expansão Hierárquica para MUX $4:1$ e DEMUX $1:4$.}
-Para um MUX $4:1$ com entradas $D_0, D_1, D_2, D_3$ e seleção $(S_1, S_0)$, a equação completa é:
-\begin{equation}
-	Y = \overline{S_1}\,\overline{S_0}\,D_0 + \overline{S_1}\,S_0\,D_1 + S_1\,\overline{S_0}\,D_2 + S_1\,S_0\,D_3.
-\end{equation}
-Fatorando $S_1$ em evidência, obtemos $Y = \overline{S_1}(\overline{S_0}D_0 + S_0 D_1) + S_1(\overline{S_0}D_2 + S_0 D_3)$ --- que revela imediatamente uma \textbf{árvore hierárquica} de três blocos MUX $2:1$! Dois MUX $2:1$ na primeira coluna escolhem entre $(D_0, D_1)$ e $(D_2, D_3)$ usando o bit menos significativo $S_0$; um terceiro MUX $2:1$ na saída escolhe entre esses dois vencedores usando $S_1$ (Figura~\ref{fig:mux-demux}a). De maneira simétrica, três blocos DEMUX $1:2$ em árvore formam um \textbf{DEMUX $1:4$} (Figura~\ref{fig:mux-demux}b): o primeiro estágio desvia $E$ para a metade superior ou inferior conforme $S_1$, e o segundo estágio escolhe a saída final conforme $S_0$. Essa mesma recursão permite escalar facilmente para $8:1$, $16:1$ ou para a \textit{GPIO Matrix} inteira de um ESP32.
-
-\begin{figure}[ht]
-	\centering
-	\resizebox{\textwidth}{!}{%
-	\begin{tikzpicture}[every node/.style={font=\footnotesize, align=center}]
-		% ---- Lado esquerdo: MUX 4:1 via arvore de MUX 2:1 ----
-		\draw[dashed, thick, NavyBlue!55, rounded corners=4pt, fill=blue!3] (-0.8,-0.5) rectangle (7.0,4.9);
-		\node[font=\footnotesize\bfseries, NavyBlue] at (3.1,4.5) {(a) MUX $4:1$ (três blocos MUX $2:1$)};
-
-		% MUX 2:1 superior esquerdo
-		\draw[thick, fill=blue!12, draw=NavyBlue] (0.8,2.45) -- (2.1,2.7) -- (2.1,3.75) -- (0.8,4.0) -- cycle;
-		\node[font=\scriptsize\bfseries, NavyBlue] at (1.45,3.22) {MUX\\2:1};
-		\draw[thick] (0.0,3.65) node[left]{$D_0$} -- (0.8,3.65);
-		\draw[thick] (0.0,2.8) node[left]{$D_1$} -- (0.8,2.8);
-
-		% MUX 2:1 inferior esquerdo
-		\draw[thick, fill=blue!12, draw=NavyBlue] (0.8,0.45) -- (2.1,0.7) -- (2.1,1.75) -- (0.8,2.0) -- cycle;
-		\node[font=\scriptsize\bfseries, NavyBlue] at (1.45,1.22) {MUX\\2:1};
-		\draw[thick] (0.0,1.65) node[left]{$D_2$} -- (0.8,1.65);
-		\draw[thick] (0.0,0.8) node[left]{$D_3$} -- (0.8,0.8);
-
-		% MUX 2:1 final
-		\draw[thick, fill=blue!18, draw=NavyBlue] (4.0,1.45) -- (5.3,1.7) -- (5.3,2.75) -- (4.0,3.0) -- cycle;
-		\node[font=\scriptsize\bfseries, NavyBlue] at (4.65,2.22) {MUX\\2:1};
-
-		% Conexoes internas
-		\draw[thick] (2.1,3.22) -- (3.0,3.22) |- (4.0,2.65);
-		\draw[thick] (2.1,1.22) -- (3.0,1.22) |- (4.0,1.8);
-		\draw[thick, ->] (5.3,2.22) -- (6.3,2.22) node[right]{$Y$};
-
-		% Linhas de selecao S0 e S1
-		\draw[thick, red!75!black] (1.45,-0.95) node[below]{$S_0$} -- (1.45,0.57);
-		\draw[thick, red!75!black] (1.45,-0.15) to[short, *-] (2.55,-0.15) |- (2.55,2.2) -| (1.45,2.57);
-		\draw[thick, red!75!black] (4.65,-0.95) node[below]{$S_1$} -- (4.65,1.57);
-
-		% ---- Lado direito: DEMUX 1:4 via arvore de DEMUX 1:2 ----
-		\begin{scope}[xshift=8.9cm]
-			\draw[dashed, thick, teal!65!black, rounded corners=4pt, fill=teal!3] (-0.8,-0.5) rectangle (7.0,4.9);
-			\node[font=\footnotesize\bfseries, teal!70!black] at (3.1,4.5) {(b) DEMUX $1:4$ (três blocos DEMUX $1:2$)};
-
-			% DEMUX 1:2 entrada
-			\draw[thick, fill=teal!18, draw=teal!70!black] (0.8,1.7) -- (2.1,1.45) -- (2.1,3.0) -- (0.8,2.75) -- cycle;
-			\node[font=\scriptsize\bfseries, teal!70!black] at (1.45,2.22) {DEMUX\\1:2};
-			\draw[thick] (0.0,2.22) node[left]{$E$} -- (0.8,2.22);
-
-			% DEMUX 1:2 superior direito
-			\draw[thick, fill=teal!12, draw=teal!70!black] (4.0,2.7) -- (5.3,2.45) -- (5.3,4.0) -- (4.0,3.75) -- cycle;
-			\node[font=\scriptsize\bfseries, teal!70!black] at (4.65,3.22) {DEMUX\\1:2};
-			\draw[thick, ->] (5.3,3.65) -- (6.2,3.65) node[right]{$Y_0$};
-			\draw[thick, ->] (5.3,2.8) -- (6.2,2.8) node[right]{$Y_1$};
-
-			% DEMUX 1:2 inferior direito
-			\draw[thick, fill=teal!12, draw=teal!70!black] (4.0,0.7) -- (5.3,0.45) -- (5.3,2.0) -- (4.0,1.75) -- cycle;
-			\node[font=\scriptsize\bfseries, teal!70!black] at (4.65,1.22) {DEMUX\\1:2};
-			\draw[thick, ->] (5.3,1.65) -- (6.2,1.65) node[right]{$Y_2$};
-			\draw[thick, ->] (5.3,0.8) -- (6.2,0.8) node[right]{$Y_3$};
-
-			% Conexoes internas
-			\draw[thick] (2.1,2.65) -- (3.0,2.65) |- (4.0,3.22);
-			\draw[thick] (2.1,1.8) -- (3.0,1.8) |- (4.0,1.22);
-
-			% Linhas de selecao S1 e S0
-			\draw[thick, red!75!black] (1.45,-0.95) node[below]{$S_1$} -- (1.45,1.57);
-			\draw[thick, red!75!black] (4.65,-0.95) node[below]{$S_0$} -- (4.65,0.57);
-			\draw[thick, red!75!black] (4.65,-0.15) to[short, *-] (3.55,-0.15) |- (3.55,2.2) -| (4.65,2.57);
-		\end{scope}
-	\end{tikzpicture}%
-	}
-	\caption{Construção hierárquica de \textbf{(a)} um MUX $4:1$ e \textbf{(b)} um DEMUX $1:4$ a partir de unidades elementares $2:1$ e $1:2$.}
-	\label{fig:mux-demux}
-\end{figure}
-
 % ==============================================================================
 \section{Circuitos Sequenciais e o Início da Memória}
 \label{sec:sequenciais}
@@ -897,7 +1232,7 @@ Todas as redes de portas da Seção~\ref{sec:combinacionais} são combinacionais
 
 A Figura~\ref{fig:latch-sr-d}a mostra o \textbf{Latch SR} construído com duas portas NOR cruzadas. Essa topologia é a tradução direta, em portas lógicas, do biestável a transistores montado no Projeto~2.4B (Capítulo~\ref{cap:semicondutores}): lá, cada transistor NPN com seu resistor de coletor atuava como inversor e o coletor de um alimentava a base do outro; aqui, as duas portas NOR realizam o mesmo travamento cruzado, mas com níveis CMOS padronizados. Quando $S=0$ e $R=0$, cada porta NOR age como inversor mantendo o estado oposto da outra, de modo que o circuito memoriza o último bit gravado ($Q_{\text{ant}}$). Pulsar $S=1$ força $\overline{Q}=0$ e trava $Q=1$ (\textit{Set}); pulsar $R=1$ força $Q=0$ e $\overline{Q}=1$ (\textit{Reset}). A única restrição é evitar $S=R=1$ simultaneamente (estado proibido, pois força $Q = \overline{Q} = 0$ e produz condição de corrida ao retornar a $00$).
 
-Para eliminar o estado proibido e controlar \textit{quando} gravar, acrescentam-se duas portas AND, um inversor e uma entrada de habilitação $E$ (\textit{Enable} ou \textit{Clock}), formando o \textbf{Latch D} (\textit{Data Latch}, Figura~\ref{fig:latch-sr-d}b). Enquanto $E = 0$, as entradas internas do SR permanecem em $00$ e o bit armazenado fica congelado, ignorando variações em $D$. Quando $E = 1$, a saída $Q$ acompanha $D$. Acoplando dois latches D em série com sinais de relógio invertidos (\textit{Master--Slave}), obtém-se o \textbf{Flip-Flop D} sensível à borda de subida do \textit{clock}, célula fundamental dos registradores digitais modernos.
+Para eliminar o estado proibido e controlar \textit{quando} gravar, acrescentam-se duas portas AND, um inversor e uma entrada de habilitação $E$ (\textit{Enable} ou \textit{Clock}), formando o \textbf{Latch D} (\textit{Data Latch}, Figura~\ref{fig:latch-sr-d}b). Enquanto $E = 0$, as entradas internas do SR permanecem em $00$ e o bit armazenado fica congelado, ignorando variações em $D$. Quando $E = 1$, a saída $Q$ acompanha $D$. O mesmo comportamento pode ser enxergado de forma equivalente com um único MUX $2:1$ realimentado: quando a seleção $E = 0$, o MUX realimenta a própria saída $Q$ na entrada $0$ (mantendo o valor); quando $E = 1$, copia a entrada $D$ ligada em $1$. Acoplando dois latches D em série com sinais de relógio complementares (\textit{Mestre--Escravo}), quebra-se o caminho transparente direto e obtém-se o \textbf{Flip-Flop D} sensível apenas à borda de subida do \textit{clock}, célula fundamental dos registradores digitais modernos.
 
 \begin{figure}[ht]
 	\centering
@@ -959,13 +1294,86 @@ Para eliminar o estado proibido e controlar \textit{quando} gravar, acrescentam-
 	\label{fig:latch-sr-d}
 \end{figure}
 
-\subsection{Registradores, Memória RAM Endereçável e \textit{Shift Registers}}
-Com o Latch D nas mãos, podemos enxergar como todos os blocos deste capítulo convergem na arquitetura de uma memória RAM ou de um banco de registradores (Figura~\ref{fig:memoria-ram-conceito}):
+\subsection{Registradores, Células SRAM vs. DRAM e \textit{Shift Registers}}
+Com o Latch D e o Flip-Flop D, todos os blocos deste capítulo convergem na arquitetura de registradores e memórias RAM (Figura~\ref{fig:memoria-ram-conceito}):
 \begin{enumerate}
-	\item \textbf{Registrador e Memória Endereçável:} agrupando 8 (ou 32) Latches/Flip-Flops D em paralelo sob o mesmo sinal de escrita, formamos uma \textbf{palavra de memória}. Empilhando várias palavras, um \textbf{Decodificador de Endereço} seleciona qual linha recebe o comando de escrita (\texttt{WE}) ou leitura (\texttt{RD}), enquanto \textbf{buffers de terceiro estado (\textit{High-Z})} garantem que apenas a palavra selecionada coloque seus bits no \textbf{barramento de dados} compartilhado.
-	\item \textbf{Comparadores binários:} combinando portas XNOR bit a bit entre duas palavras $A$ e $B$ em uma porta AND, obtemos um detector de igualdade ($A = B$), base de instruções de desvio condicional (\texttt{beq}/\texttt{bne}) em CPUs.
-	\item \textbf{Registradores de deslocamento (\textit{Shift Registers}):} ligando a saída $Q$ de um Flip-Flop D diretamente na entrada $D$ do próximo sob o mesmo \textit{clock}, os bits caminham uma casa por pulso \cite{games_programation_digital}. É assim que o CI \textbf{CD4021} nos controles de NES/SNES converte 8 botões paralelos em 1 fio serial, e que o popular \textbf{74HC595} expande 3 pinos GPIO de um microcontrolador em 8, 16 ou mais saídas digitais.
+	\item \textbf{Registrador e Memória Endereçável:} agrupando 4, 8 ou 32 Flip-Flops D em paralelo sob o mesmo sinal de \textit{clock} (opcionalmente precedidos por um MUX $2:1$ por bit controlado por um sinal de \textit{carga} para decidir se atualizam ou mantêm o valor), formamos um \textbf{registrador}. Empilhando várias palavras, um \textbf{Decodificador de Endereço} seleciona qual linha recebe escrita (\texttt{WE}) ou leitura (\texttt{RD}), enquanto \textbf{buffers de terceiro estado (\textit{High-Z})} garantem que apenas a palavra selecionada coloque seus bits no barramento compartilhado.
+	\item \textbf{SRAM (estática) vs. DRAM (dinâmica):} no nível de transistores, a diferença física entre a memória interna do ESP32 (SRAM) e a RAM principal de um computador (DRAM) aparece na Figura~\ref{fig:sram-vs-dram}. Na \textbf{SRAM}, dois inversores CMOS em laço fechado mantêm o bit enquanto houver energia, acessados por um transistor de passagem (rápida, sem necessidade de \textit{refresh}, usada em caches e microcontroladores). Na \textbf{DRAM}, cada bit reduz-se a um único transistor e um capacitor minúsculo (altíssima densidade e menor custo), mas a carga vaza continuamente e a própria leitura descarrega o capacitor (\textit{leitura destrutiva}), exigindo circuitos de restauração periódica (\textit{refresh}) a cada $50\text{--}60\,\mathrm{ms}$.
+	\item \textbf{Registradores de deslocamento (\textit{Shift Registers}):} ligando a saída $Q$ de um Flip-Flop D diretamente na entrada $D$ do próximo sob o mesmo \textit{clock}, os bits caminham uma casa por pulso \cite{games_programation_digital}. É assim que o CI \textbf{CD4021} nos controles de NES/SNES converte 8 botões paralelos em 1 fio serial, e que o \textbf{74HC595} expande 3 pinos GPIO de um microcontrolador em 8, 16 ou mais saídas digitais.
 \end{enumerate}
+
+\begin{figure}[ht]
+	\centering
+	\resizebox{\textwidth}{!}{%
+	\begin{tikzpicture}[every node/.style={font=\footnotesize, align=center}]
+		% ---- (a) Celula SRAM (2 inversores em ciclo + transistor de passagem) ----
+		\draw[dashed, thick, NavyBlue!55, rounded corners=4pt, fill=blue!3] (-0.65,-0.85) rectangle (8.15,4.35);
+		\node[font=\scriptsize\bfseries, NavyBlue] at (3.75,3.98) {(a) Célula SRAM (laço de 2 inversores)};
+
+		% Inversor superior (esquerda -> direita)
+		\draw[thick, fill=blue!12, draw=NavyBlue] (1.3,2.25) -- (1.3,3.05) -- (2.15,2.65) -- cycle;
+		\draw[thick, fill=white, draw=NavyBlue] (2.25,2.65) circle (0.10);
+		% Inversor inferior (direita -> esquerda)
+		\draw[thick, fill=blue!12, draw=NavyBlue] (2.25,0.85) -- (2.25,1.65) -- (1.40,1.25) -- cycle;
+		\draw[thick, fill=white, draw=NavyBlue] (1.30,1.25) circle (0.10);
+
+		% Ciclo fechado de realimentacao
+		\draw[thick] (2.35,2.65) -- (3.0,2.65) -- (3.0,1.25) -- (2.25,1.25);
+		\draw[thick] (1.20,1.25) -- (0.65,1.25) -- (0.65,2.65) -- (1.30,2.65);
+		\fill[black] (3.0,1.95) circle (0.06);
+
+		% Transistor NMOS de acesso (Gate controlado por wr / sel)
+		\draw[thick] (3.0,1.95) -- (4.05,1.95) -- (4.05,2.20) -- (4.75,2.20) -- (4.75,1.95) -- (5.95,1.95);
+		\draw[thick] (4.05,2.33) -- (4.75,2.33);
+		\draw[thick, red!75!black] (4.40,2.33) -- (4.40,3.10) node[above, font=\scriptsize\bfseries]{\texttt{wr} / sel};
+
+		% Linha de bit e buffer de leitura
+		\fill[black] (5.95,1.95) circle (0.06);
+		\draw[thick, ->] (5.95,1.95) -- (6.85,1.95) node[right, font=\scriptsize]{\texttt{inp}};
+		\draw[thick] (5.95,1.95) -- (5.95,0.85);
+		\draw[thick, fill=orange!18, draw=orange!75!black] (5.68,0.85) -- (6.22,0.85) -- (5.95,0.32) -- cycle;
+		\draw[thick, ->] (5.95,0.32) -- (5.95,-0.25) node[right, font=\scriptsize]{\texttt{out} (buffer)};
+		\node[font=\scriptsize, gray!40!black] at (1.85,-0.25) {Ciclo retém o bit\\(estática, rápida)};
+
+		% ---- (b) Celula DRAM (1T1C: 1 transistor + 1 capacitor) ----
+		\begin{scope}[xshift=9.3cm]
+			\draw[dashed, thick, teal!65!black, rounded corners=4pt, fill=teal!3] (-0.65,-0.85) rectangle (7.85,4.35);
+			\node[font=\scriptsize\bfseries, teal!70!black] at (3.60,3.98) {(b) Célula DRAM (1 transistor + 1 capacitor)};
+
+			% Linha de palavra (wordline) horizontal no topo
+			\draw[thick, red!75!black] (0.2,3.00) -- (6.8,3.00);
+			\node[above, font=\scriptsize\bfseries, red!75!black] at (1.75,3.02) {Linha de palavra};
+			\fill[red!75!black] (3.1,3.00) circle (0.06);
+			\draw[thick, red!75!black] (3.1,3.00) -- (3.1,2.38);
+
+			% Transistor NMOS
+			\draw[thick] (2.75,2.38) -- (3.45,2.38);
+			\draw[thick] (2.75,2.24) -- (3.45,2.24);
+			\draw[thick] (2.75,2.24) -- (2.75,1.98) -- (1.6,1.98) -- (1.6,1.52);
+			\draw[thick] (3.45,2.24) -- (3.45,1.98) -- (5.2,1.98);
+
+			% Capacitor ate GND
+			\draw[thick, blue!75!black] (1.25,1.52) -- (1.95,1.52);
+			\draw[thick, blue!75!black] (1.25,1.32) -- (1.95,1.32);
+			\node[left, font=\scriptsize, blue!75!black] at (1.18,1.42) {Capacitor};
+			\draw[thick] (1.6,1.32) -- (1.6,0.78);
+			\draw[thick] (1.35,0.78) -- (1.85,0.78);
+			\draw[thick] (1.45,0.65) -- (1.75,0.65);
+			\draw[thick] (1.53,0.53) -- (1.67,0.53);
+			\node[below, font=\tiny] at (1.6,0.50) {GND};
+
+			% Coluna de bit vertical
+			\draw[thick, teal!75!black] (5.2,0.18) -- (5.2,3.45);
+			\fill[teal!75!black] (5.2,1.98) circle (0.06);
+			\node[right, font=\scriptsize\bfseries, teal!75!black, align=left] at (5.3,1.38) {Coluna\\de bit};
+
+			\node[font=\scriptsize, gray!40!black] at (3.60,-0.42) {Densa; leitura destrutiva + \textit{refresh} ($50\text{--}60\,\mathrm{ms}$)};
+		\end{scope}
+	\end{tikzpicture}%
+	}
+	\caption{Comparação física entre células de memória volátil: \textbf{(a)} SRAM baseada em laço de inversores e \textbf{(b)} DRAM baseada em carga armazenada em capacitor (1T1C).}
+	\label{fig:sram-vs-dram}
+\end{figure}
 
 \begin{figure}[ht]
 	\centering
@@ -1000,6 +1408,93 @@ Com o Latch D nas mãos, podemos enxergar como todos os blocos deste capítulo c
 	}
 	\caption{Arquitetura conceitual de uma pequena memória RAM: um decodificador escolhe qual linha de Latches D grava ou envia seus dados ao barramento via buffers de alta impedância (\textit{High-Z}).}
 	\label{fig:memoria-ram-conceito}
+\end{figure}
+
+\subsection{Contadores Síncronos e Máquinas de Estados (FSM)}
+\label{subsec:contadores-fsm}
+
+Ao unir um \textbf{Registrador de Estado} (atualizado a cada borda de subida do \textit{clock}) a um bloco combinacional que calcula o \textit{próximo estado} e as \textit{saídas} a partir do estado atual e das entradas (Figura~\ref{fig:contador-fsm}a), nasce o modelo geral de \textbf{Máquina de Estados Finitos (FSM)} --- a estrutura que governa desde semáforos inteligentes e reconhecedores de sequências até a própria Unidade de Controle de um processador.
+
+O exemplo mais direto de circuito sequencial síncrono é o \textbf{contador módulo-4} ($00 \to 01 \to 10 \to 11 \to 00$). Escrevendo a tabela de transição do estado atual $(q_1, q_0)$ para o próximo estado $(d_1, d_0)$, observa-se que o bit menos significativo inverte a cada pulso ($d_0 = \overline{q_0}$) e o bit mais significativo inverte sempre que $q_0 = 1$ ($d_1 = q_1 \oplus q_0$), exigindo apenas dois Flip-Flops D, um inversor e uma porta XOR (Figura~\ref{fig:contador-fsm}b). Além de contar pulsos (como o registrador \textit{Program Counter} que avança instruções na CPU), cada saída do contador divide a frequência do relógio por uma potência de dois: $f(q_0) = f_{\text{clk}}/2$, $f(q_1) = f_{\text{clk}}/4$ --- princípio exato dos \textit{prescalers} e temporizadores internos do ESP32 no Capítulo~\ref{cap:esp32}.
+
+\begin{figure}[ht]
+	\centering
+	\resizebox{\textwidth}{!}{%
+	\begin{tikzpicture}[>=Stealth, every node/.style={font=\footnotesize, align=center}]
+		% ---- (a) Modelo geral de circuito sequencial sincrono (FSM) ----
+		\draw[dashed, thick, NavyBlue!55, rounded corners=4pt, fill=blue!3] (-1.95,-0.65) rectangle (8.35,4.05);
+		\node[font=\footnotesize\bfseries, NavyBlue] at (3.20,3.65) {(a) Circuito sequencial síncrono (FSM)};
+
+		% Registrador de Estado
+		\draw[thick, fill=blue!14, draw=NavyBlue, rounded corners=2pt] (0.6,1.15) rectangle (2.6,2.65);
+		\node[NavyBlue, font=\scriptsize\bfseries] at (1.6,2.38) {Reg. Estado};
+		\node[font=\tiny] at (0.82,1.88) {$D$};
+		\node[font=\tiny] at (2.38,1.88) {$Q$};
+		% Triangulo clock
+		\draw[thick] (0.6,1.32) -- (0.85,1.46) -- (0.6,1.60);
+		\draw[thick] (-0.25,1.46) node[left, font=\scriptsize]{\texttt{clk}} -- (0.6,1.46);
+
+		% Bloco Combinacional
+		\draw[thick, fill=teal!12, draw=teal!70!black, rounded corners=3pt] (3.9,0.75) rectangle (6.2,2.65);
+		\node[teal!70!black, font=\scriptsize\bfseries] at (5.05,1.70) {Lógica\\Combinacional};
+
+		% Setas de estado atual, proximo estado, entradas e saidas
+		\draw[thick, ->] (2.6,1.88) -- (3.9,1.88) node[midway, above, font=\tiny]{Estado\\atual};
+		\draw[thick, ->] (-0.25,0.95) node[left, font=\scriptsize]{Entradas} -- (3.9,0.95);
+		\draw[thick, ->] (6.2,1.25) -- (7.15,1.25) node[right, font=\scriptsize]{Saídas};
+		\draw[thick, red!75!black, ->] (6.2,2.20) -- (6.75,2.20) -- (6.75,3.10) -- (0.15,3.10) -- (0.15,1.88) -- (0.6,1.88);
+		\node[above, font=\tiny\bfseries, red!75!black] at (3.45,3.08) {Próximo estado};
+
+		% ---- (b) Contador sincrono modulo-4 (q1 q0) ----
+		\begin{scope}[xshift=10.1cm]
+			\draw[dashed, thick, purple!60!black, rounded corners=4pt, fill=purple!3] (-1.20,-0.65) rectangle (8.00,4.05);
+			\node[font=\footnotesize\bfseries, purple!70!black] at (3.40,3.65) {(b) Contador módulo-4 ($d_0 = \overline{q_0}$, $d_1 = q_1 \oplus q_0$)};
+
+			% FF0 (topo) e FF1 (base)
+			\draw[thick, fill=purple!12, draw=purple!70!black, rounded corners=2pt] (1.1,2.05) rectangle (2.6,3.15);
+			\node[font=\scriptsize\bfseries, purple!70!black] at (1.85,2.92) {FF$_0$};
+			\node[font=\tiny] at (1.28,2.62) {$D$}; \node[font=\tiny] at (2.42,2.62) {$Q$};
+			\draw[thick] (1.1,2.20) -- (1.32,2.32) -- (1.1,2.44);
+
+			\draw[thick, fill=purple!12, draw=purple!70!black, rounded corners=2pt] (1.1,0.45) rectangle (2.6,1.55);
+			\node[font=\scriptsize\bfseries, purple!70!black] at (1.85,1.32) {FF$_1$};
+			\node[font=\tiny] at (1.28,1.02) {$D$}; \node[font=\tiny] at (2.42,1.02) {$Q$};
+			\draw[thick] (1.1,0.60) -- (1.32,0.72) -- (1.1,0.84);
+
+			% Clock compartilhado
+			\draw[thick, red!75!black] (-0.25,0.72) node[left, font=\scriptsize]{\texttt{clk}} -- (1.1,0.72);
+			\draw[thick, red!75!black] (0.58,0.72) -- (0.58,2.32) -- (1.1,2.32);
+			\fill[red!75!black] (0.58,0.72) circle (0.055);
+
+			% Saida q0 -> inversor -> d0 + ramificacao para XOR
+			\draw[thick] (2.6,2.62) -- (4.45,2.62);
+			\node[above, font=\scriptsize\bfseries] at (3.25,2.66) {$q_0$ ($f/2$)};
+			\fill[black] (3.80,2.62) circle (0.055);
+
+			% Inversor limpo para d0
+			\draw[thick, fill=white] (4.45,2.35) -- (4.45,2.89) -- (5.02,2.62) -- cycle;
+			\draw[thick, fill=white] (5.10,2.62) circle (0.08);
+			\draw[thick, ->] (5.18,2.62) -- (5.65,2.62) -- (5.65,3.30) -- (0.20,3.30) -- (0.20,2.62) -- (1.1,2.62);
+			\node[above, font=\tiny] at (0.84,2.64) {$d_0$};
+
+			% Saida q1 -> XOR (com q0) -> d1
+			\draw[thick] (2.6,1.02) -- (4.45,1.02);
+			\node[below, font=\scriptsize\bfseries] at (3.25,0.98) {$q_1$ ($f/4$)};
+			\draw[thick] (3.80,2.62) -- (3.80,1.42) -- (4.45,1.42);
+
+			% Bloco XOR limpo
+			\draw[thick, fill=yellow!22, draw=orange!80!black, rounded corners=2pt] (4.45,0.82) rectangle (5.55,1.62);
+			\node[font=\scriptsize\bfseries, orange!80!black] at (5.00,1.22) {XOR};
+			\draw[thick, ->] (5.55,1.22) -- (6.15,1.22) -- (6.15,0.05) -- (0.20,0.05) -- (0.20,1.02) -- (1.1,1.02);
+			\node[above, font=\tiny] at (0.84,1.04) {$d_1$};
+
+			% Resumo visual dos estados
+			\node[font=\tiny, gray!35!black, align=left] at (7.05,2.15) {$00 \to 01$\\$01 \to 10$\\$10 \to 11$\\$11 \to 00$};
+		\end{scope}
+	\end{tikzpicture}%
+	}
+	\caption{\textbf{(a)} Arquitetura geral de uma Máquina de Estados Finitos síncrona (FSM); \textbf{(b)} contador síncrono módulo-4 construído com dois Flip-Flops D, atuando também como divisor de frequência.}
+	\label{fig:contador-fsm}
 \end{figure}
 
 % ==============================================================================
@@ -1499,4 +1994,6 @@ Na família \textbf{ESP32} da Espressif, essa transição da lógica digital cl�
 	\item Explique por que o Latch SR com portas NOR possui um estado proibido ($S=R=1$) e como o Latch D com entrada de habilitação $E$ elimina esse problema e permite organizar palavras de memória em um barramento compartilhado com buffers \textit{High-Z}.
 	\item Explique a diferença elétrica entre um display de 7 segmentos de \textbf{cátodo comum} e um de \textbf{ânodo comum}. Se você ligar um circuito projetado para cátodo comum (Tabela~\ref{tab:full_7seg}) em um display de ânodo comum, o que aparecerá no visor para a entrada \texttt{0000}?
 	\item Construa o Mapa de Karnaugh para o segmento \textbf{c} da Tabela~\ref{tab:full_7seg} e demonstre por que sua expressão mínima se reduz a apenas três literais ($c = C + \overline{B} + A$).
+	\item Usando a ROM $4 \times 1$ da Figura~\ref{fig:rom-4x1}a, indique quais bits (\texttt{0} ou \texttt{1}) devem ser gravados nos endereços $0, 1, 2$ e $3$ para que ela se comporte como uma porta \textbf{NAND} ($d = \overline{a_1 \cdot a_0}$). Em seguida, explique por que uma ROM é combinacional enquanto uma célula SRAM precisa de um ciclo realimentado.
+	\item Compare fisicamente uma célula \textbf{SRAM} e uma célula \textbf{DRAM} quanto à densidade, velocidade e necessidade de \textit{refresh}. No contador módulo-4 da Figura~\ref{fig:contador-fsm}b, se o \textit{clock} de entrada operar em $1\,\mathrm{kHz}$, quais serão as frequências medidas em $q_0$ e $q_1$?
 \end{enumerate}
