@@ -53,6 +53,7 @@ tmp/
 .gitkeep
 
 bibliografia/
+rascunhos/
 
 *.nav
 *.snm

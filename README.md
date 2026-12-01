@@ -1,11 +1,19 @@
 # Eletricidade, Semicondutores e Lógica Digital: Notas de Uma Introdução Prática
 
+[![Visitas](https://hits.sh/gitlab.com/krplab/apostila.svg?style=flat-square&label=Visitas&color=006437)](https://hits.sh/gitlab.com/krplab/apostila/)
+![Versão](https://img.shields.io/badge/Vers%C3%A3o-v1.0%20(180%20p%C3%A1gs)-1d4ed8?style=flat-square)
+![LaTeX](https://img.shields.io/badge/LaTeX-0%20warnings-2e7d32?style=flat-square&logo=latex&logoColor=white)
+![IFPR](https://img.shields.io/badge/IFPR-Campus%20Pinhais-006437?style=flat-square)
+
 **Autor**: Kauan da Rosa Paulino  
 **Curso**: Bacharelado em Ciência da Computação  
 **Instituição**: Instituto Federal do Paraná (IFPR) - Campus Pinhais  
 **Disciplina**: Práticas de Extensão I  
 **Orientador**: Prof. Guilherme Werneck de Oliveira  
-**Período**: 2º semestre de 2026
+**Período**: 2º semestre de 2026  
+
+> **Acesso rápido aos PDFs compilados:**
+> [Apostila Completa v1.0 (180 páginas)](apostila/main.pdf) · [Relatório Final de Extensão](relatorio_final/relatorio_final.pdf) · [Slides da Apresentação Final](slides_apres_final/apresentacao_final.pdf)
 
 ---
 
@@ -15,15 +23,16 @@ Este é um projeto extensionista de elaboração de material didático (apostila
 
 ### Objetivo Geral
 
-Elaborar um material didático aprofundado que conecte conceitos teóricos de eletricidade com a prática de eletrônica digital, circuitos combinacionais e programação embarcada em RISC-V, facilitando o aprendizado de estudantes que buscam atuar em hardware e sistemas de baixo nível.
+Elaborar um material didático aprofundado que conecte conceitos teóricos de eletricidade com a prática de eletrônica digital, circuitos combinacionais/sequenciais e programação embarcada em C/C++ para ESP32, preparando o terreno para arquiteturas RISC-V e facilitando o aprendizado de estudantes que buscam atuar em hardware e sistemas de baixo nível.
 
-### 🔍 Objetivos Específicos
+### Objetivos Específicos
 
-- [X] Realizar levantamento bibliográfico sobre circuitos, corrente, tensão e lógica digital
-- [ ] Estruturar o conteúdo de maneira didática e sequencial
-- [ ] Redigir os capítulos do material com rigor teórico e prático
-- [ ] Proceder com revisão técnica e pedagógica do conteúdo
-- [ ] Elaborar exemplos práticos com ESP32 e RISC-V
+- [X] Realizar levantamento bibliográfico sobre circuitos, corrente, tensão, lógica digital e sistemas embarcados
+- [X] Estruturar o conteúdo de maneira didática e sequencial
+- [X] Redigir os capítulos 1 a 5 do material com rigor teórico, diagramas vetoriais e projetos práticos
+- [X] Proceder com revisão técnica e pedagógica do conteúdo (compilação limpa com 0 erros e 0 warnings)
+- [X] Elaborar projetos práticos com semicondutores, CIs lógicos e ESP32 em Arduino IDE e ESP-IDF/FreeRTOS
+- [ ] Redigir o Capítulo 6 (Introdução à Arquitetura RISC-V e Assembly — planejado para a v2.0)
 
 ---
 
@@ -31,40 +40,38 @@ Elaborar um material didático aprofundado que conecte conceitos teóricos de el
 
 ### Parte I: Fundamentos de Eletricidade e Eletrônica Digital
 
-1. **Eletricidade Fundamental**
-   - Carga elétrica e estrutura da matéria
+1. **Eletricidade Fundamental** *(concluído — v1.0)*
+   - Carga elétrica, estrutura da matéria e analogia hidráulica
    - Tensão, corrente e resistência (Lei de Ohm)
-   - Potência e energia elétrica
-   - Circuitos em série e paralelo
+   - Potência, energia elétrica e circuitos em série/paralelo
+   - Leis de Kirchhoff, divisores de tensão e instrumentação de bancada
 
-2. **Semicondutores e Transistores**
-   - Estrutura de semicondutores
-   - Diodos
-   - Transistores PMOS e NMOS
-   - Tecnologia CMOS
+2. **Semicondutores, Transistores e Prototipagem** *(concluído — v1.0)*
+   - Leitura de esquemáticos (40 símbolos IEEE/IEC) e referências (VCC, VDD, GND)
+   - Estrutura de semicondutores, diodos, transistores BJT e MOSFET (PMOS, NMOS e CMOS)
+   - Projetos práticos em protoboard e placa de fenolite (incluindo reaproveitamento de sucata ATX)
 
-3. **Portas Lógicas e Circuitos Combinacionais**
-   - Álgebra Booleana
-   - Portas lógicas fundamentais
-   - Circuitos combinacionais
-   - Exemplo prático: Decodificador BCD para display de 7 segmentos
+3. **Portas Lógicas, Circuitos Combinacionais e Sequenciais** *(concluído — v1.0)*
+   - Sistemas de numeração, Álgebra Booleana, Mapas de Karnaugh e portas lógicas (experimento com 74HC00)
+   - Síntese combinacional, MUX/DEMUX, decodificador $2 \to 4$, Mask ROM / EEPROM / Flash, somador/subtrator e *overflow*
+   - Latches, Flip-Flops, células SRAM vs. DRAM, contadores síncronos e Máquinas de Estados Finitos (FSM)
+   - Projeto prático: Decodificador BCD para display de 7 segmentos (com CD4511)
 
 ### Parte II: Sistemas Embarcados
 
-4. **Microcontrolador ESP32**
-   - Arquitetura e características
-   - Periféricos e interfaces
-   - Configuração do ambiente de desenvolvimento
+4. **Microcontrolador ESP32, Periféricos e Redes IoT** *(concluído — v1.0)*
+   - Arquitetura Harvard, mapas de memória, GPIO Matrix, ADC/DAC, PWM, WDT, I2C, SPI e UART
+   - Conectividade Wi-Fi/BLE, Edge Computing e protocolos IoT (MQTT, CoAP, XMPP)
+   - Sistemas de tempo real e introdução ao FreeRTOS
 
-5. **Programação em C/C++**
-   - Sintaxe e estruturas fundamentais
-   - Leitura de entradas e controle de saídas
-   - Interrupções e timers
+5. **Programação em C/C++ para Sistemas Embarcados** *(concluído — v1.0)*
+   - Migração da Arduino IDE para ESP-IDF, build system e depuração JTAG
+   - Operações bitwise, registradores, alinhamento, seções críticas, interrupções e FreeRTOS SMP
+   - Projetos práticos comentados com diagramas de fluxo e aplicação real
 
-6. **Arquitetura RISC-V (Introdução)**
-   - Conceitos de assembly
-   - Programação de baixo nível
-   - Integração com C/C++
+6. **Arquitetura RISC-V e Assembly** *(planejado para v2.0)*
+   - Conceitos de ISA RISC-V (RV32I), registradores e programação de baixo nível
+   - Integração entre Assembly e C/C++ em embarcados
 
 ---
 
@@ -146,14 +153,8 @@ Este projeto se encaixa na modalidade de **Elaboração de Material Informativo*
 ## Como Compilar
 
 ```bash
-# Com pdflatex (mais simples)
-pdflatex new_main.tex
-
-# Com latexmk (recomendado, gera bibliografias automaticamente)
-latexmk -pdf -interaction=nonstopmode new_main.tex
-
-# Com MikTeX (Windows)
-miktex-pdftex new_main.tex
+# Compilação automatizada com verificação de erros/warnings e limpeza de auxiliares
+./scripts/compilar.sh
 ```
 
 ---
@@ -162,21 +163,27 @@ miktex-pdftex new_main.tex
 
 ```
 projeto-apostila/
-├── .gitignore                    # Configuração do Git
-├── README.md                     # Este arquivo
-├── new_main.tex                  # Arquivo principal (compilar este)
+├── .gitignore                        # Configuração do Git
+├── README.md                         # Este arquivo
+├── scripts/
+│   └── compilar.sh                   # Script de compilação e diagnóstico LaTeX
 ├── apostila/
-│   ├── cap01-eletricidade.tex    # Capítulo 1: Eletricidade Fundamental
-│   ├── cap02-semicondutores.tex  # Capítulo 2: Semicondutores e Transistores
-│   ├── cap03-logica.tex          # Capítulo 3: Portas Lógicas e Circuitos Combinacionais
-│   ├── cap04-esp32.tex           # Capítulo 4: Microcontrolador ESP32
-│   ├── cap05-programacao.tex     # Capítulo 5: Programação em C/C++
-│   ├── cap06-riscv.tex           # Capítulo 6: Arquitetura RISC-V
-│   ├── referencias.bib           # Bibliografias (BibTeX)
-│   ├── imagens/                  # Figuras e diagramas
-│   └── bkp/                      # Backups de conteúdo anterior (em migração)
-├── ESTRUTURA.md                  # Guia de estruturação do projeto
-└── build/                        # Saída compilada (ignorado pelo git)
+│   ├── main.tex                      # Arquivo principal da apostila
+│   ├── main.pdf                      # Apostila v1.0 compilada (180 páginas)
+│   ├── referencias.bib               # Bibliografia completa (BibTeX)
+│   ├── capitulos/
+│   │   ├── cap01-eletricidade.tex    # Capítulo 1: Eletricidade Fundamental
+│   │   ├── cap02-semicondutores.tex  # Capítulo 2: Semicondutores e Transistores
+│   │   ├── cap03-logica.tex          # Capítulo 3: Lógica Digital e Circuitos
+│   │   ├── cap04-esp32.tex           # Capítulo 4: Arquitetura do ESP32 e IoT
+│   │   ├── cap05-programacao.tex     # Capítulo 5: Programação C/C++ Embarcada
+│   │   └── cap06-riscv.tex           # Capítulo 6: RISC-V (reservado para v2.0)
+│   └── imagens/                      # Figuras, fotos e esquemáticos
+├── relatorio_final/
+│   ├── relatorio_final.tex           # Relatório Final ABNT/IFPR
+│   └── relatorio_final.pdf           # Relatório Final compilado
+├── slides/                           # Slides da apresentação parcial (out/2026)
+└── slides_apres_final/               # Slides da apresentação final (dez/2026)
 ```
 
 ---
@@ -195,4 +202,4 @@ Este material é desenvolvido como atividade extensionista do IFPR e pode ser di
 
 ---
 
-**Última atualização**: Agosto de 2026
+**Última atualização**: Dezembro de 2026
