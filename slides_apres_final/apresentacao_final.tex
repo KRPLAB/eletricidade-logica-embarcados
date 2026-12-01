@@ -1,0 +1,449 @@
+\documentclass[aspectratio=169,10pt]{beamer}
+
+% --- Tema e Cores (identidade IFPR mantida da apresentacao parcial) ---
+\usetheme{AnnArbor}
+\usecolortheme{spruce}
+\setbeamertemplate{navigation symbols}{} % Remove icones de navegacao poluidos
+
+% --- Pacotes de Idioma, Tipografia e Graficos ---
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{lmodern}
+\usepackage{graphicx}
+\graphicspath{{figs/}{./}}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\usepackage{xcolor}
+
+\tikzset{
+	flowbox/.style={draw=#1!75!black, fill=#1!10, thick, rounded corners=3pt, minimum height=1.25cm, align=center, font=\scriptsize}
+}
+
+% Macros para exibir screenshots de paginas da apostila com moldura limpa
+\newcommand{\paginaimg}[2][0.70\textheight]{%
+	\fboxsep=1.5pt\fboxrule=0.5pt%
+	\textcolor{gray!55}{\fbox{\includegraphics[height=#1,keepaspectratio]{#2}}}%
+}
+\newcommand{\paginadupla}[2]{%
+	\fboxsep=1.2pt\fboxrule=0.45pt%
+	\textcolor{gray!55}{\fbox{\includegraphics[width=0.46\linewidth,keepaspectratio]{#1}}}%
+	\hspace{0.12cm}%
+	\textcolor{gray!55}{\fbox{\includegraphics[width=0.46\linewidth,keepaspectratio]{#2}}}%
+}
+
+% --- Informacoes da Apresentacao ---
+\title[Compêndio Didático --- Extensão I]{Eletricidade, Semicondutores e Lógica Digital}
+\subtitle{Notas de Uma Introdução Prática --- Apresentação Final de Práticas de Extensão~I}
+\author[Kauan da Rosa Paulino]{%
+	Kauan da Rosa Paulino%
+	\texorpdfstring{\\{\footnotesize \texttt{20251pin10020017@estudantes.ifpr.edu.br}}\\[4pt]{\small Orientador: Prof. Guilherme Werneck de Oliveira}}{}%
+}
+\institute[IFPR -- Campus Pinhais]{%
+	Curso de Bacharelado em Ciência da Computação%
+	\texorpdfstring{\\}{ - }%
+	Instituto Federal do Paraná --- Campus Pinhais
+}
+\date{Dezembro de 2026}
+
+% Logo oficial do IFPR nos slides
+\logo{\includegraphics[height=0.58cm]{ifpr_logo.png}}
+
+\begin{document}
+
+% ============================================================
+% Slide 1: Capa
+% ============================================================
+\begin{frame}
+	\titlepage
+\end{frame}
+
+% ============================================================
+% Slide 2: Roteiro
+% ============================================================
+\begin{frame}{Roteiro da Apresentação}
+	\tableofcontents
+\end{frame}
+
+% ============================================================
+% Slide 3: Contexto, Problema e Objetivo
+% ============================================================
+\section{Contexto e Objetivos}
+\begin{frame}{Problema, Motivação e Objetivo Extensionista}
+	\begin{columns}[T]
+		\begin{column}{0.52\textwidth}
+			\begin{alertblock}{Lacuna Identificada}
+				\begin{itemize}
+					\item Descontinuidade entre a física de base e a programação de baixo nível na Ciência da Computação.
+					\item Livros clássicos de engenharia são densos e fragmentados; tutoriais online omitem limites elétricos e arquitetura.
+				\end{itemize}
+			\end{alertblock}
+
+			\vspace{0.2cm}
+			\begin{block}{Objetivo Geral}
+				Construir um compêndio didático \textbf{aberto, gratuito e progressivo} conectando eletricidade, semicondutores, lógica digital e programação embarcada com ESP32.
+			\end{block}
+		\end{column}
+
+		\begin{column}{0.44\textwidth}
+			\begin{exampleblock}{Alcance Extensionista}
+				\begin{itemize}
+					\item \textbf{Público-alvo:} graduandos em Computação/Engenharia, alunos técnicos e comunidade \textit{maker}.
+					\item \textbf{Baixo custo:} reaproveitamento de sucata de \textbf{fontes ATX} e simulação gratuita no \textbf{Wokwi}.
+					\item \textbf{Período:} 2º semestre de 2026 (IFPR Campus Pinhais).
+				\end{itemize}
+			\end{exampleblock}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+% ============================================================
+% Slide 4: Metodologia e Ferramentas
+% ============================================================
+\section{Metodologia e Produção}
+\begin{frame}{Metodologia, Ferramentas e Fluxo de Produção}
+	\begin{center}
+		\resizebox{0.97\textwidth}{!}{%
+		\begin{tikzpicture}[>=Stealth]
+			\node[flowbox=blue, text width=2.6cm] (s1) at (0,0) {\textbf{1. Pesquisa}\\Livros-base, RFCs\\e \textit{datasheets}};
+			\node[flowbox=teal, text width=2.8cm] (s2) at (3.55,0) {\textbf{2. Autoria \LaTeX{}}\\Capítulos modulares,\\TikZ e C/C++};
+			\node[flowbox=orange, text width=2.7cm] (s3) at (7.2,0) {\textbf{3. Automação}\\\texttt{compilar.sh}\\0 erros / 0 avisos};
+			\node[flowbox=purple, text width=2.8cm] (s4) at (10.8,0) {\textbf{4. Validação}\\Inspeção visual PNG\\e revisão pedagógica};
+			\node[flowbox=green!60!black, text width=2.5cm] (s5) at (14.2,0) {\textbf{5. Entrega}\\PDF final v1.0\\+ Git semântico};
+
+			\draw[thick, ->] (s1) -- (s2);
+			\draw[thick, ->] (s2) -- (s3);
+			\draw[thick, ->] (s3) -- (s4);
+			\draw[thick, ->] (s4) -- (s5);
+			\draw[thick, dashed, gray!70!black, ->] (s4.south) -- ++(0,-0.45) -| (s2.south) node[pos=0.25, below, font=\scriptsize]{Ciclos de correção visual e didática};
+		\end{tikzpicture}%
+		}
+	\end{center}
+
+	\vspace{0.25cm}
+	\begin{columns}[T]
+		\begin{column}{0.48\textwidth}
+			\begin{itemize}
+				\item \textbf{Editoração:} \LaTeX{} (\texttt{book}), \texttt{TikZ}, \texttt{CircuiTikZ}, \texttt{pgfplots}, \texttt{listings} e \texttt{tcolorbox}.
+				\item \textbf{Bibliografia:} \texttt{abntex2-alf} (\textbf{66 referências} catalogadas em \texttt{referencias.bib}).
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.48\textwidth}
+			\begin{itemize}
+				\item \textbf{Hardware/Firmware:} ESP-IDF v5.x, Arduino Core, FreeRTOS e simulador Wokwi.
+				\item \textbf{Versionamento:} Git com histórico modular e script de build limpo (\texttt{scripts/compilar.sh}).
+			\end{itemize}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+% ============================================================
+% Slide 5: Visao Geral da Obra Entregue
+% ============================================================
+\section{Material Produzido (Capítulos 1 a 5)}
+\begin{frame}{Visão Geral da Apostila Entregue (v1.0)}
+	\begin{columns}[c]
+		\begin{column}{0.34\textwidth}
+			\centering
+			\paginaimg[0.76\textheight]{capa.png}
+		\end{column}
+
+		\begin{column}{0.63\textwidth}
+			\textbf{\large Eletricidade, Semicondutores e Lógica Digital}\\
+			{\small \textit{Notas de Uma Introdução Prática}}
+
+			\vspace{0.35cm}
+			\begin{columns}[T]
+				\begin{column}{0.48\textwidth}
+					\begin{exampleblock}{Métricas da Obra}
+						\begin{itemize}
+							\item \textbf{174 páginas} compiladas
+							\item \textbf{5 capítulos} completos
+							\item \textbf{61 figuras} e esquemáticos
+							\item \textbf{35 tabelas} de consulta
+						\end{itemize}
+					\end{exampleblock}
+				\end{column}
+				\begin{column}{0.48\textwidth}
+					\begin{block}{Foco Prático}
+						\begin{itemize}
+							\item \textbf{18 fichas} de projetos/bancada
+							\item \textbf{18 códigos} C/C++ e Bash
+							\item \textbf{66 referências} ABNT
+							\item \textbf{0 erros e 0 warnings}
+						\end{itemize}
+					\end{block}
+				\end{column}
+			\end{columns}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+% ============================================================
+% Slide 6: Capitulo 1 — Eletricidade Fundamental
+% ============================================================
+\begin{frame}{Capítulo 1: Eletricidade Fundamental (52 páginas)}
+	\begin{columns}[c]
+		\begin{column}{0.46\textwidth}
+			\begin{itemize}
+				\item \textbf{Fronteira Analógico vs. Digital:} margens de ruído e motivação física dos bits.
+				\item \textbf{Eletrostática e Circuitos:} carga, Leis de Coulomb e Gauss, capacitores, Lei de Ohm e código de cores IEC~60062.
+				\item \textbf{Análise Prática:} associações série/paralelo, divisores de tensão, Leis de Kirchhoff, potência e limites de GPIO.
+				\item \textbf{Eletromagnetismo:} CA vs. CC, indutores, transformadores, motores e relés.
+				\item \textbf{Adendos de pesquisa:} Spintrônica e materiais ferroelétricos.
+			\end{itemize}
+		\end{column}
+
+		\begin{column}{0.53\textwidth}
+			\centering
+			\paginadupla{apostila_p-048.png}{apostila_p-018.png}
+			\par\vspace{4pt}
+			{\scriptsize Páginas reais do Cap.~1: código de cores IEC~60062 e adendo de Spintrônica.}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+% ============================================================
+% Slide 7: Capitulo 2 — Semicondutores e 8 Projetos
+% ============================================================
+\begin{frame}{Capítulo 2: Semicondutores, Simbologia e 8 Projetos (32 páginas)}
+	\begin{columns}[c]
+		\begin{column}{0.45\textwidth}
+			\begin{itemize}
+				\item \textbf{Nivelamento:} circuito elétrico vs. eletrônico, referências \texttt{VCC}/\texttt{VDD}/\texttt{GND} e \textbf{40 símbolos IEEE vs. IEC}.
+				\item \textbf{Física e Dispositivos:} dopagem (N/P), junção PN, diodos/Zener, BJT (corte, ativa, saturação) e MOSFET/CMOS.
+				\item \textbf{8 Projetos Progressivos na Bancada:}
+				\begin{enumerate}
+					\scriptsize
+					\item LED + resistor e LED + potenciômetro
+					\item Fonte Zener + BJT ($5\,\mathrm{V}$)
+					\item Multivibrador astável e biestável (fenolite)
+					\item Portas NOR/NAND discretas + \textit{Clap Switch}
+					\item Amplificador com sucata ATX + Inversor CMOS (\texttt{CD4007})
+				\end{enumerate}
+			\end{itemize}
+		\end{column}
+
+		\begin{column}{0.53\textwidth}
+			\centering
+			\paginadupla{apostila_p-069.png}{apostila_p-089.png}
+			\par\vspace{4pt}
+			{\scriptsize Páginas do Cap.~2: simbologia IEEE/IEC e projetos de fenolite e portas discretas.}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+% ============================================================
+% Slide 8: Capitulo 3 — Logica Digital e Bancada
+% ============================================================
+\begin{frame}{Capítulo 3: Portas Lógicas e Circuitos Digitais (26 páginas)}
+	\begin{columns}[c]
+		\begin{column}{0.45\textwidth}
+			\begin{itemize}
+				\item \textbf{Bases com foco prático:} binário, hexadecimal (endereços/máscaras) e código BCD~8421.
+				\item \textbf{Síntese Lógica:} Álgebra Booleana, De Morgan, universalidade NAND/NOR e Mapas de Karnaugh (\textit{don't care}).
+				\item \textbf{Blocos da CPU:} somador/subtrator de 4 bits com detector de \textit{overflow}, decodificadores, MUX/DEMUX internos e \textbf{seção própria de sequenciais} (Latch SR/D $\to$ RAM).
+				\item \textbf{Bancada e Estudo de Caso:} Experimentos com \texttt{74HC00} e \texttt{CD4511} + decodificador dos dígitos do CPF.
+			\end{itemize}
+		\end{column}
+
+		\begin{column}{0.53\textwidth}
+			\centering
+			\paginadupla{apostila_p-104.png}{apostila_p-117.png}
+			\par\vspace{4pt}
+			{\scriptsize Páginas do Cap.~3: Experimento~3.1 (\texttt{74HC00}) e Experimento~3.2 (\texttt{CD4511}).}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+% ============================================================
+% Slide 9: Ponte Parte I -> Parte II
+% ============================================================
+\begin{frame}{Costura Conceitual: Da Eletrônica Discreta ao Processador}
+	\begin{columns}[c]
+		\begin{column}{0.48\textwidth}
+			\begin{block}{Por que ir além da lógica fixa?}
+				\begin{itemize}
+					\item Circuitos dedicados exigem refazer hardware a cada mudança de requisito.
+					\item Os próprios blocos da Parte~I formam a CPU:
+					\begin{itemize}
+						\item \textbf{Combinacionais:} somadores e MUX $\to$ \textbf{ULA}.
+						\item \textbf{Sequenciais:} latches e flip-flops $\to$ \textbf{Registradores e RAM}.
+					\end{itemize}
+					\item O software (ISA) reconfigura o hardware sem trocar fios.
+				\end{itemize}
+			\end{block}
+		\end{column}
+
+		\begin{column}{0.48\textwidth}
+			\centering
+			\paginaimg[0.70\textheight]{apostila_p-119.png}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+% ============================================================
+% Slide 10: Capitulo 4 — Redes IoT e Arquitetura ESP32
+% ============================================================
+\begin{frame}{Capítulo 4: Redes IoT e Arquitetura do ESP32 (16 páginas)}
+	\begin{columns}[c]
+		\begin{column}{0.52\textwidth}
+			\begin{itemize}
+				\item \textbf{Embarcados e IoT:} \textit{Hard/Soft Real-Time}, Edge/Fog/Cloud e protocolos leves (\textbf{CoAP} sobre UDP com \textit{Observe}/Block2 e \textbf{MQTT} com QoS/LWT).
+				\item \textbf{Arquitetura do SoC:} família ESP32 (Xtensa e RISC-V), dual-core e \textbf{modelo de Harvard modificado} com mapa de memória (ROM, Flash, IRAM, DRAM e RTC).
+				\item \textbf{Periféricos com código mínimo:} GPIO Matrix, ADC1 (12 bits + ruído/calibração), DAC (8 bits), PWM LEDC, Watchdog, \textit{Deep Sleep}, UART/I$^2$C/SPI, Wi-Fi (lwIP) e BLE GATT.
+			\end{itemize}
+		\end{column}
+
+		\begin{column}{0.44\textwidth}
+			\centering
+			\paginaimg[0.70\textheight]{apostila_p-128.png}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+% ============================================================
+% Slide 11: Capitulo 5 — Programacao C/C++ Embarcada
+% ============================================================
+\begin{frame}{Capítulo 5: Programação C/C++ para Embarcados (29 páginas)}
+	\begin{columns}[c]
+		\begin{column}{0.45\textwidth}
+			\begin{itemize}
+				\item \textbf{C para o Silício:} \texttt{<stdint.h>}, alinhamento de memória, \texttt{volatile} em registradores e fluxo de boot até \texttt{app\_main()}.
+				\item \textbf{Arduino IDE $\to$ ESP-IDF:} comparação direta e migração guiada.
+				\item \textbf{7 Projetos com Fluxogramas:} 7 segmentos multiplexado, ISR (\texttt{IRAM\_ATTR} + seção crítica), WebServer RGB, LDR+NVS, RTC DS1307 I$^2$C, \textbf{Detector de Gás (FreeRTOS + MQTT)} e \textbf{Nó Agrícola (CoAP)}.
+				\item \textbf{Build e Depuração:} compilação cruzada, partições da Flash, JTAG e tabela de falhas.
+			\end{itemize}
+		\end{column}
+
+		\begin{column}{0.53\textwidth}
+			\centering
+			\paginadupla{apostila_p-161.png}{apostila_p-166.png}
+			\par\vspace{4pt}
+			{\scriptsize Páginas do Cap.~5: arquitetura FreeRTOS/MQTT e pipeline de compilação cruzada.}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+% ============================================================
+% Slide 12: Resultados, Revisao e Escopo do Cap. 6
+% ============================================================
+\section{Resultados e Ajuste de Escopo}
+\begin{frame}{Balanço Final e Ajuste de Escopo (Capítulo 6)}
+	\vspace{-0.2cm}
+	\begin{table}
+		\centering
+		\scriptsize
+		\renewcommand{\arraystretch}{1.05}
+		\begin{tabularx}{\textwidth}{lcccc>{\raggedright\arraybackslash}X}
+			\toprule
+			\textbf{Capítulo} & \textbf{Págs.} & \textbf{Figs.} & \textbf{Tabs.} & \textbf{Códs.} & \textbf{Situação na Entrega v1.0} \\
+			\midrule
+			Cap.~1 --- Eletricidade Fundamental & 52 & 18 & 5 & 0 & Concluído e revisado \\
+			Cap.~2 --- Semicondutores e CMOS & 32 & 17 & 14 & 0 & Concluído (reestruturado com 8 projetos) \\
+			Cap.~3 --- Portas Lógicas e Digitais & 26 & 16 & 8 & 0 & Concluído (com \texttt{74HC00}, \texttt{CD4511} e CPF) \\
+			Cap.~4 --- Arquitetura ESP32 e IoT & 16 & 3 & 4 & 6 & Concluído (Harvard, CoAP/MQTT, WDT/BLE) \\
+			Cap.~5 --- Programação C/C++ Embarcada & 29 & 7 & 4 & 12 & Concluído (ESP-IDF, FreeRTOS, Build/JTAG) \\
+			\textbf{Cap.~6 --- RISC-V e \textit{Assembly}} & --- & --- & --- & --- & \textbf{Adiado por prazo} (arquivo-base preservado) \\
+			\midrule
+			\textbf{Total Compilado (\texttt{main.pdf})} & \textbf{174} & \textbf{61} & \textbf{35} & \textbf{18} & \textbf{0 erros / 0 warnings | 66 referências} \\
+			\bottomrule
+		\end{tabularx}
+	\end{table}
+
+	\vspace{-0.25cm}
+	\begin{exampleblock}{Decisão Editorial}
+		\footnotesize
+		Conforme contingência já sinalizada na apresentação parcial, priorizou-se a \textbf{revisão pedagógica profunda e validação visual} dos Capítulos~1 a~5 em vez de entregar um Capítulo~6 superficial; sua estrutura-base segue pronta no repositório para a próxima etapa.
+	\end{exampleblock}
+\end{frame}
+
+% ============================================================
+% Slide 13: Divulgacao, Acesso Aberto e Publicacao
+% ============================================================
+\section{Divulgação e Continuidade}
+\begin{frame}{Estratégia de Divulgação, Extensão e Publicação}
+	\begin{columns}[T]
+		\begin{column}{0.48\textwidth}
+			\begin{block}{Canais de Divulgação Aberta}
+				\begin{itemize}
+					\item \textbf{GitHub Público:} repositório aberto com código-fonte \LaTeX{}, scripts de compilação e PDF final para estudo e contribuições.
+					\item \textbf{LinkedIn:} publicação de divulgação direcionada a estudantes de Computação, Engenharia e profissionais de embarcados.
+					\item \textbf{Site Pessoal:} página dedicada com acesso permanente e download gratuito da apostila.
+				\end{itemize}
+			\end{block}
+		\end{column}
+
+		\begin{column}{0.48\textwidth}
+			\begin{exampleblock}{Trilha Acadêmica e Editorial}
+				\begin{itemize}
+					\item \textbf{Próximo SciTech:} submissão e divulgação institucional do material didático no evento científico-tecnológico do IFPR.
+					\item \textbf{Revisão por Pares:} coleta de \textit{feedback} técnico junto a leitores e docentes da área, como o \textbf{Prof. Álvaro Rogério Cantieri}.
+					\item \textbf{Publicação Formal:} com validação positiva e inclusão do Capítulo~6 (RISC-V), buscar publicação oficial da obra.
+				\end{itemize}
+			\end{exampleblock}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+% ============================================================
+% Slide 14: Contribuicoes e Proximos Passos
+% ============================================================
+\begin{frame}{Impacto na Formação e Próximos Passos}
+	\begin{columns}[T]
+		\begin{column}{0.48\textwidth}
+			\begin{block}{Contribuição Formativa}
+				\begin{itemize}
+					\item Integração prática entre Física, Eletrônica Digital, Arquitetura, Redes IoT e Sistemas Operacionais.
+					\item Auditoria direta em \textit{datasheets} (\texttt{74HC00}, \texttt{CD4511}, \texttt{CD4007}, ESP32) e normas técnicas (RFCs CoAP, ISO MQTT).
+					\item Domínio de documentação científica reproduzível (\LaTeX{}, TikZ, BibTeX e Git).
+				\end{itemize}
+			\end{block}
+		\end{column}
+
+		\begin{column}{0.48\textwidth}
+			\begin{exampleblock}{Próximos Passos (v2.0)}
+				\begin{enumerate}
+					\item Redação completa do \textbf{Capítulo~6} (Arquitetura RISC-V \texttt{RV32I} e \textit{Assembly} no ESP32-C3).
+					\item Aplicação piloto dos projetos em \textbf{oficinas de extensão} no IFPR Campus Pinhais.
+					\item Caderno de gabaritos comentados e gabaritos 1:1 de placas de fenolite.
+				\end{enumerate}
+			\end{exampleblock}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+% ============================================================
+% Slide 15: Agradecimentos e Encerramento
+% ============================================================
+\section{Encerramento}
+\begin{frame}{Agradecimentos e Encerramento}
+	\begin{columns}[c]
+		\begin{column}{0.60\textwidth}
+			\begin{itemize}
+				\item \textbf{Instituição:} Instituto Federal do Paraná (IFPR) --- Campus Pinhais, pelo incentivo às atividades de extensão.
+				\item \textbf{Orientação:} Prof. Guilherme Werneck de Oliveira, pelo acompanhamento ao longo do semestre e pelas referências de redes IoT.
+				\item \textbf{Apoio Técnico:} Prof. Álvaro Rogério Cantieri, pelas bases de eletrônica digital e sistemas embarcados.
+			\end{itemize}
+
+			\vspace{0.35cm}
+			\begin{exampleblock}{Contato}
+				\textbf{Kauan da Rosa Paulino}\\
+				\texttt{20251pin10020017@estudantes.ifpr.edu.br}
+			\end{exampleblock}
+		\end{column}
+
+		\begin{column}{0.36\textwidth}
+			\centering
+			\includegraphics[width=0.90\textwidth]{ifpr_logo.png}
+
+			\vspace{0.55cm}
+			{\Large \textbf{Obrigado!}}\\[6pt]
+			{\small Espaço para perguntas e sugestões.}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+\end{document}
