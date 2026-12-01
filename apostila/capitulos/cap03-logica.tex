@@ -831,37 +831,37 @@ Um \textbf{decodificador} recebe um código binário de $n$ bits na entrada e at
 		\centering
 		\ctikzset{logic ports=ieee}
 		\resizebox{0.96\linewidth}{!}{%
-			\begin{circuitikz}[scale=0.76, transform shape]
-				% Barramentos verticais S1, S1', S0, S0'
-				\node[not port, rotate=-90, scale=0.6] (n1) at (1.1,4.6) {};
-				\node[not port, rotate=-90, scale=0.6] (n0) at (3.1,4.6) {};
+			\begin{circuitikz}[scale=0.72, transform shape]
+				% Barramentos verticais S1, S1', S0, S0' com portas NOT no topo (livres de cruzamentos)
+				\node[not port, rotate=-90, scale=0.6] (n1) at (1.1,6.65) {};
+				\node[not port, rotate=-90, scale=0.6] (n0) at (3.1,6.65) {};
 
-				\draw (0.2,5.6) node[above]{$S_1$} -- (0.2,0.2);
-				\draw (0.2,5.3) to[short, *-] (1.1,5.3) -- (n1.in);
-				\draw (n1.out) -- (1.1,0.2) node[below, font=\scriptsize]{$\overline{S_1}$};
+				\draw (0.2,7.80) node[above]{$S_1$} -- (0.2,-0.05);
+				\draw (0.2,7.45) to[short, *-] (1.1,7.45) -- (n1.in);
+				\draw (n1.out) -- (1.1,-0.05) node[below, font=\scriptsize]{$\overline{S_1}$};
 
-				\draw (2.2,5.6) node[above]{$S_0$} -- (2.2,0.2);
-				\draw (2.2,5.3) to[short, *-] (3.1,5.3) -- (n0.in);
-				\draw (n0.out) -- (3.1,0.2) node[below, font=\scriptsize]{$\overline{S_0}$};
+				\draw (2.2,7.80) node[above]{$S_0$} -- (2.2,-0.05);
+				\draw (2.2,7.45) to[short, *-] (3.1,7.45) -- (n0.in);
+				\draw (n0.out) -- (3.1,-0.05) node[below, font=\scriptsize]{$\overline{S_0}$};
 
-				% 4 portas AND (Y3 no topo ate Y0 na base)
-				\node[and port] (y3) at (5.6,4.2) {};
-				\node[and port] (y2) at (5.6,3.0) {};
-				\node[and port] (y1) at (5.6,1.8) {};
-				\node[and port] (y0) at (5.6,0.6) {};
+				% 4 portas AND com amplo espacamento vertical (Y3 no topo ate Y0 na base)
+				\node[and port] (y3) at (5.8,5.15) {};
+				\node[and port] (y2) at (5.8,3.60) {};
+				\node[and port] (y1) at (5.8,2.05) {};
+				\node[and port] (y0) at (5.8,0.50) {};
 
 				% Y3 = S1 S0
-				\draw (0.2,4.48) to[short, *-] (y3.in 1);
-				\draw (2.2,3.92) to[short, *-] (y3.in 2);
+				\draw (0.2,0 |- y3.in 1) to[short, *-] (y3.in 1);
+				\draw (2.2,0 |- y3.in 2) to[short, *-] (y3.in 2);
 				% Y2 = S1 S0'
-				\draw (0.2,3.28) to[short, *-] (y2.in 1);
-				\draw (3.1,2.72) to[short, *-] (y2.in 2);
+				\draw (0.2,0 |- y2.in 1) to[short, *-] (y2.in 1);
+				\draw (3.1,0 |- y2.in 2) to[short, *-] (y2.in 2);
 				% Y1 = S1' S0
-				\draw (1.1,2.08) to[short, *-] (y1.in 1);
-				\draw (2.2,1.52) to[short, *-] (y1.in 2);
+				\draw (1.1,0 |- y1.in 1) to[short, *-] (y1.in 1);
+				\draw (2.2,0 |- y1.in 2) to[short, *-] (y1.in 2);
 				% Y0 = S1' S0'
-				\draw (1.1,0.88) to[short, *-] (y0.in 1);
-				\draw (3.1,0.32) to[short, *-] (y0.in 2);
+				\draw (1.1,0 |- y0.in 1) to[short, *-] (y0.in 1);
+				\draw (3.1,0 |- y0.in 2) to[short, *-] (y0.in 2);
 
 				\draw (y3.out) -- ++(0.5,0) node[right]{$Y_3 = S_1 S_0$};
 				\draw (y2.out) -- ++(0.5,0) node[right]{$Y_2 = S_1 \overline{S_0}$};
@@ -1683,49 +1683,49 @@ A partir das equações obtidas na Figura~\ref{fig:kmaps-ab}, desenhamos o circu
 	\centering
 	\ctikzset{logic ports=ieee}
 	\resizebox{0.94\textwidth}{!}{%
-		\begin{circuitikz}[scale=0.82, transform shape]
+		\begin{circuitikz}[scale=0.80, transform shape]
 			% Barramentos verticais de entrada (D, C, C', B, B', A, A')
-			\draw (0.0,6.8) node[above]{$D$} -- (0.0,0.0);
-			\draw (1.0,6.8) node[above]{$C$} -- (1.0,0.0);
-			\draw (2.0,6.8) node[above]{$\overline{C}$} -- (2.0,0.0);
-			\draw (3.0,6.8) node[above]{$B$} -- (3.0,0.0);
-			\draw (4.0,6.8) node[above]{$\overline{B}$} -- (4.0,0.0);
-			\draw (5.0,6.8) node[above]{$A$} -- (5.0,0.0);
-			\draw (6.0,6.8) node[above]{$\overline{A}$} -- (6.0,0.0);
+			\draw (0.0,7.9) node[above]{$D$} -- (0.0,0.0);
+			\draw (1.0,7.9) node[above]{$C$} -- (1.0,0.0);
+			\draw (2.0,7.9) node[above]{$\overline{C}$} -- (2.0,0.0);
+			\draw (3.0,7.9) node[above]{$B$} -- (3.0,0.0);
+			\draw (4.0,7.9) node[above]{$\overline{B}$} -- (4.0,0.0);
+			\draw (5.0,7.9) node[above]{$A$} -- (5.0,0.0);
+			\draw (6.0,7.9) node[above]{$\overline{A}$} -- (6.0,0.0);
 
 			% --- Segmento a: D + B + CA + C'A' ---
-			\node[and port] (a1) at (8.3,5.8) {};
-			\node[and port] (a2) at (8.3,4.2) {};
-			\node[or port, number inputs=4] (ora) at (11.5,5.2) {};
+			\node[and port] (a1) at (8.3,5.55) {};
+			\node[and port] (a2) at (8.3,4.05) {};
+			\node[or port, number inputs=4] (ora) at (12.0,5.30) {};
 
 			% Conexoes CA -> a1
-			\draw (1.0,6.08) to[short, *-] (a1.in 1);
-			\draw (5.0,5.52) to[short, *-] (a1.in 2);
+			\draw (1.0,0 |- a1.in 1) to[short, *-] (a1.in 1);
+			\draw (5.0,0 |- a1.in 2) to[short, *-] (a1.in 2);
 			% Conexoes C'A' -> a2
-			\draw (2.0,4.48) to[short, *-] (a2.in 1);
-			\draw (6.0,3.92) to[short, *-] (a2.in 2);
-			% Conexoes para OR final de a
-			\draw (0.0,6.6) to[short, *-] (10.0,6.6) |- (ora.in 1);
-			\draw (3.0,6.25) to[short, *-] (9.6,6.25) |- (ora.in 2);
-			\draw (a1.out) -- ++(0.3,0) |- (ora.in 3);
-			\draw (a2.out) -- ++(0.3,0) |- (ora.in 4);
+			\draw (2.0,0 |- a2.in 1) to[short, *-] (a2.in 1);
+			\draw (6.0,0 |- a2.in 2) to[short, *-] (a2.in 2);
+			% Conexoes livres acima das portas AND para OR final de a
+			\draw (0.0,7.45) to[short, *-] (10.55,7.45) |- (ora.in 1);
+			\draw (3.0,6.85) to[short, *-] (10.15,6.85) |- (ora.in 2);
+			\draw (a1.out) -- (9.75,0 |- a1.out) |- (ora.in 3);
+			\draw (a2.out) -- (9.75,0 |- a2.out) |- (ora.in 4);
 			\draw (ora.out) -- ++(0.6,0) node[right]{\textbf{Saída a}};
 
 			% --- Segmento b: C' + B'A' + BA ---
-			\node[and port] (b1) at (8.3,2.3) {};
-			\node[and port] (b2) at (8.3,0.7) {};
-			\node[or port, number inputs=3] (orb) at (11.5,1.6) {};
+			\node[and port] (b1) at (8.3,2.05) {};
+			\node[and port] (b2) at (8.3,0.65) {};
+			\node[or port, number inputs=3] (orb) at (12.0,1.60) {};
 
 			% Conexoes B'A' -> b1
-			\draw (4.0,2.58) to[short, *-] (b1.in 1);
-			\draw (6.0,2.02) to[short, *-] (b1.in 2);
+			\draw (4.0,0 |- b1.in 1) to[short, *-] (b1.in 1);
+			\draw (6.0,0 |- b1.in 2) to[short, *-] (b1.in 2);
 			% Conexoes BA -> b2
-			\draw (3.0,0.98) to[short, *-] (b2.in 1);
-			\draw (5.0,0.42) to[short, *-] (b2.in 2);
-			% Conexoes para OR final de b
-			\draw (2.0,3.2) to[short, *-] (9.8,3.2) |- (orb.in 1);
-			\draw (b1.out) -- ++(0.3,0) |- (orb.in 2);
-			\draw (b2.out) -- ++(0.3,0) |- (orb.in 3);
+			\draw (3.0,0 |- b2.in 1) to[short, *-] (b2.in 1);
+			\draw (5.0,0 |- b2.in 2) to[short, *-] (b2.in 2);
+			% Conexoes livres para OR final de b
+			\draw (2.0,3.05) to[short, *-] (10.15,3.05) |- (orb.in 1);
+			\draw (b1.out) -- (9.75,0 |- b1.out) |- (orb.in 2);
+			\draw (b2.out) -- (9.75,0 |- b2.out) |- (orb.in 3);
 			\draw (orb.out) -- ++(0.6,0) node[right]{\textbf{Saída b}};
 		\end{circuitikz}%
 	}
