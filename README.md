@@ -1,6 +1,6 @@
 # Eletricidade, Semicondutores e Lógica Digital: Notas de Uma Introdução Prática
 
-[![Visitas](https://hits.sh/gitlab.com/krplab/eletricidade-logica-embarcados.svg?style=flat-square&label=Visitas&color=006437)](https://hits.sh/gitlab.com/krplab/eletricidade-logica-embarcados/)
+[![Visitas](https://hits.sh/github.com/KRPLAB/eletricidade-logica-embarcados.svg?style=flat-square&label=Visitas&color=006437)](https://hits.sh/github.com/KRPLAB/eletricidade-logica-embarcados/)
 ![Versão](https://img.shields.io/badge/Vers%C3%A3o-v1.0%20%28180%20p%C3%A1gs%29-1d4ed8?style=flat-square)
 ![IFPR](https://img.shields.io/badge/IFPR-Campus%20Pinhais-006437?style=flat-square)
 
@@ -163,7 +163,7 @@ Caso queira compilar e gerar o PDF da apostila a partir do código-fonte, você 
 
 1. Clone este repositório:
 ```bash
-git clone https://gitlab.com/krplab/eletricidade-logica-embarcados.git
+git clone https://github.com/KRPLAB/eletricidade-logica-embarcados.git
 ```
 
 2. Acesse o diretório do projeto:
