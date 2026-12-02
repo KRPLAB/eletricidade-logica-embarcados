@@ -1,8 +1,7 @@
 # Eletricidade, Semicondutores e Lógica Digital: Notas de Uma Introdução Prática
 
-[![Visitas](https://hits.sh/gitlab.com/krplab/apostila.svg?style=flat-square&label=Visitas&color=006437)](https://hits.sh/gitlab.com/krplab/apostila/)
-![Versão](https://img.shields.io/badge/Vers%C3%A3o-v1.0%20(180%20p%C3%A1gs)-1d4ed8?style=flat-square)
-![LaTeX](https://img.shields.io/badge/LaTeX-0%20warnings-2e7d32?style=flat-square&logo=latex&logoColor=white)
+[![Visitas](https://hits.sh/gitlab.com/krplab/eletricidade-logica-embarcados.svg?style=flat-square&label=Visitas&color=006437)](https://hits.sh/gitlab.com/krplab/eletricidade-logica-embarcados/)
+![Versão](https://img.shields.io/badge/Vers%C3%A3o-v1.0%20%28180%20p%C3%A1gs%29-1d4ed8?style=flat-square)
 ![IFPR](https://img.shields.io/badge/IFPR-Campus%20Pinhais-006437?style=flat-square)
 
 **Autor**: Kauan da Rosa Paulino  
@@ -12,8 +11,8 @@
 **Orientador**: Prof. Guilherme Werneck de Oliveira  
 **Período**: 2º semestre de 2026  
 
-> **Acesso rápido aos PDFs compilados:**
-> [Apostila Completa v1.0 (180 páginas)](apostila/main.pdf) · [Relatório Final de Extensão](relatorio_final/relatorio_final.pdf) · [Slides da Apresentação Final](slides_apres_final/apresentacao_final.pdf)
+> **Acesso rápido ao PDF compilado:**
+> [Apostila Completa v1.0 (180 páginas)](apostila/main.pdf)
 
 ---
 
@@ -23,7 +22,7 @@ Este é um projeto extensionista de elaboração de material didático (apostila
 
 ### Objetivo Geral
 
-Elaborar um material didático aprofundado que conecte conceitos teóricos de eletricidade com a prática de eletrônica digital, circuitos combinacionais/sequenciais e programação embarcada em C/C++ para ESP32, preparando o terreno para arquiteturas RISC-V e facilitando o aprendizado de estudantes que buscam atuar em hardware e sistemas de baixo nível.
+Elaborar um material didático que conecte conceitos teóricos de eletricidade com a prática de eletrônica digital, circuitos combinacionais/sequenciais e programação embarcada em C/C++ para ESP32, preparando o terreno para arquiteturas RISC-V e facilitando o aprendizado de estudantes que buscam atuar em hardware e sistemas de baixo nível.
 
 ### Objetivos Específicos
 
@@ -150,8 +149,29 @@ Este projeto se encaixa na modalidade de **Elaboração de Material Informativo*
 
 ---
 
-## Como Compilar
+## Como Compilar a partir do Código-Fonte
 
+### Pré-requisitos
+
+Caso queira compilar e gerar o PDF da apostila a partir do código-fonte, você precisará ter instalado em seu sistema:
+
+* **Linux:** TeX Live (Ubuntu, Debian, Mint) - `sudo apt install texlive-full`
+
+* **Windows:** TeX Live (via instalador) ou MikTeX (via instalador)
+
+### Compilação
+
+1. Clone este repositório:
+```bash
+git clone https://gitlab.com/krplab/eletricidade-logica-embarcados.git
+```
+
+2. Acesse o diretório do projeto:
+```bash
+cd eletricidade-logica-embarcados
+```
+
+3. Execute o script de compilação:
 ```bash
 # Compilação automatizada com verificação de erros/warnings e limpeza de auxiliares
 ./scripts/compilar.sh
