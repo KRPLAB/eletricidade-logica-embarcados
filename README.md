@@ -12,7 +12,7 @@
 **Período**: 2º semestre de 2026  
 
 > **Acesso rápido ao PDF compilado:**
-> [Apostila Completa v1.0 (180 páginas)](apostila/main.pdf)
+> [Apostila Completa v1.0 (180 páginas)](src/main.pdf)
 
 ---
 
@@ -123,7 +123,7 @@ Elaborar um material didático que conecte conceitos teóricos de eletricidade c
 - All About Circuits. (2024). Resistor Color Code.
 - Mundo Educação. (2025). Transformador Elétrico.
 
-**Nota:** A lista completa de referências (com URLs e metadados completos) encontra-se em `apostila/referencias.bib`.
+**Nota:** A lista completa de referências (com URLs e metadados completos) encontra-se em `src/referencias.bib`.
 
 ---
 
@@ -182,28 +182,23 @@ cd eletricidade-logica-embarcados
 ## Estrutura de Arquivos
 
 ```
-projeto-apostila/
+eletricidade-logica-embarcados/
 ├── .gitignore                        # Configuração do Git
 ├── README.md                         # Este arquivo
 ├── scripts/
 │   └── compilar.sh                   # Script de compilação e diagnóstico LaTeX
-├── apostila/
-│   ├── main.tex                      # Arquivo principal da apostila
-│   ├── main.pdf                      # Apostila v1.0 compilada (180 páginas)
-│   ├── referencias.bib               # Bibliografia completa (BibTeX)
-│   ├── capitulos/
-│   │   ├── cap01-eletricidade.tex    # Capítulo 1: Eletricidade Fundamental
-│   │   ├── cap02-semicondutores.tex  # Capítulo 2: Semicondutores e Transistores
-│   │   ├── cap03-logica.tex          # Capítulo 3: Lógica Digital e Circuitos
-│   │   ├── cap04-esp32.tex           # Capítulo 4: Arquitetura do ESP32 e IoT
-│   │   ├── cap05-programacao.tex     # Capítulo 5: Programação C/C++ Embarcada
-│   │   └── cap06-riscv.tex           # Capítulo 6: RISC-V (reservado para v2.0)
-│   └── imagens/                      # Figuras, fotos e esquemáticos
-├── relatorio_final/
-│   ├── relatorio_final.tex           # Relatório Final ABNT/IFPR
-│   └── relatorio_final.pdf           # Relatório Final compilado
-├── slides/                           # Slides da apresentação parcial (out/2026)
-└── slides_apres_final/               # Slides da apresentação final (dez/2026)
+└── src/
+    ├── main.tex                      # Arquivo principal da apostila
+    ├── main.pdf                      # Apostila v1.0 compilada (180 páginas)
+    ├── referencias.bib               # Bibliografia completa (BibTeX)
+    ├── capitulos/
+    │   ├── cap01-eletricidade.tex    # Capítulo 1: Eletricidade Fundamental
+    │   ├── cap02-semicondutores.tex  # Capítulo 2: Semicondutores e Transistores
+    │   ├── cap03-logica.tex          # Capítulo 3: Lógica Digital e Circuitos
+    │   ├── cap04-esp32.tex           # Capítulo 4: Arquitetura do ESP32 e IoT
+    │   ├── cap05-programacao.tex     # Capítulo 5: Programação C/C++ Embarcada
+    │   └── cap06-riscv.tex           # Capítulo 6: RISC-V (reservado para v2.0)
+    └── imagens/                      # Figuras, fotos e esquemáticos
 ```
 
 ---

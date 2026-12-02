@@ -2,9 +2,9 @@
 # ==============================================================================
 # compilar.sh — Script de compilação e limpeza de arquivos temporários LaTeX
 # Uso:
-#   ./compilar.sh                  Compila new_main.tex e limpa arquivos auxiliares
-#   ./compilar.sh caminho/arq.tex  Compila um arquivo .tex específico e limpa
-#   ./compilar.sh --clean-only     Apenas remove arquivos auxiliares/temporários
+#   ./scripts/compilar.sh                  Compila src/main.tex e limpa arquivos auxiliares
+#   ./scripts/compilar.sh caminho/arq.tex  Compila um arquivo .tex específico e limpa
+#   ./scripts/compilar.sh --clean-only     Apenas remove arquivos auxiliares/temporários
 # ==============================================================================
 
 set -euo pipefail
@@ -33,7 +33,7 @@ if [[ "${1:-}" == "--clean-only" ]]; then
     exit 0
 fi
 
-TARGET_TEX="${1:-${ROOT_DIR}/apostila/main.tex}"
+TARGET_TEX="${1:-${ROOT_DIR}/src/main.tex}"
 if [[ ! -f "$TARGET_TEX" ]]; then
     echo "[erro] Arquivo não encontrado: $TARGET_TEX" >&2
     exit 1
